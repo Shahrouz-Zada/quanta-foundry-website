@@ -8,6 +8,7 @@ import ActivityReview from './ActivityReview';
 import { ResultsAndModel, type MaterialChoice } from './ScoredEditors';
 import { SCORED_KINDS } from '@/lib/workspace-activities';
 import { ActivityHeader } from './ActivityHeader';
+import GradingSettings from './GradingSettings';
 
 /** Staff page of an activity: the answers, and the settings. Drafts open on the settings. */
 export default function ActivityStaff({
@@ -63,6 +64,7 @@ export default function ActivityStaff({
         ) : (
           <>
             <ActivityEditor activity={activity} sessionOptions={sessionOptions} hasAnswers={hasAnswers} />
+            <GradingSettings activity={activity} hasGrades={rows.some((r) => r.grade)} />
             <ResultsAndModel activity={activity} materials={materials} scored={SCORED_KINDS.includes(activity.kind)} />
           </>
         )}

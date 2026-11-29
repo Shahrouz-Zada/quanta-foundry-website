@@ -16,6 +16,8 @@ import { Button, fieldClass } from '@/components/workspace/files/ui';
 import { uploadOne } from '@/components/workspace/files/FileUploader';
 import AnswerFields from './AnswerFields';
 import { ActivityHeader, StatusPill } from './ActivityHeader';
+import MyGrade from './MyGrade';
+import type { MyGrade as MyGradeData } from '@/lib/grading-server';
 
 const SAVE_DELAY_MS = 800;
 const POLL_MS = 15_000;
@@ -33,6 +35,7 @@ export default function ActivityStudent({
   attachable,
   model,
   discussion = null,
+  grade = null,
 }: {
   activity: ActivityInfo;
   initial: SubmissionView;
@@ -43,12 +46,15 @@ export default function ActivityStudent({
   discussion?: { key: string; total: number; unread: number } | null;
   /** The model answer, once the instructor shares it */
   model: { id: string; title: string; canOpen: boolean } | null;
+  /** This student's mark and feedback, once the instructor releases the marks */
+  grade?: MyGradeData | null;
 }) {
   const { t, lang } = useTranslation();
   const router = useRouter();
   const scored = SCORED_KINDS.includes(activity.kind);
   // Once results are shown, the answer is final (the right answers are on screen).
-  const editable = canWork(activity.window) && !noTeam && !activity.resultsShown;
+  // Once marks are released, the answer is final too.
+  const editable = canWork(activity.window) && !noTeam && !activity.resultsShown && !activity.gradesReleasedAt;
   const [answers, setAnswers] = useState<Answers>(initial.answers);
   const [meta, setMeta] = useState(initial);
   const [saving, setSaving] = useState<'idle' | 'saving' | 'error'>('idle');
@@ -223,6 +229,8 @@ export default function ActivityStudent({
             {activity.submitter === 'TEAM' ? (teamName ? t('activity.team', { team: teamName }) : t('activity.noTeam')) : t('activity.individual')}
           </p>
         </ActivityHeader>
+
+        {grade && <MyGrade grade={grade} />}
 
         {score && (
           <div className="flex items-center gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900" data-testid="score">

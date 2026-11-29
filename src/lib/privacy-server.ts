@@ -20,6 +20,7 @@ import { prisma } from '@/lib/prisma';
 import { isPlatformAdmin } from '@/lib/courses';
 import { readAnswers, readConfig } from '@/lib/workspace-activities';
 import { submissionMarkdown } from '@/lib/privacy';
+import { markFor, readGrading } from '@/lib/grading';
 import { uniqueNamer, zipSafeName, type ZipEntry } from '@/lib/zip-stream';
 
 export const privacyDb = prisma as PrismaClient;
@@ -63,6 +64,11 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
   await tx.activitySubmissionFile.deleteMany({ where: { fileVersionId: { in: personal.map((v) => v.id) } } });
   await tx.studentFile.deleteMany({ where: { ownerId: userId, teamId: null } });
   await tx.pendingUpload.deleteMany({ where: { userId } });
+
+  // Their marks: individual grades, own marks on team work, and their name on team marks.
+  await tx.activityGrade.deleteMany({ where: { userId } });
+  await tx.activityGradeAdjustment.deleteMany({ where: { userId } });
+  await tx.$executeRaw`UPDATE "ActivityGrade" SET "memberIds" = array_remove("memberIds", ${userId}) WHERE ${userId} = ANY("memberIds")`;
 
   // Individual activity answers, and the conversations about them.
   await tx.activitySubmission.deleteMany({ where: { userId } });
@@ -140,6 +146,7 @@ export async function purgeClassData(offeringId: string, actorId: string | null,
     const pending = await tx.pendingUpload.findMany({ where: { offeringId }, select: { blobPathname: true } });
 
     const threads = await tx.discussionThread.deleteMany({ where: { offeringId } });
+    await tx.activityGrade.deleteMany({ where: { offeringId } }); // own marks go with them
     const answers = await tx.activitySubmission.deleteMany({ where: { offeringId } });
     const files = await tx.studentFile.deleteMany({ where: { offeringId } });
     await tx.teamAudit.deleteMany({ where: { offeringId } });
@@ -241,6 +248,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       'my-files/         files you uploaded for yourself, with their earlier versions',
       'team-files/       your team’s shared files (current versions)',
       'answers/          your activity answers, and your team’s',
+      'marks.md          your released marks and feedback (if any)',
       'messages.md       the messages you wrote',
       '',
       offering.dataDeleteAfter ? `This class's student data is deleted on ${offering.dataDeleteAfter.toISOString().slice(0, 10)}.` : '',
@@ -313,6 +321,31 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
     };
   }
   if (allAnswers.length) yield { name: 'answers/answers.json', data: JSON.stringify(allAnswers, null, 2), date: now };
+
+  // Released marks and feedback
+  const grades = await privacyDb.activityGrade.findMany({
+    where: {
+      offeringId,
+      activity: { visible: true, gradesReleasedAt: { not: null } },
+      OR: [{ memberIds: { has: userId } }, { adjustments: { some: { userId } } }],
+    },
+    include: { adjustments: true, activity: { select: { titleEn: true, grading: true } } },
+    orderBy: { createdAt: 'asc' },
+  });
+  const markLines = [`# Your marks in "${offering.name}"`, '', 'Marks are out of 20. Only marks your instructor has released are listed.', ''];
+  let markCount = 0;
+  for (const g of grades) {
+    if (!readGrading(g.activity.grading)) continue;
+    const mine = markFor(g, userId);
+    if (!mine || (mine.mark === null && !g.comment.trim())) continue;
+    markCount++;
+    markLines.push(`## ${g.activity.titleEn}`, '');
+    markLines.push(`- Mark: ${mine.mark === null ? '—' : `${mine.mark}/20`}`);
+    if (mine.reason) markLines.push(`- Team mark: ${mine.teamMark ?? '—'}/20`, `- Why your mark differs: ${mine.reason}`);
+    if (g.comment.trim()) markLines.push('', g.comment.trim());
+    markLines.push('');
+  }
+  if (markCount) yield { name: 'marks.md', data: markLines.join('\n'), date: now };
 
   // Messages they wrote
   const messages = await privacyDb.discussionMessage.findMany({

@@ -355,6 +355,9 @@ export async function deleteTeam(input: { teamId: string }): Promise<ActionResul
     if ((await db.activitySubmission.count({ where: { teamId: team.id } })) > 0) {
       throw new UserError('This team has activity answers, so it can’t be deleted (its work would be lost). Rename it instead.');
     }
+    if ((await db.activityGrade.count({ where: { teamId: team.id } })) > 0) {
+      throw new UserError('This team has marks, so it can’t be deleted (they would be lost). Rename it instead.');
+    }
     if ((await db.discussionMessage.count({ where: { deletedAt: null, thread: { teamId: team.id } } })) > 0) {
       throw new UserError('This team has discussion messages, so it can’t be deleted (they would be lost). Rename it instead.');
     }

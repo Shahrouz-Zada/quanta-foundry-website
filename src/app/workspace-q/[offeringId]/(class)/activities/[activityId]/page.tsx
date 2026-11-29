@@ -18,6 +18,8 @@ import { loadMaterial } from '@/lib/workspace-materials-server';
 import { canSeeMaterial, isReleased, effectiveReleaseAt } from '@/lib/workspace-materials';
 import { threadStats } from '@/lib/discussions-server';
 import { activityThreadKey } from '@/lib/discussions';
+import { loadGrades, loadMyGrade } from '@/lib/grading-server';
+import { readGrading } from '@/lib/grading';
 
 export const metadata: Metadata = {
   title: 'Activity · Workspace Q',
@@ -69,6 +71,16 @@ export default async function ActivityPage({
       const s = comments.get(activityThreadKey(activity.id, r.ownerKey));
       if (s) r.comments = s;
     }
+    if (readGrading(activity.grading)) {
+      const grades = await loadGrades(activity.id);
+      for (const r of rows) r.grade = grades.get(r.ownerKey) ?? null;
+      // A mark for a student who has since left the class (and never answered) is still shown.
+      for (const [key, grade] of grades) {
+        if (!rows.some((r) => r.ownerKey === key)) {
+          rows.push({ ownerKey: key, label: 'Former team or student', members: [], memberUsers: [], submission: EMPTY, score: null, grade });
+        }
+      }
+    }
     return (
       <ActivityStaff
         activity={toActivityInfo(activity, true, now)}
@@ -91,11 +103,12 @@ export default async function ActivityPage({
   // Observers read the instructions only.
   const learner = check.viewer.role === 'learner';
   const ownerKey = learner ? viewerOwnerKey(activity, check.viewer) : null;
-  const [submission, attachable, team, modelMaterial] = await Promise.all([
+  const [submission, attachable, team, modelMaterial, myGrade] = await Promise.all([
     ownerKey ? loadSubmissionView(activity, ownerKey) : Promise.resolve(EMPTY),
     activity.kind === 'FILE' ? attachableFiles(offeringId, check.viewer, activity.submitter) : Promise.resolve([]),
     check.viewer.teamId ? activitiesDb.team.findUnique({ where: { id: check.viewer.teamId }, select: { name: true } }) : Promise.resolve(null),
     activity.modelMaterialId ? loadMaterial(activity.modelMaterialId) : Promise.resolve(null),
+    learner ? loadMyGrade(activity, check.user.id) : Promise.resolve(null),
   ]);
   // The answer key reaches this page only once this student's (or team's) results are shown.
   const info = toActivityInfo(activity, false, new Date(), submission.submittedAt ? new Date(submission.submittedAt) : null);
@@ -109,6 +122,7 @@ export default async function ActivityPage({
       teamName={team?.name ?? null}
       noTeam={learner && ownerKey === null}
       attachable={attachable}
+      grade={myGrade}
       discussion={discussionKey ? { key: discussionKey, total: discussionStats?.total ?? 0, unread: discussionStats?.unread ?? 0 } : null}
       model={
         modelVisible

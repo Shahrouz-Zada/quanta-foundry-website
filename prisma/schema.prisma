@@ -70,6 +70,8 @@ model User {
   materialUploads ClassMaterialVersion[]
   activitySubmissions ActivitySubmission[] @relation("ActivitySubmissionOwner")
   activityVersions    ActivitySubmissionVersion[] @relation("ActivityVersionAuthor")
+  activityGrades      ActivityGrade[]             @relation("ActivityGradeOwner")
+  gradeAdjustments    ActivityGradeAdjustment[]   @relation("ActivityGradeAdjustment")
   studentFiles    StudentFile[]        @relation("StudentFileOwner")
   teamAuditsCreated TeamAudit[]        @relation("TeamAuditCreator")
   discussionMessages DiscussionMessage[] @relation("DiscussionAuthor")
@@ -485,6 +487,7 @@ model Team {
   members    TeamMember[]
   files      StudentFile[]
   activitySubmissions ActivitySubmission[]
+  activityGrades      ActivityGrade[]
   // Audit pairings set by staff: this team may read the other team's team files.
   auditsGiven    TeamAudit[] @relation("TeamAuditor")
   auditsReceived TeamAudit[] @relation("TeamAudited")
@@ -792,11 +795,16 @@ model Activity {
   /// A material of the class holding the model answer (F6.4); its own audience and release decide who sees it
   modelMaterialId String?
   modelMaterial   ClassMaterial?   @relation(fields: [modelMaterialId], references: [id], onDelete: SetNull)
+  /// Grading (F7): null = not graded; otherwise how it is marked (mark out of 20, or a rubric). See lib/grading.ts
+  grading          Json?
+  /// When staff released the marks to students (null = students see no mark yet)
+  gradesReleasedAt DateTime?
 
   offering       Offering          @relation(fields: [offeringId], references: [id], onDelete: Cascade)
   session        ClassSession?     @relation(fields: [sessionId, offeringId], references: [id, offeringId], onDelete: Restrict)
   submissions    ActivitySubmission[]
   discussions    DiscussionThread[]
+  grades         ActivityGrade[]
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
@@ -857,6 +865,61 @@ model ActivitySubmissionFile {
 
   @@unique([submissionId, fileVersionId])
   @@index([fileVersionId])
+}
+
+// =============================================================================
+// Grading (F7): one mark per team (or student) per activity, out of 20, with
+// rubric picks and a comment. A team mark goes to the students listed in
+// memberIds (the team when it was graded); staff can adjust one student's
+// mark with a reason. Students see marks only once staff release them.
+// =============================================================================
+
+model ActivityGrade {
+  id         String    @id @default(cuid())
+  activityId String
+  offeringId String
+  /// "team:<teamId>" or "user:<userId>", as for submissions
+  ownerKey   String
+  teamId     String?
+  userId     String?
+  /// Out of 20, two decimals at most; null = not marked yet (rubric picks or a comment only)
+  mark       Float?
+  /// Rubric: criterion id → chosen level id
+  rubric     Json      @default("{}")
+  comment    String    @default("")
+  /// The students who receive this mark
+  memberIds  String[]  @default([])
+  gradedById String?
+  gradedAt   DateTime?
+
+  activity    Activity  @relation(fields: [activityId, offeringId], references: [id, offeringId], onDelete: Cascade)
+  // Restrict: a team or student with a mark can't silently disappear.
+  team        Team?     @relation(fields: [teamId, offeringId], references: [id, offeringId], onDelete: Restrict)
+  user        User?     @relation("ActivityGradeOwner", fields: [userId], references: [id], onDelete: Restrict)
+  adjustments ActivityGradeAdjustment[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([activityId, ownerKey])
+  @@index([offeringId])
+}
+
+/// One student's own mark on a team activity, with the reason (shown to that student).
+model ActivityGradeAdjustment {
+  id          String        @id @default(cuid())
+  gradeId     String
+  userId      String
+  mark        Float
+  reason      String
+  createdById String?
+
+  grade       ActivityGrade @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  user        User          @relation("ActivityGradeAdjustment", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([gradeId, userId])
+  @@index([userId])
 }
 
 // =============================================================================

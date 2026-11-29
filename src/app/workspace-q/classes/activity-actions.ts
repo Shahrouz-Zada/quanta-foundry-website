@@ -38,6 +38,7 @@ import {
   type SubmitProblem,
 } from '@/lib/workspace-activities';
 import { zonedLocalToUtc } from '@/lib/workspace-materials';
+import { readGrading } from '@/lib/grading';
 
 export type ActivityActionResult = { ok: true; activityId?: string } | { ok: false; error: string };
 export type AnswerResult =
@@ -247,6 +248,9 @@ export async function deleteActivity(input: { activityId: string }): Promise<Act
     if ((await db.activitySubmission.count({ where: { activityId: activity.id } })) > 0) {
       throw new UserError('Students have already answered this activity, so it can’t be deleted. Untick “Published” to hide it instead.');
     }
+    if ((await db.activityGrade.count({ where: { activityId: activity.id } })) > 0) {
+      throw new UserError('This activity has marks, so it can’t be deleted. Untick “Published” to hide it instead.');
+    }
     await db.activity.delete({ where: { id: activity.id } });
     await audit(db, { offeringId: activity.offeringId, actorId: user.id, action: 'activity.delete', entity: 'Activity', entityId: activity.id, details: { title: activity.titleEn } });
     refresh(activity.offeringId);
@@ -273,6 +277,10 @@ async function requireWorker(activityId: string) {
     throw window === 'not-open'
       ? new UserError('This activity is not open yet.', 'activity.err.notOpen')
       : new UserError('The deadline has passed; answers can no longer change.', 'activity.err.closed');
+  }
+  // Once marks are released, the graded answer is final (until staff hide the marks again).
+  if (activity.gradesReleasedAt && readGrading(activity.grading)) {
+    throw new UserError('Marks are released, so answers can no longer change.', 'activity.err.marked');
   }
   const ownerKey = viewerOwnerKey(activity, check.viewer);
   if (!ownerKey) throw new UserError('This is a team activity and you are not in a team yet. Ask your instructor.', 'activity.err.noTeam');

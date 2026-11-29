@@ -27,6 +27,8 @@ import {
   type SubmissionStatus,
 } from '@/lib/workspace-activities';
 import { utcToZonedLocal } from '@/lib/workspace-materials';
+import { readGrading, type GradingConfig } from '@/lib/grading';
+import { loadGradedCounts, loadMyMarks, type GradeView } from '@/lib/grading-server';
 
 export const activitiesDb = prisma as PrismaClient;
 
@@ -55,6 +57,10 @@ export interface ActivityInfo {
   resultsShown: boolean;
   resultsRevealedAt: string | null;
   modelMaterialId: string | null;
+  /** Staff only: how it is marked (null = not graded) */
+  grading: GradingConfig | null;
+  /** When marks were released (answers are then final) */
+  gradesReleasedAt: string | null;
   // staff editor only
   opensAtLocal: string;
   dueAtLocal: string;
@@ -87,6 +93,8 @@ export function toActivityInfo(a: LoadedActivity, staff: boolean, now = new Date
     resultsShown: shown,
     resultsRevealedAt: a.resultsRevealedAt?.toISOString() ?? null,
     modelMaterialId: staff ? a.modelMaterialId : null,
+    grading: staff ? readGrading(a.grading) : null,
+    gradesReleasedAt: a.gradesReleasedAt && readGrading(a.grading) ? a.gradesReleasedAt.toISOString() : null,
     opensAtLocal: staff ? utcToZonedLocal(a.opensAt) : '',
     dueAtLocal: staff ? utcToZonedLocal(a.dueAt) : '',
   };
@@ -175,6 +183,10 @@ export interface ActivitySummary {
   myStatus: SubmissionStatus | null;
   /** staff: how many teams/students submitted, out of how many */
   counts: { submitted: number; total: number } | null;
+  /** learner: their released mark out of 20 */
+  myMark: number | null;
+  /** staff: graded activity, how many have a mark, and whether marks are released */
+  grades: { graded: number; released: boolean } | null;
 }
 
 export async function loadActivitySummaries(offeringId: string, viewer: FileViewer, now = new Date()): Promise<ActivitySummary[]> {
@@ -187,6 +199,8 @@ export async function loadActivitySummaries(offeringId: string, viewer: FileView
   const ids = activities.map((a) => a.id);
 
   let mine = new Map<string, { submittedAt: Date | null; answers: unknown }>();
+  let myMarks = new Map<string, number>();
+  let gradedCounts = new Map<string, number>();
   let counts = new Map<string, number>();
   let teams = 0;
   let learners = 0;
@@ -196,6 +210,7 @@ export async function loadActivitySummaries(offeringId: string, viewer: FileView
       where: { activityId: { in: ids }, ownerKey: { in: keys } },
       select: { activityId: true, ownerKey: true, submittedAt: true, answers: true },
     });
+    myMarks = await loadMyMarks(offeringId, viewer.userId);
     mine = new Map(
       subs
         .filter((s) => s.ownerKey === viewerOwnerKey(activities.find((a) => a.id === s.activityId)!, viewer))
@@ -208,6 +223,7 @@ export async function loadActivitySummaries(offeringId: string, viewer: FileView
       _count: { _all: true },
     });
     counts = new Map(grouped.map((g) => [g.activityId, g._count._all]));
+    gradedCounts = await loadGradedCounts(offeringId);
     [teams, learners] = await Promise.all([
       activitiesDb.team.count({ where: { offeringId } }),
       activitiesDb.enrollment.count({ where: { offeringId, role: 'LEARNER' } }),
@@ -227,6 +243,8 @@ export async function loadActivitySummaries(offeringId: string, viewer: FileView
     window: activityWindow(a, now),
     myStatus: viewer.role === 'learner' ? submissionStatus(mine.get(a.id) ?? null, a.dueAt) : null,
     counts: staff ? { submitted: counts.get(a.id) ?? 0, total: a.submitter === 'TEAM' ? teams : learners } : null,
+    myMark: viewer.role === 'learner' ? myMarks.get(a.id) ?? null : null,
+    grades: staff && readGrading(a.grading) ? { graded: gradedCounts.get(a.id) ?? 0, released: a.gradesReleasedAt !== null } : null,
   }));
 }
 
@@ -238,11 +256,15 @@ export interface ReviewRow {
   ownerKey: string;
   label: string;
   members: string[];
+  /** The students of this team today (or the student), who can receive its mark */
+  memberUsers: { id: string; name: string }[];
   submission: SubmissionView;
   /** Quiz and card sort with a key: score of the current answer */
   score: Score | null;
   /** Discussion about this answer: message count and how many are new for the viewer (filled in by the page) */
   comments?: { total: number; unread: number };
+  /** Its grade, when the activity is graded (filled in by the page) */
+  grade?: GradeView | null;
 }
 
 export async function loadReview(activity: LoadedActivity): Promise<ReviewRow[]> {
@@ -274,12 +296,13 @@ export async function loadReview(activity: LoadedActivity): Promise<ReviewRow[]>
     const teams = await activitiesDb.team.findMany({
       where: { offeringId: activity.offeringId },
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-      include: { members: { include: { user: { select: { name: true, email: true } } } } },
+      include: { members: { include: { user: { select: { id: true, name: true, email: true } } } } },
     });
     rows = teams.map((t) => ({
       ownerKey: `team:${t.id}`,
       label: t.name,
       members: t.members.map((m) => nameOf(m.user) ?? m.user.email),
+      memberUsers: t.members.map((m) => ({ id: m.user.id, name: nameOf(m.user) ?? m.user.email })),
       submission: view(`team:${t.id}`),
       score: null,
     }));
@@ -293,6 +316,7 @@ export async function loadReview(activity: LoadedActivity): Promise<ReviewRow[]>
         ownerKey: `user:${e.user.id}`,
         label: nameOf(e.user) ?? e.user.email,
         members: [e.user.email],
+        memberUsers: [{ id: e.user.id, name: nameOf(e.user) ?? e.user.email }],
         submission: view(`user:${e.user.id}`),
         score: null,
       }))
@@ -301,7 +325,7 @@ export async function loadReview(activity: LoadedActivity): Promise<ReviewRow[]>
   // Work from a team or student no longer in the class is still shown.
   const known = new Set(rows.map((r) => r.ownerKey));
   for (const s of subs) {
-    if (!known.has(s.ownerKey)) rows.push({ ownerKey: s.ownerKey, label: 'Former team or student', members: [], submission: view(s.ownerKey), score: null });
+    if (!known.has(s.ownerKey)) rows.push({ ownerKey: s.ownerKey, label: 'Former team or student', members: [], memberUsers: [], submission: view(s.ownerKey), score: null });
   }
   const config = readConfig(activity.config);
   return rows.map((r) => ({ ...r, score: r.submission.id ? scoreAnswers(activity.kind, config, r.submission.answers) : null }));

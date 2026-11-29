@@ -12,6 +12,7 @@ import type { ActivitySummary } from '@/lib/workspace-activities-server';
 import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
 import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace/files/ui';
 import { StatusPill } from './ActivityHeader';
+import { formatMark } from '@/lib/grading';
 
 const kindEn: Record<ActivityKind, string> = {
   SHORT_ANSWER: 'Short answers',
@@ -76,11 +77,21 @@ export default function ActivityList({
                           {a.counts.submitted}/{a.counts.total} submitted
                         </span>
                       )}
+                      {a.grades && (
+                        <span className={a.grades.released ? 'font-semibold text-emerald-700' : 'text-[var(--wq-text-muted)]'} data-testid="list-graded">
+                          · {a.grades.graded} marked{a.grades.released ? ', released' : ''}
+                        </span>
+                      )}
                     </>
                   ) : (
                     <>
                       {a.window === 'closed' && a.myStatus !== 'submitted' && a.myStatus !== 'late' && (
                         <span className="font-semibold text-red-700">{t('activity.window.closed')}</span>
+                      )}
+                      {a.myMark !== null && (
+                        <span className="rounded-full bg-[var(--wq-accent)] px-2 py-0.5 font-semibold text-white" data-testid="list-mark">
+                          {t('grade.badge', { mark: formatMark(a.myMark, lang) })}
+                        </span>
                       )}
                       {a.myStatus && <StatusPill status={a.myStatus} />}
                     </>

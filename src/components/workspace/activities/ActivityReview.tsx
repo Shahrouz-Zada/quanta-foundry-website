@@ -12,6 +12,7 @@ import type { ActivityInfo, ReviewRow } from '@/lib/workspace-activities-server'
 import { formatClassDate } from '@/lib/workspace-materials';
 import AnswerFields from './AnswerFields';
 import { StatusPill } from './ActivityHeader';
+import GradePanel, { GradesBar, MarkPill } from './GradePanel';
 
 /** Staff: every team (or student), its status and answer, and the history of saves. */
 export default function ActivityReview({ activity, rows, openReview = null }: { activity: ActivityInfo; rows: ReviewRow[]; openReview?: string | null }) {
@@ -34,6 +35,7 @@ export default function ActivityReview({ activity, rows, openReview = null }: { 
 
   return (
     <section className="space-y-3">
+      <GradesBar activity={activity} rows={rows} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-[var(--wq-text)]">
           <strong>{submitted}</strong> of {rows.length} {activity.submitter === 'TEAM' ? 'teams' : 'students'} submitted
@@ -119,6 +121,7 @@ function ReviewItem({ activity, row, startOpen }: { activity: ActivityInfo; row:
         </div>
         <div className="flex shrink-0 items-center gap-2 text-xs text-[var(--wq-text-muted)]">
           {row.score && <span className="font-semibold text-[var(--wq-text)]" data-testid="row-score">{row.score.score}/{row.score.max}</span>}
+          {row.grade?.mark != null && <MarkPill mark={row.grade.mark} />}
           {s.submittedAt && <span className="hidden sm:inline">{formatClassDate(s.submittedAt, 'en')}</span>}
           {row.comments && row.comments.total > 0 && (
             <span className="inline-flex items-center gap-1" title="Comments">
@@ -169,6 +172,15 @@ function ReviewItem({ activity, row, startOpen }: { activity: ActivityInfo; row:
               )}
               {error && <p className="text-xs text-red-600">{error}</p>}
             </>
+          )}
+          {activity.grading && (
+            <GradePanel
+              key={row.grade?.gradedAt ?? 'new'}
+              activity={activity}
+              grading={activity.grading}
+              row={row}
+              score={s.id ? scoreAnswers(activity.kind, activity.config, s.answers) : null}
+            />
           )}
           <CommentsToggle
             id={startOpen ? 'discussion' : undefined}
