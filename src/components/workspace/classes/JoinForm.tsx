@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 import { joinClass, switchAccountTo } from '@/app/workspace-q/classes/actions';
 
 /** Student step 2: full name + pass code (step 1 is signing in with Google). */
@@ -74,9 +74,15 @@ export default function JoinForm({
           required
         />
       </div>
-      <div data-testid="privacy-notice" className="rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2.5 text-xs leading-relaxed text-slate-300">
-        <p className="mb-1 font-semibold text-slate-100">Your data in this class</p>
-        <p>
+      <details data-testid="privacy-notice" className="group rounded-md border border-slate-700 bg-slate-900/60 text-xs leading-relaxed text-slate-300">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 font-semibold text-slate-100 [&::-webkit-details-marker]:hidden">
+          <span>
+            Your data in this class
+            <span className="ml-2 font-normal text-slate-400">Used only for this course, deleted on a set date.</span>
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <p className="px-3 pb-2.5">
           Workspace Q keeps your name, your email, your team, and the files, answers and messages you add. Your instructor
           sees them; your team sees team work. They are used only for this course and deleted on the date your instructor
           sets. You can download your work or delete your account at any time from <strong>My data</strong>.{' '}
@@ -84,7 +90,7 @@ export default function JoinForm({
             Details
           </Link>
         </p>
-      </div>
+      </details>
       {error && (
         <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">
           {error}
