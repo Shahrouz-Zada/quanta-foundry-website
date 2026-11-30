@@ -1,14 +1,13 @@
 // =============================================================================
 // Learning Sessions Nested Layout — Prototype
 // Wraps ALL /workspace-q/learning-sessions/* routes.
-// Provides: I18nProvider, ThemeProvider, BreadcrumbProvider, WorkspaceQHeader.
+// Provides: ThemeProvider (the language comes from the root layout), BreadcrumbProvider, WorkspaceQHeader.
 // The global Navbar/Footer/ChatAssistant are suppressed by RouteAwareShell
 // (in the root layout) for these routes — elements are absent from the DOM.
 // =============================================================================
 
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
-import { I18nProvider } from '@/lib/i18n';
 import { ThemeProvider } from '@/lib/theme';
 import { BreadcrumbProvider } from '@/lib/breadcrumb-context';
 import WorkspaceQHeader from '@/components/session/WorkspaceQHeader';
@@ -19,7 +18,7 @@ export default function LearningSessionsLayout({
   children: ReactNode;
 }) {
   return (
-    <I18nProvider>
+    <>
       {/*
         ThemeProvider wraps the entire visible area (header + content).
         data-wq-theme is applied to an inner div so CSS variable scope
@@ -48,6 +47,6 @@ export default function LearningSessionsLayout({
           </div>
         </BreadcrumbProvider>
       </ThemeProvider>
-    </I18nProvider>
+    </>
   );
 }

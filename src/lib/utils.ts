@@ -10,10 +10,10 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /** Format a date string to a readable format */
-export function formatDate(dateString: string): string {
-  if (!dateString || dateString === 'Coming Soon') return 'Coming Soon';
+export function formatDate(dateString: string, lang: 'en' | 'fr' = 'en'): string {
+  if (!dateString || dateString === 'Coming Soon') return lang === 'fr' ? 'Bientôt' : 'Coming Soon';
   const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

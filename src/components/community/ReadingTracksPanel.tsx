@@ -18,8 +18,10 @@ import {
   ArrowRight,
   Lock,
 } from 'lucide-react';
-import { readingTracks, ReadingTrack, TrackModule } from '@/data/readingClub/tracks';
-import { readingClubSessions, ReadingClubSession } from '@/data/readingClub/sessions';
+import { readingTracks as tracksEn, ReadingTrack, TrackModule } from '@/data/readingClub/tracks';
+import { readingClubSessions as sessionsEn, ReadingClubSession } from '@/data/readingClub/sessions';
+import { localizeSession, localizeTrack } from '@/data/readingClub/fr';
+import { useCopy, useTranslation } from '@/lib/i18n';
 
 // ============================================================
 // Constants
@@ -30,40 +32,91 @@ const TRACK_ICON_MAP: Record<
   React.ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }>
 > = { TrendingUp, Brain, Activity, Cpu, BookOpen };
 
-const SESSION_FORMAT = [
-  {
-    duration: '15 min',
-    label: 'Context & Intuition',
-    description: 'Facilitator sets the scene — why this topic matters, real-world framing, key visuals',
+const COPY = {
+  en: {
+    format: [
+      { duration: '15 min', label: 'Context & Intuition', description: 'Facilitator sets the scene — why this topic matters, real-world framing, key visuals' },
+      { duration: '25 min', label: 'Paper Discussion', description: 'Structured discussion of the core reading — key claims, methodology, limitations' },
+      { duration: '20 min', label: 'Notebook Walkthrough', description: "Live code demo or pre-recorded walkthrough of the session's Python notebook" },
+      { duration: '20 min', label: 'Open Discussion', description: 'Discussion questions, debate, connections to previous sessions' },
+      { duration: '10 min', label: 'Project Ideas & Next Steps', description: 'Mini-project announcement, preview of next session, participant feedback' },
+    ],
+    outputs: ['Technical note (website)', 'Reproducible notebook (GitHub)', 'Reading list entry', 'Mini-project idea'],
+    status: { upcoming: 'Upcoming', past: 'Past', planned: 'Planned' } as Record<string, string>,
+    badges: { Note: 'Note', Notebook: 'Notebook', Project: 'Project' } as Record<string, string>,
+    accessible: 'Accessible Reading',
+    core: 'Core Paper',
+    questions: 'Discussion Questions',
+    mini: 'Mini-Project Idea',
+    notebook: 'View Notebook',
+    notes: 'Read Session Notes',
+    plannedNote: 'Reading materials and notebooks will be shared closer to the session date. Register for updates to be notified when this session is announced.',
+    cadence: 'Cadence',
+    duration: 'Duration',
+    location: 'Location',
+    cohort: 'Cohort size',
+    prerequisites: 'Prerequisites',
+    formatTitle: 'Session Format (90 minutes)',
+    produces: 'Each session produces',
+    roadmap: (n: number) => `Season 1 Roadmap · ${n} Sessions`,
+    schedule: 'Session Schedule',
+    scheduleNote: 'First 4 sessions announced. Full roadmap revealed after Session 4.',
+    registerUpdates: 'Register for updates',
+    compiling: 'Session archive being compiled',
+    compilingNote: 'This track is actively running. Session notes, notebooks, and the reading roadmap will be published here soon. Register for updates to be notified.',
+    topics: 'Topics covered in this track',
+    firstSessions: 'First sessions will be announced to registered members.',
+    plannedThemes: 'Planned Reading Themes',
+    title: 'Reading Tracks',
+    lead: 'Structured biweekly reading tracks across quantitative finance, applied AI, neuroscience and markets, and emerging deep-tech methods.',
   },
-  {
-    duration: '25 min',
-    label: 'Paper Discussion',
-    description: 'Structured discussion of the core reading — key claims, methodology, limitations',
+  fr: {
+    format: [
+      { duration: '15 min', label: 'Contexte et intuition', description: 'L’animateur pose le cadre : pourquoi ce sujet compte, ancrage dans le réel, visuels clés' },
+      { duration: '25 min', label: 'Discussion de l’article', description: 'Discussion structurée de la lecture principale : thèses, méthode, limites' },
+      { duration: '20 min', label: 'Parcours du notebook', description: 'Démonstration de code en direct ou enregistrée du notebook Python de la séance' },
+      { duration: '20 min', label: 'Discussion ouverte', description: 'Questions de discussion, débat, liens avec les séances précédentes' },
+      { duration: '10 min', label: 'Idées de projet et suite', description: 'Annonce du mini-projet, aperçu de la séance suivante, retours des participants' },
+    ],
+    outputs: ['Note technique (site web)', 'Notebook reproductible (GitHub)', 'Entrée dans la liste de lecture', 'Idée de mini-projet'],
+    status: { upcoming: 'À venir', past: 'Passée', planned: 'Prévue' } as Record<string, string>,
+    badges: { Note: 'Note', Notebook: 'Notebook', Project: 'Projet' } as Record<string, string>,
+    accessible: 'Lecture accessible',
+    core: 'Article de référence',
+    questions: 'Questions de discussion',
+    mini: 'Idée de mini-projet',
+    notebook: 'Voir le notebook',
+    notes: 'Lire les notes de séance',
+    plannedNote: 'Les lectures et notebooks seront partagés à l’approche de la séance. Inscrivez-vous aux actualités pour être prévenu quand elle sera annoncée.',
+    cadence: 'Rythme',
+    duration: 'Durée',
+    location: 'Lieu',
+    cohort: 'Taille du groupe',
+    prerequisites: 'Prérequis',
+    formatTitle: 'Déroulé d’une séance (90 minutes)',
+    produces: 'Chaque séance produit',
+    roadmap: (n: number) => `Programme de la saison 1 · ${n} séances`,
+    schedule: 'Calendrier des séances',
+    scheduleNote: 'Les 4 premières séances sont annoncées. Le programme complet sera dévoilé après la séance 4.',
+    registerUpdates: 'Recevoir les actualités',
+    compiling: 'Archive des séances en cours de constitution',
+    compilingNote: 'Ce parcours est en cours. Les notes de séance, les notebooks et le programme de lecture seront bientôt publiés ici. Inscrivez-vous aux actualités pour être prévenu.',
+    topics: 'Thèmes abordés dans ce parcours',
+    firstSessions: 'Les premières séances seront annoncées aux membres inscrits.',
+    plannedThemes: 'Thèmes de lecture prévus',
+    title: 'Parcours de lecture',
+    lead: 'Des parcours de lecture structurés, toutes les deux semaines : finance quantitative, IA appliquée, neurosciences et marchés, et nouvelles méthodes deep tech.',
   },
-  {
-    duration: '20 min',
-    label: 'Notebook Walkthrough',
-    description: "Live code demo or pre-recorded walkthrough of the session's Python notebook",
-  },
-  {
-    duration: '20 min',
-    label: 'Open Discussion',
-    description: 'Discussion questions, debate, connections to previous sessions',
-  },
-  {
-    duration: '10 min',
-    label: 'Project Ideas & Next Steps',
-    description: 'Mini-project announcement, preview of next session, participant feedback',
-  },
-];
+};
 
-const SESSION_OUTPUTS = [
-  'Technical note (website)',
-  'Reproducible notebook (GitHub)',
-  'Reading list entry',
-  'Mini-project idea',
-];
+/** Tracks and sessions with their text in the visitor's language. */
+function useLocalizedData() {
+  const { lang } = useTranslation();
+  return {
+    readingTracks: tracksEn.map((t) => localizeTrack(t, lang)),
+    readingClubSessions: sessionsEn.map((s) => localizeSession(s, lang)),
+  };
+}
 
 // ============================================================
 // Helpers
@@ -92,10 +145,11 @@ function getFirstSessionId(
 // ============================================================
 
 function StatusBadge({ status }: { status: ReadingClubSession['status'] }) {
+  const copy = useCopy(COPY);
   const config: Record<string, { bg: string; text: string; label: string }> = {
-    upcoming: { bg: 'bg-[#4A90E2]/10', text: 'text-[#4A90E2]', label: 'Upcoming' },
-    past: { bg: 'bg-gray-100', text: 'text-gray-500', label: 'Past' },
-    planned: { bg: 'bg-gray-100', text: 'text-gray-400', label: 'Planned' },
+    upcoming: { bg: 'bg-[#4A90E2]/10', text: 'text-[#4A90E2]', label: copy.status.upcoming },
+    past: { bg: 'bg-gray-100', text: 'text-gray-500', label: copy.status.past },
+    planned: { bg: 'bg-gray-100', text: 'text-gray-400', label: copy.status.planned },
   };
   const c = config[status] ?? config.planned;
   return (
@@ -108,6 +162,7 @@ function StatusBadge({ status }: { status: ReadingClubSession['status'] }) {
 }
 
 function OutputBadge({ type }: { type: 'Note' | 'Notebook' | 'Project' }) {
+  const copy = useCopy(COPY);
   const config: Record<string, string> = {
     Note: 'bg-[#D4AF37]/10 text-[#8B6914]',
     Notebook: 'bg-emerald-50 text-emerald-700',
@@ -116,7 +171,7 @@ function OutputBadge({ type }: { type: 'Note' | 'Notebook' | 'Project' }) {
   const emoji: Record<string, string> = { Note: '📄', Notebook: '💻', Project: '🎯' };
   return (
     <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${config[type]}`}>
-      {emoji[type]} {type}
+      {emoji[type]} {copy.badges[type] ?? type}
     </span>
   );
 }
@@ -136,6 +191,7 @@ function SessionAccordion({
   onToggle: () => void;
   accent: string;
 }) {
+  const c = useCopy(COPY);
   const numStr = String(session.number).padStart(2, '0');
   const isDetailed = session.status === 'upcoming' || session.status === 'past';
 
@@ -199,9 +255,9 @@ function SessionAccordion({
                   {session.accessibleReading?.title && (
                     <div className="p-3 rounded-lg bg-[#F5F7FA] border border-gray-100">
                       <p className="text-[10px] font-bold uppercase text-gray-400 tracking-wide mb-1.5">
-                        Accessible Reading
+                        {c.accessible}
                       </p>
-                      <p className="text-xs text-gray-700 leading-relaxed">
+                      <p lang="en" className="text-xs text-gray-700 leading-relaxed">
                         {session.accessibleReading.url ? (
                           <a
                             href={session.accessibleReading.url}
@@ -225,9 +281,9 @@ function SessionAccordion({
                   {session.corePaper?.title && (
                     <div className="p-3 rounded-lg bg-[#F5F7FA] border border-gray-100">
                       <p className="text-[10px] font-bold uppercase text-gray-400 tracking-wide mb-1.5">
-                        Core Paper
+                        {c.core}
                       </p>
-                      <p className="text-xs text-gray-700 leading-relaxed">
+                      <p lang="en" className="text-xs text-gray-700 leading-relaxed">
                         {session.corePaper.url ? (
                           <a
                             href={session.corePaper.url}
@@ -252,7 +308,7 @@ function SessionAccordion({
               {/* Discussion questions */}
               {session.discussionQuestions && session.discussionQuestions.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-[#0A1929] mb-2">Discussion Questions</p>
+                  <p className="text-xs font-semibold text-[#0A1929] mb-2">{c.questions}</p>
                   <ol className="space-y-1.5 list-none">
                     {session.discussionQuestions.map((q, i) => (
                       <li key={i} className="flex items-start gap-2 text-xs text-gray-600">
@@ -282,7 +338,7 @@ function SessionAccordion({
                     className="text-[10px] font-bold uppercase tracking-wide mb-1"
                     style={{ color: accent }}
                   >
-                    Mini-Project Idea
+                    {c.mini}
                   </p>
                   <p className="text-xs text-gray-700 leading-relaxed">{session.miniProject}</p>
                 </div>
@@ -298,7 +354,7 @@ function SessionAccordion({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors"
                     >
-                      <Code size={12} /> View Notebook
+                      <Code size={12} /> {c.notebook}
                     </a>
                   )}
                   {session.noteSlug && (
@@ -306,7 +362,7 @@ function SessionAccordion({
                       href={`/insights/${session.noteSlug}`}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A90E2] hover:text-[#357ABD] transition-colors"
                     >
-                      <FileText size={12} /> Read Session Notes
+                      <FileText size={12} /> {c.notes}
                     </a>
                   )}
                 </div>
@@ -316,10 +372,7 @@ function SessionAccordion({
             /* Planned session — minimal content */
             <div className="flex items-start gap-2 text-xs text-gray-400">
               <Lock size={12} className="flex-shrink-0 mt-0.5" />
-              <span>
-                Reading materials and notebooks will be shared closer to the session date. Register
-                for updates to be notified when this session is announced.
-              </span>
+              <span>{c.plannedNote}</span>
             </div>
           )}
         </div>
@@ -376,14 +429,15 @@ function ModuleSection({
 // ============================================================
 
 function TrackOverviewGrid({ track }: { track: ReadingTrack }) {
+  const c = useCopy(COPY);
   return (
     <>
       <div className="grid grid-cols-2 gap-2 mb-5">
         {[
-          { label: 'Cadence', value: track.format.cadence },
-          { label: 'Duration', value: track.format.duration },
-          { label: 'Location', value: track.format.location },
-          { label: 'Cohort size', value: track.format.cohortSize },
+          { label: c.cadence, value: track.format.cadence },
+          { label: c.duration, value: track.format.duration },
+          { label: c.location, value: track.format.location },
+          { label: c.cohort, value: track.format.cohortSize },
         ].map((item) => (
           <div key={item.label} className="p-2.5 rounded-lg bg-[#F5F7FA] border border-gray-100">
             <p className="text-[10px] text-gray-400 mb-0.5 uppercase tracking-wide font-semibold">
@@ -394,7 +448,7 @@ function TrackOverviewGrid({ track }: { track: ReadingTrack }) {
         ))}
       </div>
       <div>
-        <p className="text-xs font-semibold text-[#0A1929] mb-2">Prerequisites</p>
+        <p className="text-xs font-semibold text-[#0A1929] mb-2">{c.prerequisites}</p>
         <ul className="space-y-1.5">
           {track.prerequisites.map((req, i) => (
             <li key={i} className="flex items-start gap-2 text-xs text-gray-600">
@@ -424,6 +478,8 @@ function ActiveTrackContent({
   openSessionId: string | null;
   onToggleSession: (id: string) => void;
 }) {
+  const c = useCopy(COPY);
+  const { readingClubSessions } = useLocalizedData();
   const trackSessions = readingClubSessions.filter((s) => s.trackId === track.id);
   const hasModules = track.modules.length > 0;
 
@@ -452,10 +508,10 @@ function ActiveTrackContent({
           {/* Right column: session format */}
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-[#0A1929] mb-3">
-              Session Format (90 minutes)
+              {c.formatTitle}
             </p>
             <div className="space-y-2 mb-5">
-              {SESSION_FORMAT.map((block) => (
+              {c.format.map((block) => (
                 <div
                   key={block.label}
                   className="flex gap-3 p-3 rounded-lg bg-[#F5F7FA] border border-gray-100"
@@ -474,9 +530,9 @@ function ActiveTrackContent({
             </div>
 
             <div className="p-3 rounded-xl bg-[#F5F7FA] border border-gray-100">
-              <p className="text-xs font-semibold text-[#0A1929] mb-2">Each session produces</p>
+              <p className="text-xs font-semibold text-[#0A1929] mb-2">{c.produces}</p>
               <div className="grid grid-cols-2 gap-1.5">
-                {SESSION_OUTPUTS.map((output) => (
+                {c.outputs.map((output) => (
                   <div key={output} className="flex items-center gap-1.5 text-[11px] text-gray-600">
                     <span
                       className="w-1 h-1 rounded-full flex-shrink-0"
@@ -500,18 +556,18 @@ function ActiveTrackContent({
                 className="text-xs font-bold uppercase tracking-widest mb-1"
                 style={{ color: track.accent }}
               >
-                Season 1 Roadmap · {track.sessionCount ?? trackSessions.length} Sessions
+                {c.roadmap(track.sessionCount ?? trackSessions.length)}
               </p>
-              <h3 className="text-xl font-bold text-[#0A1929]">Session Schedule</h3>
+              <h3 className="text-xl font-bold text-[#0A1929]">{c.schedule}</h3>
               <p className="text-sm text-gray-500 mt-1">
-                First 4 sessions announced. Full roadmap revealed after Session 4.
+                {c.scheduleNote}
               </p>
             </div>
             <a
               href="#register"
               className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A90E2] hover:text-[#357ABD] transition-colors"
             >
-              Register for updates <ArrowRight size={12} />
+              {c.registerUpdates} <ArrowRight size={12} />
             </a>
           </div>
 
@@ -532,17 +588,16 @@ function ActiveTrackContent({
         /* Active track, no roadmap yet (e.g. Applied AI) */
         <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-6">
           <p className="text-sm font-semibold text-[#0A1929] mb-2">
-            Session archive being compiled
+            {c.compiling}
           </p>
           <p className="text-sm text-gray-500 leading-relaxed mb-6 max-w-lg">
-            This track is actively running. Session notes, notebooks, and the reading roadmap will
-            be published here soon. Register for updates to be notified.
+            {c.compilingNote}
           </p>
 
           {track.plannedThemes && track.plannedThemes.length > 0 && (
             <div>
               <p className="text-xs font-semibold text-[#0A1929] mb-3 uppercase tracking-wide">
-                Topics covered in this track
+                {c.topics}
               </p>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {track.plannedThemes.map((theme, i) => (
@@ -579,6 +634,7 @@ function ActiveTrackContent({
 // ============================================================
 
 function ComingSoonContent({ track }: { track: ReadingTrack }) {
+  const c = useCopy(COPY);
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -608,7 +664,7 @@ function ComingSoonContent({ track }: { track: ReadingTrack }) {
               {track.ctaLabel} <ArrowRight size={14} />
             </a>
             <p className="text-xs text-gray-400 mt-3">
-              First sessions will be announced to registered members.
+              {c.firstSessions}
             </p>
           </div>
         </div>
@@ -617,7 +673,7 @@ function ComingSoonContent({ track }: { track: ReadingTrack }) {
         {track.plannedThemes && track.plannedThemes.length > 0 && (
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-[#0A1929] mb-4">
-              Planned Reading Themes
+              {c.plannedThemes}
             </p>
             <ul className="space-y-2.5">
               {track.plannedThemes.map((theme, i) => (
@@ -647,6 +703,8 @@ function ComingSoonContent({ track }: { track: ReadingTrack }) {
 // ============================================================
 
 export default function ReadingTracksPanel() {
+  const c = useCopy(COPY);
+  const { readingTracks, readingClubSessions } = useLocalizedData();
   const [activeTrackId, setActiveTrackId] = useState('quant-finance');
   const [openSessionId, setOpenSessionId] = useState<string | null>('qf-s1');
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -664,7 +722,7 @@ export default function ReadingTracksPanel() {
         setOpenSessionId(null);
       }
     },
-    [activeTrackId]
+    [activeTrackId, readingTracks, readingClubSessions]
   );
 
   const handleToggleSession = useCallback((sessionId: string) => {
@@ -687,7 +745,7 @@ export default function ReadingTracksPanel() {
         handleTrackChange(readingTracks[index].id);
       }
     },
-    [handleTrackChange]
+    [handleTrackChange, readingTracks]
   );
 
   return (
@@ -695,17 +753,16 @@ export default function ReadingTracksPanel() {
       <div className="mx-auto max-w-7xl px-6">
         {/* Section header */}
         <div className="text-center mb-10">
-          <h2 className="text-3xl font-bold text-[#0A1929] mb-3">Reading Tracks</h2>
+          <h2 className="text-3xl font-bold text-[#0A1929] mb-3">{c.title}</h2>
           <p className="text-gray-500 max-w-xl mx-auto text-sm leading-relaxed">
-            Structured biweekly reading tracks across quantitative finance, applied AI, neuroscience
-            and markets, and emerging deep-tech methods.
+            {c.lead}
           </p>
         </div>
 
         {/* Track Tab Cards */}
         <div
           role="tablist"
-          aria-label="Reading Tracks"
+          aria-label={c.title}
           className="flex gap-3 mb-8 overflow-x-auto pb-2 snap-x scroll-pb-2"
         >
           {readingTracks.map((track, index) => {

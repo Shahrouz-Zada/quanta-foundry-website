@@ -8,7 +8,48 @@ import {
   getOutputTypeLabel,
   getContributorDisplay,
   getPublicProjectSlugs,
+  DOMAIN_LABELS_BY_LANG,
 } from '@/lib/project-utils';
+import { getLang } from '@/lib/lang-server';
+
+const COPY = {
+  en: {
+    notFound: 'Project Not Found',
+    projects: 'Projects',
+    home: 'Home',
+    crumb: 'Projects & Notes',
+    built: '✦ Built through Workspace Q',
+    about: 'About this project',
+    contributors: 'Contributors',
+    resources: 'Resources',
+    github: 'GitHub Repository ↗',
+    notebook: 'View Notebook ↗',
+    article: 'Read Article ↗',
+    status: 'Status:',
+    statusText: 'Manually reviewed and approved by the Quanta Foundry team.',
+    published: 'Published:',
+    license: 'License:',
+    back: '← Back to Projects & Notes',
+  },
+  fr: {
+    notFound: 'Projet introuvable',
+    projects: 'Projets',
+    home: 'Accueil',
+    crumb: 'Projets et notes',
+    built: '✦ Réalisé dans Workspace Q',
+    about: 'À propos de ce projet',
+    contributors: 'Contributeurs',
+    resources: 'Ressources',
+    github: 'Dépôt GitHub ↗',
+    notebook: 'Voir le notebook ↗',
+    article: 'Lire l’article ↗',
+    status: 'Statut :',
+    statusText: 'Relu et validé par l’équipe Quanta Foundry.',
+    published: 'Publié le :',
+    license: 'Licence :',
+    back: '← Retour aux projets et notes',
+  },
+};
 
 // =============================================================================
 // generateStaticParams — only expose public-web project slugs at build time.
@@ -31,7 +72,7 @@ export async function generateMetadata({
 
   if (!project || !isPublicWebProject(project)) {
     return {
-      title: 'Project Not Found',
+      title: COPY[await getLang()].notFound,
     };
   }
 
@@ -52,15 +93,6 @@ export async function generateMetadata({
 // =============================================================================
 // Domain labels
 // =============================================================================
-const DOMAIN_LABELS: Record<string, string> = {
-  'quantitative-finance':  'Quantitative Finance',
-  'ai-ml':                 'AI & Machine Learning',
-  'complex-systems':       'Complex Systems',
-  'neuroscience-markets':  'Neuroscience & Markets',
-  'quantum-software':      'Quantum Software',
-  'research':              'Research',
-};
-
 const DOMAIN_COLORS: Record<string, string> = {
   'quantitative-finance':  '#D4AF37',
   'ai-ml':                 '#4A90E2',
@@ -86,15 +118,17 @@ export default async function ProjectDetailPage({
     notFound();
   }
 
-  const domainLabel = DOMAIN_LABELS[project.domain] ?? String(project.domain);
+  const lang = await getLang();
+  const c = COPY[lang];
+  const domainLabel = (DOMAIN_LABELS_BY_LANG[lang] as Record<string, string>)[project.domain] ?? String(project.domain);
   const domainColor = DOMAIN_COLORS[project.domain] ?? '#7F8C8D';
-  const outputLabel = getOutputTypeLabel(project.outputType);
+  const outputLabel = getOutputTypeLabel(project.outputType, lang);
 
   // Resolve contributor display — respects consent and profileVisibility
   const contributorDisplays = (project.contributorIds ?? [])
     .map((id) => contributors.find((c) => c.id === id))
     .filter((c): c is NonNullable<typeof c> => c !== undefined)
-    .map((c) => ({ contributor: c, display: getContributorDisplay(c) }))
+    .map((person) => ({ contributor: person, display: getContributorDisplay(person, lang) }))
     .filter(({ display }) => display.name !== null || display.tier !== null);
 
   return (
@@ -110,7 +144,7 @@ export default async function ProjectDetailPage({
             '@context': 'https://schema.org',
             '@type': 'BreadcrumbList',
             itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Projects', item: 'https://www.quantafoundry.com/projects' },
+              { '@type': 'ListItem', position: 1, name: c.projects, item: 'https://www.quantafoundry.com/projects' },
               { '@type': 'ListItem', position: 2, name: project.title },
             ],
           }),
@@ -124,9 +158,9 @@ export default async function ProjectDetailPage({
 
         {/* Breadcrumb */}
         <nav className="mb-10 flex items-center gap-2 text-xs text-gray-500" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-gray-300 transition-colors">Home</Link>
+          <Link href="/" className="hover:text-gray-300 transition-colors">{c.home}</Link>
           <span aria-hidden="true">/</span>
-          <Link href="/projects" className="hover:text-gray-300 transition-colors">Projects &amp; Notes</Link>
+          <Link href="/projects" className="hover:text-gray-300 transition-colors">{c.crumb}</Link>
           <span aria-hidden="true">/</span>
           <span className="text-gray-400 truncate max-w-[200px]">{project.title}</span>
         </nav>
@@ -150,7 +184,7 @@ export default async function ProjectDetailPage({
           </span>
           {/* Workspace Q provenance badge */}
           <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#4A90E2]/10 border border-[#4A90E2]/30 text-[#4A90E2]">
-            ✦ Built through Workspace Q
+            {c.built}
           </span>
         </div>
 
@@ -182,7 +216,7 @@ export default async function ProjectDetailPage({
         {project.longDescription && (
           <section className="mb-12" aria-labelledby="description-heading">
             <h2 id="description-heading" className="text-xl font-bold text-white mb-4">
-              About this project
+              {c.about}
             </h2>
             <p className="text-gray-400 leading-relaxed text-[15px]">
               {project.longDescription}
@@ -194,7 +228,7 @@ export default async function ProjectDetailPage({
         {contributorDisplays.length > 0 && (
           <section className="mb-12" aria-labelledby="contributors-heading">
             <h2 id="contributors-heading" className="text-xl font-bold text-white mb-4">
-              Contributors
+              {c.contributors}
             </h2>
             <div className="flex flex-wrap gap-3">
               {contributorDisplays.map(({ contributor, display }) => (
@@ -223,7 +257,7 @@ export default async function ProjectDetailPage({
         {(project.githubUrl || project.notebookUrl || project.articleUrl) && (
           <section className="mb-12" aria-labelledby="links-heading">
             <h2 id="links-heading" className="text-xl font-bold text-white mb-4">
-              Resources
+              {c.resources}
             </h2>
             <div className="flex flex-wrap gap-3">
               {project.githubUrl && project.codeVisibility === 'public' && (
@@ -234,7 +268,7 @@ export default async function ProjectDetailPage({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm font-semibold text-white hover:bg-white/10 hover:border-white/20 transition-all"
                   id="project-github-link"
                 >
-                  GitHub Repository ↗
+                  {c.github}
                 </a>
               )}
               {project.notebookUrl && project.notebookUrl !== '#' && (
@@ -245,7 +279,7 @@ export default async function ProjectDetailPage({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#4A90E2]/10 border border-[#4A90E2]/30 text-sm font-semibold text-[#4A90E2] hover:bg-[#4A90E2]/20 transition-all"
                   id="project-notebook-link"
                 >
-                  View Notebook ↗
+                  {c.notebook}
                 </a>
               )}
               {project.articleUrl && (
@@ -256,7 +290,7 @@ export default async function ProjectDetailPage({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-sm font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/20 transition-all"
                   id="project-article-link"
                 >
-                  Read Article ↗
+                  {c.article}
                 </a>
               )}
             </div>
@@ -266,20 +300,20 @@ export default async function ProjectDetailPage({
         {/* License & provenance footer */}
         <div className="mt-10 p-5 rounded-2xl bg-white/[0.02] border border-white/5 text-xs text-gray-500 space-y-1">
           <p>
-            <span className="text-gray-400 font-medium">Status:</span>{' '}
-            Manually reviewed and approved by the Quanta Foundry team.
+            <span className="text-gray-400 font-medium">{c.status}</span>{' '}
+            {c.statusText}
           </p>
           {project.publishedAt && (
             <p>
-              <span className="text-gray-400 font-medium">Published:</span>{' '}
-              {new Date(project.publishedAt).toLocaleDateString('en-GB', {
+              <span className="text-gray-400 font-medium">{c.published}</span>{' '}
+              {new Date(project.publishedAt).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
                 year: 'numeric', month: 'long', day: 'numeric',
               })}
             </p>
           )}
           {project.license && (
             <p>
-              <span className="text-gray-400 font-medium">License:</span>{' '}
+              <span className="text-gray-400 font-medium">{c.license}</span>{' '}
               {project.license}
             </p>
           )}
@@ -291,7 +325,7 @@ export default async function ProjectDetailPage({
             href="/projects"
             className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
           >
-            ← Back to Projects &amp; Notes
+            {c.back}
           </Link>
         </div>
       </div>

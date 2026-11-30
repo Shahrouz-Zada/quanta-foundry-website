@@ -9,6 +9,10 @@ interface InputProps {
   error?: string;
   textarea?: boolean;
   options?: readonly string[] | string[];
+  /** Shown text for each option value (the value sent stays as it is) */
+  optionLabels?: Record<string, string>;
+  /** First, empty choice of a select */
+  selectPlaceholder?: string;
   value?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
   className?: string;
@@ -24,6 +28,8 @@ export default function Input({
   error,
   textarea = false,
   options,
+  optionLabels,
+  selectPlaceholder = 'Select an option...',
   value,
   onChange,
   className,
@@ -53,10 +59,10 @@ export default function Input({
           onChange={onChange}
           className={cn(baseClasses, 'appearance-none cursor-pointer')}
         >
-          <option value="">Select an option...</option>
+          <option value="">{selectPlaceholder}</option>
           {options.map((opt) => (
             <option key={opt} value={opt}>
-              {opt}
+              {optionLabels?.[opt] ?? opt}
             </option>
           ))}
         </select>

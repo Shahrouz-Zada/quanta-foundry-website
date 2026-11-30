@@ -19,7 +19,64 @@ import {
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
-import { workspaceTools, workspaceCourses } from '@/data/workspace';
+import { workspaceTools as toolsEn, workspaceCourses as coursesEn } from '@/data/workspace';
+import { localizeCourses, localizeTools } from '@/data/fr/workspace';
+import { useCopy, useTranslation } from '@/lib/i18n';
+
+const COPY = {
+  en: {
+    loading: 'Loading Workspace Q...',
+    portal: 'Student Portal',
+    lead: 'Your project launchpad. Access high-quality briefs, templates, tools, and datasets curated by Quanta Foundry.',
+    unlockTitle: 'Unlock Workspace Resources',
+    unlockLead: 'This hub is reserved for coursework students and registered self-learners. Complete the quick form below to unlock immediate access.',
+    toolHub: 'Tool Hub',
+    library: 'Resource Library',
+    unlocked: 'Workspace Unlocked',
+    unlockedLead: 'Welcome! You now have unrestricted access to all resources and guides.',
+    access: 'Student Access Active',
+    curated: (n: number) => `${n} Curated Tools`,
+    categories: { coding: 'coding', data: 'data', deployment: 'deployment', writing: 'writing' } as Record<string, string>,
+    launch: 'Launch Tool',
+    libraryLead: 'Course syllabus, briefs, slides, templates, and datasets.',
+    tabs: { 'applied-ai': 'Applied AI', 'quant-finance': 'Quant Finance' } as Record<string, string>,
+    cohort: 'Cohort:',
+    projectMaterials: 'Project Materials',
+    openPdf: 'Open PDF', openRepo: 'Open Repository', openLink: 'Open Link',
+    lecture: 'Lecture & Readings',
+    types: { slides: 'slides', reading: 'reading', template: 'template', dataset: 'dataset' } as Record<string, string>,
+    view: 'View Material',
+    code: 'Code & Datasets',
+    get: 'Get Resource',
+    faqs: 'FAQs & Pitfalls',
+  },
+  fr: {
+    loading: 'Chargement de Workspace Q…',
+    portal: 'Espace étudiant',
+    lead: 'Votre point de départ pour les projets : sujets, modèles de code, outils et jeux de données de qualité, sélectionnés par Quanta Foundry.',
+    unlockTitle: 'Débloquer les ressources de Workspace Q',
+    unlockLead: 'Cet espace est réservé aux étudiants des cours et aux autodidactes inscrits. Remplissez le court formulaire ci-dessous pour y accéder tout de suite.',
+    toolHub: 'Boîte à outils',
+    library: 'Bibliothèque de ressources',
+    unlocked: 'Workspace Q débloqué',
+    unlockedLead: 'Bienvenue ! Vous avez désormais accès à toutes les ressources et à tous les guides.',
+    access: 'Accès étudiant actif',
+    curated: (n: number) => `${n} outils sélectionnés`,
+    categories: { coding: 'code', data: 'données', deployment: 'déploiement', writing: 'rédaction' } as Record<string, string>,
+    launch: 'Ouvrir l’outil',
+    libraryLead: 'Programme du cours, sujets, diapositives, modèles de code et jeux de données.',
+    tabs: { 'applied-ai': 'IA appliquée', 'quant-finance': 'Finance quant.' } as Record<string, string>,
+    cohort: 'Promotion :',
+    projectMaterials: 'Supports de projet',
+    openPdf: 'Ouvrir le PDF', openRepo: 'Ouvrir le dépôt', openLink: 'Ouvrir le lien',
+    lecture: 'Cours et lectures',
+    types: { slides: 'diapositives', reading: 'lecture', template: 'modèle', dataset: 'données' } as Record<string, string>,
+    view: 'Voir le support',
+    code: 'Code et jeux de données',
+    get: 'Obtenir la ressource',
+    faqs: 'FAQ et pièges à éviter',
+  },
+};
 import WorkspaceQForm from '@/components/forms/WorkspaceQForm';
 import ContributionBoard from '@/components/sections/ContributionBoard';
 import Card from '@/components/ui/Card';
@@ -49,6 +106,10 @@ const resourceIconMap: Record<string, React.ComponentType<{ size?: number; class
 };
 
 export default function WorkspaceDashboard({ classesSlot, inClass = false }: { classesSlot?: React.ReactNode; inClass?: boolean }) {
+  const c = useCopy(COPY);
+  const { lang } = useTranslation();
+  const workspaceTools = localizeTools(toolsEn, lang);
+  const workspaceCourses = localizeCourses(coursesEn, lang);
   const [isMounted, setIsMounted] = useState(false);
   const [isRegistered, setIsRegistered] = useState(false);
   const [activeCourseId, setActiveCourseId] = useState('applied-ai');
@@ -65,14 +126,14 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
     setIsRegistered(true);
   };
 
-  const activeCourse = workspaceCourses.find((c) => c.id === activeCourseId) || workspaceCourses[0];
+  const activeCourse = workspaceCourses.find((course) => course.id === activeCourseId) || workspaceCourses[0];
 
   if (!isMounted) {
     return (
       <div className="min-h-screen bg-[#0A1929] flex items-center justify-center">
         <div className="text-center text-gray-400">
           <Sparkles className="animate-spin text-[#4A90E2] mx-auto mb-4" size={32} />
-          <p className="text-sm tracking-wider uppercase">Loading Workspace Q...</p>
+          <p className="text-sm tracking-wider uppercase">{c.loading}</p>
         </div>
       </div>
     );
@@ -88,13 +149,13 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
         {/* Page Header */}
         <div className="text-center mb-12 animate-fade-in-up">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[#D4AF37] text-xs font-semibold uppercase tracking-wider mb-4">
-            <Sparkles size={12} /> Student Portal
+            <Sparkles size={12} /> {c.portal}
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-4 text-white">
             Workspace <span className="bg-gradient-to-r from-[#4A90E2] to-[#D4AF37] bg-clip-text text-transparent">Q</span>
           </h1>
           <p className="text-gray-400 text-lg max-w-2xl mx-auto leading-relaxed">
-            Your project launchpad. Access high-quality briefs, templates, tools, and datasets curated by Quanta Foundry.
+            {c.lead}
           </p>
         </div>
 
@@ -112,10 +173,8 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                 </div>
                 
                 <div className="text-center mt-6 mb-8 relative z-20">
-                  <h2 className="text-2xl font-bold text-[#0A1929] mb-3">Unlock Workspace Resources</h2>
-                  <p className="text-sm text-gray-600 max-w-md mx-auto">
-                    This hub is reserved for coursework students and registered self-learners. Complete the quick form below to unlock immediate access.
-                  </p>
+                  <h2 className="text-2xl font-bold text-[#0A1929] mb-3">{c.unlockTitle}</h2>
+                  <p className="text-sm text-gray-600 max-w-md mx-auto">{c.unlockLead}</p>
                 </div>
 
                 <WorkspaceQForm onSuccess={handleRegistrationSuccess} />
@@ -126,7 +185,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
             <div className="blur-[5px] opacity-25 select-none pointer-events-none">
               {/* Dummy Tool Hub Preview */}
               <div className="mb-12">
-                <h2 className="text-xl font-bold mb-6">Tool Hub</h2>
+                <h2 className="text-xl font-bold mb-6">{c.toolHub}</h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {workspaceTools.slice(0, 3).map((tool) => (
                     <Card key={tool.id} className="p-5 bg-white/5 border-white/5">
@@ -140,7 +199,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
 
               {/* Dummy Resource Library Preview */}
               <div>
-                <h2 className="text-xl font-bold mb-6">Resource Library</h2>
+                <h2 className="text-xl font-bold mb-6">{c.library}</h2>
                 <div className="border border-white/5 rounded-xl p-8 bg-white/5">
                   <div className="h-8 bg-white/10 w-48 rounded mb-6" />
                   <div className="space-y-4">
@@ -164,12 +223,12 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                   <Unlock size={20} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-white">Workspace Unlocked</h3>
-                  <p className="text-xs text-gray-400">Welcome! You now have unrestricted access to all resources and guides.</p>
+                  <h3 className="font-semibold text-white">{c.unlocked}</h3>
+                  <p className="text-xs text-gray-400">{c.unlockedLead}</p>
                 </div>
               </div>
               <Badge variant="gold" size="md">
-                <Sparkles size={12} className="mr-1" /> Student Access Active
+                <Sparkles size={12} className="mr-1" /> {c.access}
               </Badge>
             </div>
 
@@ -177,9 +236,9 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
             <section id="tool-hub">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                  <Terminal size={22} className="text-[#4A90E2]" /> Tool Hub
+                  <Terminal size={22} className="text-[#4A90E2]" /> {c.toolHub}
                 </h2>
-                <Badge variant="info">{workspaceTools.length} Curated Tools</Badge>
+                <Badge variant="info">{c.curated(workspaceTools.length)}</Badge>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -197,7 +256,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                             <ToolIcon size={20} />
                           </div>
                           <Badge variant={tool.category === 'coding' ? 'default' : tool.category === 'data' ? 'info' : 'gold'} size="sm">
-                            {tool.category}
+                            {c.categories[tool.category] ?? tool.category}
                           </Badge>
                         </div>
                         <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-[#4A90E2] transition-colors">
@@ -213,7 +272,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs text-[#4A90E2] font-semibold hover:text-[#6BA4E8] transition-colors mt-auto"
                       >
-                        Launch Tool <ExternalLink size={12} />
+                        {c.launch} <ExternalLink size={12} />
                       </a>
                     </Card>
                   );
@@ -226,9 +285,9 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
               <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                    <BookOpen size={22} className="text-[#D4AF37]" /> Resource Library
+                    <BookOpen size={22} className="text-[#D4AF37]" /> {c.library}
                   </h2>
-                  <p className="text-sm text-gray-400 mt-1">Course syllabus, briefs, slides, templates, and datasets.</p>
+                  <p className="text-sm text-gray-400 mt-1">{c.libraryLead}</p>
                 </div>
                 
                 {/* Course Switcher Tabs */}
@@ -246,7 +305,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                           : 'text-gray-400 hover:text-white'
                       }`}
                     >
-                      {course.title.split(' ')[0]} {course.title.includes('Quant') ? 'Finance' : 'AI'}
+                      {c.tabs[course.id] ?? course.title}
                     </button>
                   ))}
                 </div>
@@ -256,7 +315,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
               <div className="p-6 rounded-2xl bg-white/5 border border-white/5 mb-8">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                   <h3 className="text-xl font-bold text-white">{activeCourse.title}</h3>
-                  <Badge variant="gold" size="sm">Cohort: {activeCourse.cohort}</Badge>
+                  <Badge variant="gold" size="sm">{c.cohort} {activeCourse.cohort}</Badge>
                 </div>
                 <p className="text-sm text-gray-400 leading-relaxed max-w-3xl">
                   {activeCourse.description}
@@ -267,7 +326,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
               <div className="space-y-6">
                 {/* 1. Project Briefs & Rubrics */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#4A90E2] mb-3">Project Materials</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#4A90E2] mb-3">{c.projectMaterials}</h4>
                   <div className="space-y-3">
                     {activeCourse.resources
                       .filter((r) => r.type === 'project-brief' || r.type === 'rubric')
@@ -288,7 +347,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                               </div>
                             </div>
                             <Button href={res.url} size="sm" className="shrink-0 flex items-center gap-1.5" id={`res-btn-${res.id}`}>
-                              Open {res.format === 'pdf' ? 'PDF' : res.format === 'github' ? 'Repository' : 'Link'}
+                              {res.format === 'pdf' ? c.openPdf : res.format === 'github' ? c.openRepo : c.openLink}
                               <ArrowRight size={12} />
                             </Button>
                           </div>
@@ -301,7 +360,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Left: Learning Assets */}
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#D4AF37] mb-3">Lecture & Readings</h4>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#D4AF37] mb-3">{c.lecture}</h4>
                     <div className="space-y-3">
                       {activeCourse.resources
                         .filter((r) => r.type === 'slides' || r.type === 'reading')
@@ -317,7 +376,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                                   <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[#D4AF37]">
                                     <ResIcon size={16} />
                                   </div>
-                                  <Badge variant="gold" size="sm">{res.type}</Badge>
+                                  <Badge variant="gold" size="sm">{c.types[res.type] ?? res.type}</Badge>
                                 </div>
                                 <h5 className="font-semibold text-white text-sm mb-1">{res.title}</h5>
                                 <p className="text-xs text-gray-400 leading-relaxed mb-4">{res.description}</p>
@@ -326,7 +385,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                                 href={res.url}
                                 className="inline-flex items-center gap-1 text-xs text-[#D4AF37] font-semibold hover:text-[#E0C35C] transition-colors mt-auto"
                               >
-                                View Material <ExternalLink size={10} />
+                                {c.view} <ExternalLink size={10} />
                               </a>
                             </div>
                           );
@@ -336,7 +395,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
 
                   {/* Right: Code & Data */}
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3">Code & Datasets</h4>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3">{c.code}</h4>
                     <div className="space-y-3">
                       {activeCourse.resources
                         .filter((r) => r.type === 'template' || r.type === 'dataset')
@@ -352,7 +411,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                                   <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-emerald-400">
                                     <ResIcon size={16} />
                                   </div>
-                                  <Badge variant="success" size="sm">{res.type}</Badge>
+                                  <Badge variant="success" size="sm">{c.types[res.type] ?? res.type}</Badge>
                                 </div>
                                 <h5 className="font-semibold text-white text-sm mb-1">{res.title}</h5>
                                 <p className="text-xs text-gray-400 leading-relaxed mb-4">{res.description}</p>
@@ -361,7 +420,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
                                 href={res.url}
                                 className="inline-flex items-center gap-1 text-xs text-emerald-400 font-semibold hover:text-emerald-300 transition-colors mt-auto"
                               >
-                                Get Resource <ExternalLink size={10} />
+                                {c.get} <ExternalLink size={10} />
                               </a>
                             </div>
                           );
@@ -372,7 +431,7 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
 
                 {/* 3. Syllabus & FAQs */}
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">FAQs & Pitfalls</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">{c.faqs}</h4>
                   <div className="space-y-3">
                     {activeCourse.resources
                       .filter((r) => r.type === 'faq')

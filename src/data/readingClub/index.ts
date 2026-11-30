@@ -4,3 +4,4 @@
 export * from './tracks';
 export * from './sessions';
 export * from './readingList';
+export * from './fr';

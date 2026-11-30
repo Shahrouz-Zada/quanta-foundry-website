@@ -6,7 +6,30 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { insights } from '@/data/insights';
 import { formatDate } from '@/lib/utils';
-import { CATEGORY_LABELS } from '@/lib/constants';
+import { categoryLabel } from '@/lib/constants';
+import { getLang } from '@/lib/lang-server';
+import EnglishOnly from '@/components/ui/EnglishOnly';
+
+const COPY = {
+  en: {
+    notFound: 'Article Not Found',
+    soon: 'This article is coming soon.',
+    back: 'Back to Insights',
+    backAll: 'Back to all Insights',
+    featured: 'Featured',
+    bodySoon: 'Full article content coming soon.',
+    bodySoon2: 'Check back after the next reading session.',
+  },
+  fr: {
+    notFound: 'Article introuvable',
+    soon: 'Cet article sera bientôt publié.',
+    back: 'Retour aux analyses',
+    backAll: 'Retour à toutes les analyses',
+    featured: 'À la une',
+    bodySoon: 'Le contenu complet de l’article arrive bientôt.',
+    bodySoon2: 'Revenez après la prochaine séance de lecture.',
+  },
+};
 import { ArrowLeft, Clock, Calendar, Tag } from 'lucide-react';
 import Link from 'next/link';
 
@@ -42,7 +65,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const article = insights.find((i) => i.slug === slug);
-  if (!article) return { title: 'Article Not Found' };
+  if (!article) return { title: COPY[await getLang()].notFound };
 
   return {
     title: article.title,
@@ -68,6 +91,8 @@ export default async function ArticlePage({
 }) {
   const { slug } = await params;
   const article = insights.find((i) => i.slug === slug);
+  const lang = await getLang();
+  const c = COPY[lang];
 
   if (!article) notFound();
 
@@ -79,11 +104,11 @@ export default async function ArticlePage({
           <div className="w-16 h-16 rounded-full bg-[#4A90E2]/10 flex items-center justify-center mx-auto mb-6">
             <Clock className="text-[#4A90E2]" size={28} />
           </div>
-          <h1 className="text-3xl font-bold text-[#0A1929] mb-4">{article.title}</h1>
-          <p className="text-gray-500 mb-8">{article.excerpt}</p>
-          <p className="text-[#4A90E2] font-semibold mb-8">This article is coming soon.</p>
+          <h1 lang="en" className="text-3xl font-bold text-[#0A1929] mb-4">{article.title}</h1>
+          <p lang="en" className="text-gray-500 mb-8">{article.excerpt}</p>
+          <p className="text-[#4A90E2] font-semibold mb-8">{c.soon}</p>
           <Link href="/insights" className="inline-flex items-center gap-2 text-sm text-[#4A90E2] hover:underline">
-            <ArrowLeft size={16} /> Back to Insights
+            <ArrowLeft size={16} /> {c.back}
           </Link>
         </div>
       </div>
@@ -125,35 +150,36 @@ export default async function ArticlePage({
             href="/insights"
             className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-8"
           >
-            <ArrowLeft size={14} /> Back to Insights
+            <ArrowLeft size={14} /> {c.back}
           </Link>
 
           <div className="flex flex-wrap gap-2 mb-4">
             <span className="text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full bg-[#4A90E2]/20 text-[#4A90E2]">
-              {CATEGORY_LABELS[article.category] || article.category}
+              {categoryLabel(article.category, lang)}
             </span>
             {article.featured && (
               <span className="text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full bg-[#D4AF37]/20 text-[#D4AF37]">
-                Featured
+                {c.featured}
               </span>
             )}
+            <EnglishOnly lang={lang} />
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-bold text-white mb-4 leading-tight">
+          <h1 lang="en" className="text-3xl sm:text-4xl font-bold text-white mb-4 leading-tight">
             {article.title}
           </h1>
-          <p className="text-gray-400 text-lg leading-relaxed mb-6">{article.excerpt}</p>
+          <p lang="en" className="text-gray-400 text-lg leading-relaxed mb-6">{article.excerpt}</p>
 
           <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
             <span className="flex items-center gap-1.5">
-              <Calendar size={14} /> {formatDate(article.date)}
+              <Calendar size={14} /> {formatDate(article.date, lang)}
             </span>
             {article.readTime && (
               <span className="flex items-center gap-1.5">
                 <Clock size={14} /> {article.readTime}
               </span>
             )}
-            <span className="text-gray-600">By {article.author}</span>
+            <span className="text-gray-600">{lang === 'fr' ? 'Par' : 'By'} {article.author}</span>
           </div>
         </div>
       </section>
@@ -162,7 +188,7 @@ export default async function ArticlePage({
       <section className="py-16 bg-white">
         <div className="mx-auto max-w-3xl px-6">
           {mdxContent ? (
-            <article className="prose prose-lg prose-slate max-w-none
+            <article lang="en" className="prose prose-lg prose-slate max-w-none
               prose-headings:font-bold prose-headings:text-[#0A1929]
               prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl
               prose-p:text-gray-600 prose-p:leading-relaxed
@@ -178,8 +204,8 @@ export default async function ArticlePage({
             </article>
           ) : (
             <div className="text-center py-12">
-              <p className="text-gray-500 text-lg mb-2">Full article content coming soon.</p>
-              <p className="text-gray-400 text-sm">Check back after the next reading session.</p>
+              <p className="text-gray-500 text-lg mb-2">{c.bodySoon}</p>
+              <p className="text-gray-400 text-sm">{c.bodySoon2}</p>
             </div>
           )}
 
@@ -206,7 +232,7 @@ export default async function ArticlePage({
               href="/insights"
               className="inline-flex items-center gap-2 text-sm text-[#4A90E2] font-semibold hover:underline"
             >
-              <ArrowLeft size={16} /> Back to all Insights
+              <ArrowLeft size={16} /> {c.backAll}
             </Link>
           </div>
         </div>

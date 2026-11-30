@@ -5,16 +5,47 @@ import { useChat } from 'ai/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Bot, User, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useCopy, useTranslation } from '@/lib/i18n';
+
+const COPY = {
+  en: {
+    open: 'Open AI Assistant',
+    online: 'Online',
+    close: 'Close chat',
+    help: 'How can I help you?',
+    helpLead: 'Ask me anything about Quanta Foundry’s research projects, Workspace Q, or community.',
+    error: 'I’m currently unable to answer. Please contact Quanta Foundry through the contact form.',
+    warning: 'Do not share confidential, sensitive, or personal information. Chats are not saved unless you give consent below.',
+    consent: 'I agree that Quanta Foundry may save this chat to improve the website, understand user needs, and develop future services.',
+    placeholder: 'Ask a question...',
+    send: 'Send message',
+  },
+  fr: {
+    open: 'Ouvrir l’assistant IA',
+    online: 'En ligne',
+    close: 'Fermer la discussion',
+    help: 'Comment puis-je vous aider ?',
+    helpLead: 'Posez-moi vos questions sur les projets de recherche de Quanta Foundry, Workspace Q ou la communauté.',
+    error: 'Je ne peux pas répondre pour le moment. Contactez Quanta Foundry via le formulaire de contact.',
+    warning: 'Ne partagez pas d’informations confidentielles, sensibles ou personnelles. Les conversations ne sont pas enregistrées, sauf si vous l’acceptez ci-dessous.',
+    consent: 'J’accepte que Quanta Foundry enregistre cette conversation pour améliorer le site, comprendre les besoins des utilisateurs et développer de futurs services.',
+    placeholder: 'Posez une question…',
+    send: 'Envoyer le message',
+  },
+};
 
 export default function ChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
   const [hasConsent, setHasConsent] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const c = useCopy(COPY);
+  const { lang } = useTranslation();
 
   const { messages, input, handleInputChange, handleSubmit, isLoading, error } = useChat({
     api: '/api/chat',
-    // Optionally pass consent flag to the server so it knows whether to log it
-    body: { hasConsent },
+    // Optionally pass consent flag to the server so it knows whether to log it;
+    // the language tells the assistant which language to answer in by default.
+    body: { hasConsent, lang },
   });
 
   // Auto-scroll to bottom of chat
@@ -36,7 +67,7 @@ export default function ChatAssistant() {
               exit={{ scale: 0, opacity: 0 }}
               onClick={() => setIsOpen(true)}
               className="bg-gradient-to-br from-[#4A90E2] to-[#2C3E50] hover:shadow-lg hover:shadow-[#4A90E2]/20 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-xl transition-shadow border border-white/10"
-              aria-label="Open AI Assistant"
+              aria-label={c.open}
             >
               <MessageCircle size={24} />
             </motion.button>
@@ -61,13 +92,13 @@ export default function ChatAssistant() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-white text-sm">Quanta Assistant</h3>
-                    <p className="text-xs text-[#4A90E2]">Online</p>
+                    <p className="text-xs text-[#4A90E2]">{c.online}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsOpen(false)}
                   className="text-gray-400 hover:text-white transition-colors p-1"
-                  aria-label="Close chat"
+                  aria-label={c.close}
                 >
                   <X size={20} />
                 </button>
@@ -80,10 +111,8 @@ export default function ChatAssistant() {
                     <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-2">
                       <Bot size={32} className="text-[#D4AF37]" />
                     </div>
-                    <h4 className="text-white font-medium">How can I help you?</h4>
-                    <p className="text-xs text-gray-400 max-w-[250px]">
-                      Ask me anything about Quanta Foundry&apos;s research projects, Workspace Q, or community.
-                    </p>
+                    <h4 className="text-white font-medium">{c.help}</h4>
+                    <p className="text-xs text-gray-400 max-w-[250px]">{c.helpLead}</p>
                   </div>
                 ) : (
                   messages.map((m) => (
@@ -130,7 +159,7 @@ export default function ChatAssistant() {
                 
                 {error && (
                   <div className="text-center p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
-                    I’m currently unable to answer. Please contact Quanta Foundry through the contact form.
+                    {c.error}
                   </div>
                 )}
                 
@@ -144,7 +173,7 @@ export default function ChatAssistant() {
                   <div className="flex items-start gap-2 text-[10px] text-gray-400 leading-tight">
                     <ShieldAlert size={12} className="shrink-0 mt-0.5 text-amber-500" />
                     <p className="mb-3">
-                    Do not share confidential, sensitive, or personal information. Chats are not saved unless you give consent below.
+                    {c.warning}
                   </p>
                   </div>
                   
@@ -163,7 +192,7 @@ export default function ChatAssistant() {
                       </div>
                     </div>
                     <span className="text-[10px] text-gray-500 group-hover:text-gray-400 transition-colors leading-tight flex-1">
-                      I agree that Quanta Foundry may save this chat to improve the website, understand user needs, and develop future services.
+                      {c.consent}
                     </span>
                   </label>
                 </div>
@@ -179,7 +208,7 @@ export default function ChatAssistant() {
                   <input
                     value={input}
                     onChange={handleInputChange}
-                    placeholder="Ask a question..."
+                    placeholder={c.placeholder}
                     disabled={isLoading}
                     maxLength={500}
                     className="w-full bg-[#0A1929] border border-white/10 rounded-full pl-4 pr-12 py-2.5 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-[#4A90E2] transition-colors disabled:opacity-50"
@@ -188,7 +217,7 @@ export default function ChatAssistant() {
                     type="submit"
                     disabled={!input.trim() || isLoading}
                     className="absolute right-1.5 p-1.5 rounded-full bg-[#4A90E2] text-white disabled:opacity-50 hover:bg-[#357ABD] transition-colors flex items-center justify-center"
-                    aria-label="Send message"
+                    aria-label={c.send}
                   >
                     <Send size={14} />
                   </button>

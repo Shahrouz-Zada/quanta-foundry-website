@@ -3,16 +3,44 @@ import { Clock, Users, MapPin, CheckCircle, Brain } from 'lucide-react';
 import AnimatedNeuralNet from '@/components/effects/AnimatedNeuralNet';
 import AnimatedStochasticCurve from '@/components/effects/AnimatedStochasticCurve';
 import AnimatedBlochSphere from '@/components/effects/AnimatedBlochSphere';
-import { focusAreas } from '@/data/focusAreas';
+import { focusAreasByLang } from '@/data/focusAreas';
+import { getLang } from '@/lib/lang-server';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 
-export const metadata: Metadata = {
-  title: 'Focus Areas & R&D',
-  description:
-    'Explore our active R&D focus areas in Applied AI & Machine Learning, Quantitative Finance, and Quantum Software Engineering.',
-  alternates: { canonical: 'https://www.quantafoundry.com/focus-areas' },
+const COPY = {
+  en: {
+    metaTitle: 'Focus Areas & R&D',
+    metaDescription: 'Explore our active R&D focus areas in Applied AI & Machine Learning, Quantitative Finance, and Quantum Software Engineering.',
+    title: 'Focus Areas',
+    lead: 'Technical domains explored through reading groups, Workspace Q projects, applied research, and selected partner use cases.',
+    inDev: 'In Development',
+    active: 'Active Focus Area',
+    workstreams: 'Technical Workstreams',
+    outcomes: 'Target Outcomes',
+    requirements: 'Contributor Requirements',
+  },
+  fr: {
+    metaTitle: 'Domaines et R&D',
+    metaDescription: 'Découvrez nos domaines de R&D actifs : IA appliquée et apprentissage automatique, finance quantitative et logiciel quantique.',
+    title: 'Domaines',
+    lead: 'Des domaines techniques explorés à travers des groupes de lecture, des projets Workspace Q, de la recherche appliquée et des cas d’usage de partenaires sélectionnés.',
+    inDev: 'En préparation',
+    active: 'Domaine actif',
+    workstreams: 'Axes de travail techniques',
+    outcomes: 'Objectifs visés',
+    requirements: 'Profil des contributeurs',
+  },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const c = COPY[await getLang()];
+  return {
+    title: c.metaTitle,
+    description: c.metaDescription,
+    alternates: { canonical: 'https://www.quantafoundry.com/focus-areas' },
+  };
+}
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Brain: AnimatedNeuralNet,
@@ -20,18 +48,21 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Atom: AnimatedBlochSphere,
 };
 
-export default function FocusAreasPage() {
+export default async function FocusAreasPage() {
+  const lang = await getLang();
+  const c = COPY[lang];
+  const focusAreas = focusAreasByLang[lang];
   return (
     <>
       {/* Hero Banner */}
       <section className="pt-32 pb-16 bg-[#0A1929]">
         <div className="mx-auto max-w-7xl px-6 text-center">
           <h1 className="text-4xl sm:text-5xl font-bold text-white mb-4 tracking-tight">
-            Focus Areas
+            {c.title}
           </h1>
           <div className="h-[3px] w-16 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#E0C35C] mx-auto mb-6" />
           <p className="text-lg text-gray-400 max-w-2xl mx-auto">
-            Technical domains explored through reading groups, Workspace Q projects, applied research, and selected partner use cases.
+            {c.lead}
           </p>
         </div>
       </section>
@@ -57,9 +88,9 @@ export default function FocusAreasPage() {
                   <div className="flex items-center gap-3">
                     <h2 className="text-3xl font-bold text-[#0A1929]">{area.title}</h2>
                     {isComingSoon ? (
-                      <Badge variant="gold" size="md">In Development</Badge>
+                      <Badge variant="gold" size="md">{c.inDev}</Badge>
                     ) : (
-                      <Badge variant="success" size="md">Active Focus Area</Badge>
+                      <Badge variant="success" size="md">{c.active}</Badge>
                     )}
                   </div>
                 </div>
@@ -86,7 +117,7 @@ export default function FocusAreasPage() {
               </div>
 
               {/* Technical Capabilities */}
-              <h3 className="text-xl font-bold text-[#0A1929] mb-6">Technical Workstreams</h3>
+              <h3 className="text-xl font-bold text-[#0A1929] mb-6">{c.workstreams}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
                 {area.technicalTracks.map((track) => (
                   <div key={track.title} className="p-6 rounded-xl bg-white border border-gray-200 shadow-sm">
@@ -110,7 +141,7 @@ export default function FocusAreasPage() {
               {/* Outcomes & Requirements */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12">
                 <div>
-                  <h3 className="text-xl font-bold text-[#0A1929] mb-4">Target Outcomes</h3>
+                  <h3 className="text-xl font-bold text-[#0A1929] mb-4">{c.outcomes}</h3>
                   <ul className="space-y-3">
                     {area.outcomes.map((outcome) => (
                       <li key={outcome} className="flex items-start gap-3 text-[#2C3E50]">
@@ -121,7 +152,7 @@ export default function FocusAreasPage() {
                   </ul>
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-[#0A1929] mb-4">Contributor Requirements</h3>
+                  <h3 className="text-xl font-bold text-[#0A1929] mb-4">{c.requirements}</h3>
                   <ul className="space-y-3">
                     {area.requirements.map((req) => (
                       <li key={req} className="flex items-start gap-3 text-[#2C3E50]">

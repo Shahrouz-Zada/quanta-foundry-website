@@ -1,14 +1,17 @@
 import SectionHeading from '@/components/ui/SectionHeading';
 import Badge from '@/components/ui/Badge';
-import { founder } from '@/data/team';
+import { founderByLang } from '@/data/team';
+import { getLang } from '@/lib/lang-server';
 import { Award } from 'lucide-react';
 import Image from 'next/image';
 
-export default function FounderSection() {
+export default async function FounderSection() {
+  const lang = await getLang();
+  const founder = founderByLang[lang];
   return (
     <section id="leadership" className="py-24 bg-gradient-to-b from-[#0A1929] to-[#0D2137]">
       <div className="mx-auto max-w-7xl px-6">
-        <SectionHeading title="Founder" light accentColor="gold" />
+        <SectionHeading title={lang === 'fr' ? 'Fondateur' : 'Founder'} light accentColor="gold" />
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-center">
           {/* Photo Area */}
           <div className="lg:col-span-2 flex justify-center">
@@ -31,7 +34,7 @@ export default function FounderSection() {
                       {founder.name.split(' ').map(n => n[0]).join('')}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500">Photo coming soon</p>
+                  <p className="text-xs text-gray-500">{lang === 'fr' ? 'Photo bientôt disponible' : 'Photo coming soon'}</p>
                 </div>
               </div>
             )}

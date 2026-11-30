@@ -42,3 +42,49 @@ export const footerSections: FooterSection[] = [
     ],
   },
 ];
+
+// ── French ─────────────────────────────────────────────────────────────────────
+
+export const mainNavItemsFr: NavItem[] = [
+  { label: 'Domaines', href: '/focus-areas' },
+  { label: 'Cours', href: '/courses' },
+  { label: 'Club de lecture', href: '/community' },
+  { label: 'Analyses', href: '/insights' },
+  { label: 'Partenaires', href: '/companies' },
+  { label: 'À propos', href: '/about' },
+];
+
+export const footerSectionsFr: FooterSection[] = [
+  {
+    title: 'Domaines',
+    links: [
+      { label: 'IA appliquée et ML', href: '/focus-areas#applied-ai-ml' },
+      { label: 'Finance quantitative', href: '/focus-areas#quantitative-finance' },
+      { label: 'Logiciel quantique', href: '/focus-areas#quantum-software' },
+      { label: 'Tous les domaines', href: '/focus-areas' },
+    ],
+  },
+  {
+    title: 'Organisation',
+    links: [
+      { label: 'Qui sommes-nous', href: '/about' },
+      { label: 'Partenaires', href: '/companies' },
+      { label: 'Workspace Q', href: '/workspace-q' },
+      { label: 'Contact', href: '/companies#contact' },
+    ],
+  },
+  {
+    title: 'Ressources',
+    links: [
+      { label: 'Cours', href: '/courses' },
+      { label: 'Analyses et recherche', href: '/insights' },
+      { label: 'Club de lecture', href: '/community' },
+      { label: 'Politique de confidentialité', href: '/privacy' },
+    ],
+  },
+];
+
+export const navigationByLang = {
+  en: { main: mainNavItems, footer: footerSections },
+  fr: { main: mainNavItemsFr, footer: footerSectionsFr },
+} as const;

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 
 interface GDPRConsentProps {
   checked: boolean;
@@ -11,6 +12,8 @@ interface GDPRConsentProps {
 }
 
 export default function GDPRConsent({ checked, onChange, error, compact = false }: GDPRConsentProps) {
+  const { lang } = useTranslation();
+  const fr = lang === 'fr';
   return (
     <div className="space-y-1">
       <label className="flex items-start gap-3 cursor-pointer group" id="gdpr-consent-label">
@@ -27,11 +30,13 @@ export default function GDPRConsent({ checked, onChange, error, compact = false 
           name="gdprConsent"
         />
         <span className={cn('text-[#2C3E50] leading-relaxed', compact ? 'text-xs' : 'text-sm')}>
-          I consent to Quanta Foundry processing my data as described in the{' '}
+          {fr ? 'J’accepte que Quanta Foundry traite mes données comme décrit dans la ' : 'I consent to Quanta Foundry processing my data as described in the '}
           <Link href="/privacy" className="text-[#4A90E2] hover:underline" target="_blank">
-            Privacy Policy
+            {fr ? 'politique de confidentialité' : 'Privacy Policy'}
           </Link>
-          . My data will be used solely to respond to my inquiry and will not be shared with third parties.
+          {fr
+            ? '. Mes données serviront uniquement à répondre à ma demande et ne seront pas transmises à des tiers.'
+            : '. My data will be used solely to respond to my inquiry and will not be shared with third parties.'}
           <span className="text-red-500 ml-1">*</span>
         </span>
       </label>

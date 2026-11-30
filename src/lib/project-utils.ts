@@ -74,9 +74,38 @@ const OUTPUT_TYPE_LABELS: Record<ProjectNote['outputType'], string> = {
 /**
  * Returns the human-readable badge label for a project's output type.
  */
-export function getOutputTypeLabel(outputType: ProjectNote['outputType']): string {
+const OUTPUT_TYPE_LABELS_FR: Record<ProjectNote['outputType'], string> = {
+  'curated-project':           'Projet sélectionné',
+  'technical-note':            'Note technique',
+  'prototype-notebook':        'Notebook prototype',
+  'applied-research-summary':  'Synthèse de recherche appliquée',
+  'workspace-q-output':        'Réalisé dans Workspace Q',
+};
+
+export function getOutputTypeLabel(outputType: ProjectNote['outputType'], lang: 'en' | 'fr' = 'en'): string {
+  if (lang === 'fr') return OUTPUT_TYPE_LABELS_FR[outputType] ?? 'Production de recherche';
   return OUTPUT_TYPE_LABELS[outputType] ?? 'Research Output';
 }
+
+/** Research domain labels used on the project pages. */
+export const DOMAIN_LABELS_BY_LANG = {
+  en: {
+    'quantitative-finance': 'Quantitative Finance',
+    'ai-ml': 'AI & Machine Learning',
+    'complex-systems': 'Complex Systems',
+    'neuroscience-markets': 'Neuroscience & Markets',
+    'quantum-software': 'Quantum Software',
+    research: 'Research',
+  },
+  fr: {
+    'quantitative-finance': 'Finance quantitative',
+    'ai-ml': 'IA et apprentissage automatique',
+    'complex-systems': 'Systèmes complexes',
+    'neuroscience-markets': 'Neurosciences et marchés',
+    'quantum-software': 'Logiciel quantique',
+    research: 'Recherche',
+  },
+} as const satisfies Record<'en' | 'fr', Record<string, string>>;
 
 // =============================================================================
 // Contributor Display Guards
@@ -93,20 +122,21 @@ export function getOutputTypeLabel(outputType: ProjectNote['outputType']): strin
  * Note: email is NEVER returned here — it is strictly admin-only.
  */
 export function getContributorDisplay(
-  contributor: Contributor
+  contributor: Contributor,
+  lang: 'en' | 'fr' = 'en',
 ): { name: string | null; tier: string | null } {
   if (!contributor.isPublic || contributor.profileVisibility === 'private') {
     return { name: null, tier: null };
   }
 
   if (contributor.profileVisibility === 'limited') {
-    return { name: null, tier: getTierLabel(contributor.tier) };
+    return { name: null, tier: getTierLabel(contributor.tier, lang) };
   }
 
   // profileVisibility === 'public'
   return {
     name: contributor.displayName,
-    tier: getTierLabel(contributor.tier),
+    tier: getTierLabel(contributor.tier, lang),
   };
 }
 
@@ -124,7 +154,15 @@ const TIER_LABELS: Record<Contributor['tier'], string> = {
 /**
  * Returns the human-readable tier label.
  */
-export function getTierLabel(tier: Contributor['tier']): string {
+const TIER_LABELS_FR: Record<Contributor['tier'], string> = {
+  'observer':             'Observateur',
+  'contributor':          'Contributeur',
+  'core-contributor':     'Contributeur principal',
+  'founding-contributor': 'Contributeur fondateur',
+};
+
+export function getTierLabel(tier: Contributor['tier'], lang: 'en' | 'fr' = 'en'): string {
+  if (lang === 'fr') return TIER_LABELS_FR[tier] ?? 'Membre';
   return TIER_LABELS[tier] ?? 'Member';
 }
 

@@ -4,12 +4,16 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Menu, X } from 'lucide-react';
-import { mainNavItems } from '@/data/navigation';
+import { navigationByLang } from '@/data/navigation';
+import { useTranslation } from '@/lib/i18n';
+import LanguageSwitch from './LanguageSwitch';
 import { cn } from '@/lib/utils';
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const { lang } = useTranslation();
+  const mainNavItems = navigationByLang[lang].main;
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
@@ -33,7 +37,7 @@ export default function Navbar() {
             : 'bg-transparent'
         )}
       >
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4" aria-label="Main navigation">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4" aria-label={lang === 'fr' ? 'Navigation principale' : 'Main navigation'}>
         {/* Logo */}
         <Link href="/" className="flex items-center gap-3 group" id="nav-logo">
           <Image
@@ -69,17 +73,21 @@ export default function Navbar() {
           >
             Workspace Q
           </Link>
+          <LanguageSwitch />
         </div>
 
         {/* Mobile Menu Button */}
+        <div className="flex items-center gap-2 lg:hidden">
+        <LanguageSwitch />
         <button
           onClick={() => setIsMobileOpen(!isMobileOpen)}
           className="lg:hidden text-white p-2 hover:bg-white/10 rounded-lg transition-colors"
-          aria-label={isMobileOpen ? 'Close menu' : 'Open menu'}
+          aria-label={isMobileOpen ? (lang === 'fr' ? 'Fermer le menu' : 'Close menu') : lang === 'fr' ? 'Ouvrir le menu' : 'Open menu'}
           id="nav-mobile-toggle"
         >
           {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
+        </div>
       </nav>
       </header>
 

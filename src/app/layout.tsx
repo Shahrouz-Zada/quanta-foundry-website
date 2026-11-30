@@ -6,6 +6,8 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ChatAssistant from '@/components/ui/ChatAssistant';
 import RouteAwareShell from '@/components/layout/RouteAwareShell';
+import { I18nProvider } from '@/lib/i18n';
+import { getLang, hasLangCookie } from '@/lib/lang-server';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -13,60 +15,82 @@ const inter = Inter({
   variable: '--font-inter',
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL('https://www.quantafoundry.com'),
-  title: {
-    default: 'Quanta Foundry | Applied Research & Project-Based Learning',
-    template: '%s | Quanta Foundry',
-  },
-  description:
-    'An independent applied research and project-based learning community bridging academia and industry through Applied AI, Quantitative Finance, and Quantum Software.',
-  keywords: [
-    'applied research community',
-    'project-based learning',
-    'quantitative finance',
-    'applied AI',
-    'quantum software',
-    'reading club',
-    'deep tech',
-    'Paris',
-  ],
-  authors: [{ name: 'Quanta Foundry' }],
-  openGraph: {
-    type: 'website',
+const SITE_COPY = {
+  en: {
+    title: 'Quanta Foundry | Applied Research & Project-Based Learning',
+    description:
+      'An independent applied research and project-based learning community bridging academia and industry through Applied AI, Quantitative Finance, and Quantum Software.',
+    short:
+      'An independent applied research and project-based learning community in Applied AI, Quantitative Finance, and Quantum Software.',
+    alt: 'Quanta Foundry — Applied Research & Project-Based Learning',
     locale: 'en_US',
-    url: 'https://www.quantafoundry.com',
-    siteName: 'Quanta Foundry',
-    title: 'Quanta Foundry | Applied Research & Project-Based Learning',
+  },
+  fr: {
+    title: 'Quanta Foundry | Recherche appliquée et apprentissage par projets',
     description:
-      'An independent applied research and project-based learning community in Applied AI, Quantitative Finance, and Quantum Software.',
-    images: [{
-      url: '/og-image.png',
-      width: 1200,
-      height: 630,
-      alt: 'Quanta Foundry — Applied Research & Project-Based Learning',
-    }],
+      'Une communauté indépendante de recherche appliquée et d’apprentissage par projets qui relie le monde académique et l’industrie : IA appliquée, finance quantitative et logiciel quantique.',
+    short:
+      'Une communauté indépendante de recherche appliquée et d’apprentissage par projets : IA appliquée, finance quantitative et logiciel quantique.',
+    alt: 'Quanta Foundry — Recherche appliquée et apprentissage par projets',
+    locale: 'fr_FR',
   },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Quanta Foundry | Applied Research & Project-Based Learning',
-    description:
-      'An independent applied research and project-based learning community in Applied AI, Quantitative Finance, and Quantum Software.',
-    images: ['/og-image.png'],
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+} as const;
 
-export default function RootLayout({
+export async function generateMetadata(): Promise<Metadata> {
+  const c = SITE_COPY[await getLang()];
+  return {
+    metadataBase: new URL('https://www.quantafoundry.com'),
+    title: {
+      default: c.title,
+      template: '%s | Quanta Foundry',
+    },
+    description: c.description,
+    keywords: [
+      'applied research community',
+      'project-based learning',
+      'quantitative finance',
+      'applied AI',
+      'quantum software',
+      'reading club',
+      'deep tech',
+      'Paris',
+      'recherche appliquée',
+      'apprentissage par projets',
+      'finance quantitative',
+      'intelligence artificielle',
+    ],
+    authors: [{ name: 'Quanta Foundry' }],
+    openGraph: {
+      type: 'website',
+      locale: c.locale,
+      alternateLocale: c.locale === 'fr_FR' ? 'en_US' : 'fr_FR',
+      url: 'https://www.quantafoundry.com',
+      siteName: 'Quanta Foundry',
+      title: c.title,
+      description: c.short,
+      images: [{ url: '/og-image.png', width: 1200, height: 630, alt: c.alt }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: c.title,
+      description: c.short,
+      images: ['/og-image.png'],
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [lang, chosen] = await Promise.all([getLang(), hasLangCookie()]);
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang={lang} className={inter.variable}>
       <head>
         <script
           type="application/ld+json"
@@ -105,13 +129,15 @@ export default function RootLayout({
           the DOM — not just visually hidden — so they remain keyboard-inaccessible.
           The public pages continue to render the full site chrome as before.
         */}
-        <RouteAwareShell
-          navbar={<Navbar />}
-          footer={<Footer />}
-          chat={<ChatAssistant />}
-        >
-          {children}
-        </RouteAwareShell>
+        <I18nProvider initialLang={lang} fromCookie={chosen}>
+          <RouteAwareShell
+            navbar={<Navbar />}
+            footer={<Footer />}
+            chat={<ChatAssistant />}
+          >
+            {children}
+          </RouteAwareShell>
+        </I18nProvider>
         <Analytics />
       </body>
     </html>

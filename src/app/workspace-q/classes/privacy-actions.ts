@@ -90,7 +90,8 @@ export async function deleteClassDataNow(input: { offeringId: string; confirmNam
 export async function deleteMyAccount(input: { confirm: string }): Promise<PrivacyResult> {
   try {
     const data = z.object({ confirm: z.string().max(20) }).parse(input);
-    if (data.confirm.trim().toUpperCase() !== 'DELETE') throw new UserError('Type DELETE to confirm.');
+    // The English page asks for DELETE, the French one for SUPPRIMER.
+    if (!['DELETE', 'SUPPRIMER'].includes(data.confirm.trim().toUpperCase())) throw new UserError('Type DELETE to confirm.');
     const session = await auth();
     const userId = session?.user?.id;
     if (!userId) throw new UserError('Please sign in again.');

@@ -2,30 +2,70 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { projectsAndNotes } from '@/data/projects';
 import { isPublicWebProject, getOutputTypeLabel } from '@/lib/project-utils';
+import { getLang } from '@/lib/lang-server';
 
-export const metadata: Metadata = {
-  title: 'Projects & Notes',
-  description:
-    'Curated technical projects, research notes, prototype notebooks, and applied work from the Quanta Foundry ecosystem.',
-  alternates: { canonical: 'https://www.quantafoundry.com/projects' },
-  openGraph: {
-    title: 'Projects & Notes',
-    description:
-      'Curated technical projects, research notes, prototype notebooks, and applied work from the Quanta Foundry ecosystem.',
-    url: 'https://www.quantafoundry.com/projects',
-    siteName: 'Quanta Foundry',
-    type: 'website',
+const COPY = {
+  en: {
+    metaTitle: 'Projects & Notes',
+    metaDescription: 'Curated technical projects, research notes, prototype notebooks, and applied work from the Quanta Foundry ecosystem.',
+    aria: 'Projects and Notes',
+    kicker: '✦ Curated Research Output',
+    title: 'Projects &',
+    titleAccent: 'Notes',
+    lead: 'Curated technical projects, research notes, prototype notebooks, and applied work from contributors in the Quanta Foundry ecosystem. All outputs are manually reviewed before publication.',
+    emptyTitle: 'First projects coming soon',
+    emptyBody: 'This section will feature reviewed technical work from the Quanta Foundry contributor community. Projects are curated and approved before appearing here.',
+    explore: 'Explore Workspace Q →',
+    more: 'Read More',
+    footer: 'All projects are manually reviewed and curated by the Quanta Foundry team. No project is automatically published.',
+    domains: {
+      'quantitative-finance': 'Quant Finance',
+      'ai-ml': 'AI & ML',
+      'complex-systems': 'Complex Systems',
+      'neuroscience-markets': 'Neuroscience & Markets',
+      'quantum-software': 'Quantum Software',
+      research: 'Research',
+    } as Record<string, string>,
+  },
+  fr: {
+    metaTitle: 'Projets et notes',
+    metaDescription: 'Projets techniques, notes de recherche, notebooks prototypes et travaux appliqués sélectionnés de l’écosystème Quanta Foundry.',
+    aria: 'Projets et notes',
+    kicker: '✦ Productions de recherche sélectionnées',
+    title: 'Projets et',
+    titleAccent: 'notes',
+    lead: 'Des projets techniques, notes de recherche, notebooks prototypes et travaux appliqués sélectionnés, réalisés par les contributeurs de l’écosystème Quanta Foundry. Chaque production est relue avant publication.',
+    emptyTitle: 'Premiers projets bientôt en ligne',
+    emptyBody: 'Cette section présentera des travaux techniques relus, issus de la communauté de contributeurs de Quanta Foundry. Les projets sont sélectionnés et validés avant d’apparaître ici.',
+    explore: 'Découvrir Workspace Q →',
+    more: 'En savoir plus',
+    footer: 'Tous les projets sont relus et sélectionnés par l’équipe Quanta Foundry. Aucun projet n’est publié automatiquement.',
+    domains: {
+      'quantitative-finance': 'Finance quantitative',
+      'ai-ml': 'IA et ML',
+      'complex-systems': 'Systèmes complexes',
+      'neuroscience-markets': 'Neurosciences et marchés',
+      'quantum-software': 'Logiciel quantique',
+      research: 'Recherche',
+    } as Record<string, string>,
   },
 };
 
-const DOMAIN_LABELS: Record<string, string> = {
-  'quantitative-finance':  'Quant Finance',
-  'ai-ml':                 'AI & ML',
-  'complex-systems':       'Complex Systems',
-  'neuroscience-markets':  'Neuroscience & Markets',
-  'quantum-software':      'Quantum Software',
-  'research':              'Research',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const c = COPY[await getLang()];
+  return {
+    title: c.metaTitle,
+    description: c.metaDescription,
+    alternates: { canonical: 'https://www.quantafoundry.com/projects' },
+    openGraph: {
+      title: c.metaTitle,
+      description: c.metaDescription,
+      url: 'https://www.quantafoundry.com/projects',
+      siteName: 'Quanta Foundry',
+      type: 'website',
+    },
+  };
+}
 
 const DOMAIN_COLORS: Record<string, string> = {
   'quantitative-finance':  'var(--color-gold)',
@@ -36,14 +76,17 @@ const DOMAIN_COLORS: Record<string, string> = {
   'research':              '#7F8C8D',
 };
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  const lang = await getLang();
+  const c = COPY[lang];
+  const DOMAIN_LABELS = c.domains;
   // Only public-web projects are rendered — all others are invisible by design
   const publicProjects = projectsAndNotes.filter(isPublicWebProject);
 
   return (
     <main
       className="min-h-screen bg-[#0A1929] text-white pt-24 pb-20 relative overflow-hidden"
-      aria-label="Projects and Notes"
+      aria-label={c.aria}
     >
       {/* Background glows */}
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#4A90E2]/5 rounded-full blur-[120px] pointer-events-none" />
@@ -54,18 +97,16 @@ export default function ProjectsPage() {
         {/* Page Header */}
         <div className="text-center mb-16 animate-fade-in-up">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[#D4AF37] text-xs font-semibold uppercase tracking-wider mb-4">
-            ✦ Curated Research Output
+            {c.kicker}
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-4 text-white">
-            Projects &amp;{' '}
+            {c.title}{' '}
             <span className="bg-gradient-to-r from-[#4A90E2] to-[#D4AF37] bg-clip-text text-transparent">
-              Notes
+              {c.titleAccent}
             </span>
           </h1>
           <p className="text-gray-400 text-lg max-w-2xl mx-auto leading-relaxed">
-            Curated technical projects, research notes, prototype notebooks, and applied
-            work from contributors in the Quanta Foundry ecosystem. All outputs are
-            manually reviewed before publication.
+            {c.lead}
           </p>
         </div>
 
@@ -79,18 +120,16 @@ export default function ProjectsPage() {
               🔬
             </div>
             <h2 className="text-xl font-bold text-white mb-3">
-              First projects coming soon
+              {c.emptyTitle}
             </h2>
             <p className="text-gray-400 max-w-md mx-auto text-sm leading-relaxed">
-              This section will feature reviewed technical work from the Quanta Foundry
-              contributor community. Projects are curated and approved before appearing
-              here.
+              {c.emptyBody}
             </p>
             <Link
               href="/workspace-q"
               className="inline-flex items-center gap-2 mt-8 px-5 py-2.5 rounded-full bg-[#4A90E2]/10 border border-[#4A90E2]/30 text-[#4A90E2] text-sm font-semibold hover:bg-[#4A90E2]/20 transition-colors"
             >
-              Explore Workspace Q →
+              {c.explore}
             </Link>
           </div>
         )}
@@ -101,7 +140,7 @@ export default function ProjectsPage() {
             {publicProjects.map((project) => {
               const domainLabel = DOMAIN_LABELS[project.domain] ?? String(project.domain);
               const domainColor = DOMAIN_COLORS[project.domain] ?? '#7F8C8D';
-              const outputLabel = getOutputTypeLabel(project.outputType);
+              const outputLabel = getOutputTypeLabel(project.outputType, lang);
 
               return (
                 <Link
@@ -157,7 +196,7 @@ export default function ProjectsPage() {
 
                     {/* CTA */}
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[#4A90E2] group-hover:gap-2.5 transition-all">
-                      Read More <span aria-hidden="true">→</span>
+                      {c.more} <span aria-hidden="true">→</span>
                     </div>
                   </div>
                 </Link>
@@ -168,8 +207,7 @@ export default function ProjectsPage() {
 
         {/* Footer note */}
         <p className="text-center text-xs text-gray-600 mt-16">
-          All projects are manually reviewed and curated by the Quanta Foundry team.
-          No project is automatically published.
+          {c.footer}
         </p>
       </div>
     </main>

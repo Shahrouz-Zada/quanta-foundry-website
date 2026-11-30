@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getLang } from '@/lib/lang-server';
 
-export const metadata: Metadata = {
-  title: 'Your data · Workspace Q',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getLang()) === 'fr' ? 'Vos données · Workspace Q' : 'Your data · Workspace Q' };
+}
 
-// The short privacy notice of Workspace Q, in English and French. The join
-// page shows a summary and links here.
+// The short privacy notice of Workspace Q, in the visitor's language (the
+// switch in the top bar shows the other one). The join page links here.
 
 const sections = {
   en: {
@@ -37,11 +38,12 @@ const sections = {
   },
 } as const;
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const current = await getLang();
   return (
     <div className="flex min-h-screen justify-center bg-slate-950 px-4 py-24 text-slate-50">
       <div className="w-full max-w-2xl space-y-12">
-        {(['en', 'fr'] as const).map((lang) => (
+        {[current].map((lang) => (
           <section key={lang} lang={lang} aria-labelledby={`privacy-${lang}`} className="space-y-4">
             <h1 id={`privacy-${lang}`} className="text-2xl font-semibold">
               {sections[lang].title}

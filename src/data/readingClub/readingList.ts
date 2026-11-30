@@ -18,6 +18,7 @@ export interface ReadingListEntry {
   type: 'paper' | 'book' | 'chapter' | 'article';
   url?: string; // Leave empty if no public link available
   summary: string; // One or two sentences — why this matters
+  summaryFr?: string; // The same in French (shown on the French site; the English one otherwise)
   trackId: string; // Which track this belongs to
   sessionId?: string; // Optional — links to a specific session
   tags: string[];
@@ -37,6 +38,8 @@ export const readingList: ReadingListEntry[] = [
     url: 'https://rama.cont.perso.math.cnrs.fr/pdf/clustering.pdf',
     summary:
       'The foundational survey of stylized facts in financial return distributions — fat tails, volatility clustering, and the leverage effect. Essential reading for anyone working with financial time series.',
+    summaryFr:
+      'La synthèse de référence sur les faits stylisés des rendements financiers : queues épaisses, regroupement de la volatilité et effet de levier. Une lecture essentielle pour quiconque travaille sur des séries temporelles financières.',
     trackId: 'quant-finance',
     sessionId: 'qf-s1',
     tags: ['stylized facts', 'returns', 'fat tails', 'volatility clustering'],
@@ -51,6 +54,8 @@ export const readingList: ReadingListEntry[] = [
     url: '',
     summary:
       'A clear and accessible introduction to financial return distributions — log-returns, normality assumptions, and the empirical evidence against them.',
+    summaryFr:
+      'Une introduction claire et accessible aux distributions des rendements financiers : log-rendements, hypothèse de normalité et preuves empiriques qui la contredisent.',
     trackId: 'quant-finance',
     sessionId: 'qf-s1',
     tags: ['log-returns', 'normality', 'textbook'],
@@ -67,6 +72,8 @@ export const readingList: ReadingListEntry[] = [
     url: '',
     summary:
       'The original ARCH paper that launched a family of volatility models still used in risk management and derivatives pricing today. A landmark in financial econometrics.',
+    summaryFr:
+      'L’article fondateur du modèle ARCH, à l’origine d’une famille de modèles de volatilité encore utilisés aujourd’hui en gestion des risques et en valorisation des dérivés. Un jalon de l’économétrie financière.',
     trackId: 'quant-finance',
     sessionId: 'qf-s2',
     tags: ['ARCH', 'GARCH', 'volatility', 'econometrics'],
@@ -84,6 +91,8 @@ export const readingList: ReadingListEntry[] = [
     url: '',
     summary:
       'A comprehensive survey of regime-switching models in finance — covering detection methods, economic interpretation, and applications to asset allocation and risk management.',
+    summaryFr:
+      'Une synthèse complète des modèles à changement de régime en finance : méthodes de détection, interprétation économique et applications à l’allocation d’actifs et à la gestion des risques.',
     trackId: 'quant-finance',
     sessionId: 'qf-s3',
     tags: ['market regimes', 'regime switching', 'asset allocation'],
@@ -101,6 +110,8 @@ export const readingList: ReadingListEntry[] = [
     url: 'https://arxiv.org/abs/2007.14874',
     summary:
       'Applies hierarchical Hidden Markov Models to detect multi-scale market regimes. An accessible and practically focused paper ideal for practitioners building regime detection pipelines.',
+    summaryFr:
+      'Applique des modèles de Markov cachés hiérarchiques pour détecter des régimes de marché à plusieurs échelles. Un article accessible et concret, idéal pour construire une chaîne de détection de régimes.',
     trackId: 'quant-finance',
     sessionId: 'qf-s4',
     tags: ['HMM', 'hidden Markov models', 'regime detection', 'machine learning'],
@@ -118,6 +129,8 @@ export const readingList: ReadingListEntry[] = [
     url: 'https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3104847',
     summary:
       'The definitive guide to applying machine learning rigorously in finance — covering feature engineering, backtesting, overfitting, and the structural differences between financial and standard ML problems.',
+    summaryFr:
+      'Le guide de référence pour appliquer l’apprentissage automatique avec rigueur en finance : ingénierie des variables, backtesting, surapprentissage et différences structurelles entre problèmes financiers et ML classique.',
     trackId: 'quant-finance',
     tags: ['machine learning', 'backtesting', 'feature engineering', 'quantitative finance'],
     featured: true,
@@ -131,6 +144,8 @@ export const readingList: ReadingListEntry[] = [
     url: '',
     summary:
       'Taleb\'s framework for thinking about systems that benefit from volatility and stress — directly relevant to Session 8 on antifragility and convex payoffs.',
+    summaryFr:
+      'Le cadre de Taleb pour penser les systèmes qui tirent profit de la volatilité et du stress ; directement lié à la séance 8 sur l’antifragilité et les gains convexes.',
     trackId: 'quant-finance',
     sessionId: 'qf-s8',
     tags: ['antifragility', 'convexity', 'risk', 'optionality'],
@@ -143,8 +158,10 @@ export function getReadingListByTrack(trackId: string): ReadingListEntry[] {
 }
 
 // Get featured entries across all tracks
-export function getFeaturedReadingList(): ReadingListEntry[] {
-  return readingList.filter((e) => e.featured);
+export function getFeaturedReadingList(lang: 'en' | 'fr' = 'en'): ReadingListEntry[] {
+  return readingList
+    .filter((e) => e.featured)
+    .map((e) => (lang === 'fr' && e.summaryFr ? { ...e, summary: e.summaryFr } : e));
 }
 
 // Get entries for a specific session

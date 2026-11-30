@@ -4,10 +4,51 @@ import { useState, useRef, useEffect } from 'react';
 import Input from '@/components/ui/Input';
 import GDPRConsent from '@/components/ui/GDPRConsent';
 import Button from '@/components/ui/Button';
-import { COLLABORATION_TYPES } from '@/lib/constants';
+import { COLLABORATION_TYPES, COLLABORATION_TYPES_FR } from '@/lib/constants';
+import { useCopy } from '@/lib/i18n';
+
+const COPY = {
+  en: {
+    required: 'Required',
+    invalidEmail: 'Invalid email',
+    consent: 'You must consent to data processing to submit this form.',
+    failed: 'Something went wrong. Please try again.',
+    network: 'Network error. Please check your connection and try again.',
+    doneTitle: 'Message Received',
+    doneBody: 'Thank you for reaching out to Quanta Foundry. We will get back to you within 3 business days.',
+    name: 'Full Name', namePh: 'Your full name',
+    org: 'Company / University / Organization', orgPh: 'Name of your organization',
+    role: 'Role / Affiliation', rolePh: 'Your role or affiliation',
+    email: 'Email', emailPh: 'your.email@example.com',
+    interest: 'Collaboration Interest', select: 'Select an option...',
+    timeline: 'Timeline (Optional)', timelinePh: 'Expected timeline',
+    message: 'Message', messagePh: 'Tell us about your organization, idea, or use case and how you would like to collaborate...',
+    submit: 'Submit Inquiry',
+    labels: undefined as Record<string, string> | undefined,
+  },
+  fr: {
+    required: 'Obligatoire',
+    invalidEmail: 'Adresse e-mail invalide',
+    consent: 'Vous devez accepter le traitement de vos données pour envoyer ce formulaire.',
+    failed: 'Une erreur s’est produite. Veuillez réessayer.',
+    network: 'Erreur réseau. Vérifiez votre connexion et réessayez.',
+    doneTitle: 'Message reçu',
+    doneBody: 'Merci d’avoir contacté Quanta Foundry. Nous vous répondrons sous 3 jours ouvrés.',
+    name: 'Nom complet', namePh: 'Vos prénom et nom',
+    org: 'Entreprise / université / organisation', orgPh: 'Nom de votre organisation',
+    role: 'Fonction / rattachement', rolePh: 'Votre fonction ou rattachement',
+    email: 'E-mail', emailPh: 'votre.email@exemple.com',
+    interest: 'Type de collaboration', select: 'Choisissez une option…',
+    timeline: 'Calendrier (facultatif)', timelinePh: 'Calendrier envisagé',
+    message: 'Message', messagePh: 'Présentez votre organisation, votre idée ou votre cas d’usage, et la façon dont vous souhaitez collaborer…',
+    submit: 'Envoyer la demande',
+    labels: COLLABORATION_TYPES_FR as Record<string, string> | undefined,
+  },
+};
 import { CheckCircle, AlertCircle } from 'lucide-react';
 
 export default function CorporateInquiryForm() {
+  const c = useCopy(COPY);
   const formOpenTime = useRef<number>(Date.now());
 
   const [fullName, setFullName] = useState('');
@@ -31,14 +72,14 @@ export default function CorporateInquiryForm() {
 
   function validate(): boolean {
     const errs: Record<string, string> = {};
-    if (!fullName.trim()) errs.fullName = 'Required';
-    if (!organization.trim()) errs.organization = 'Required';
-    if (!role.trim()) errs.role = 'Required';
-    if (!email.trim()) errs.email = 'Required';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'Invalid email';
-    if (!collaborationInterest) errs.collaborationInterest = 'Required';
-    if (!message.trim()) errs.message = 'Required';
-    if (!gdprConsent) errs.gdpr = 'You must consent to data processing to submit this form.';
+    if (!fullName.trim()) errs.fullName = c.required;
+    if (!organization.trim()) errs.organization = c.required;
+    if (!role.trim()) errs.role = c.required;
+    if (!email.trim()) errs.email = c.required;
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = c.invalidEmail;
+    if (!collaborationInterest) errs.collaborationInterest = c.required;
+    if (!message.trim()) errs.message = c.required;
+    if (!gdprConsent) errs.gdpr = c.consent;
     
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -71,12 +112,12 @@ export default function CorporateInquiryForm() {
 
       const data = await res.json();
       if (!res.ok) {
-        setServerError(data.error || 'Something went wrong. Please try again.');
+        setServerError(data.error || c.failed);
       } else {
         setIsSuccess(true);
       }
     } catch {
-      setServerError('Network error. Please check your connection and try again.');
+      setServerError(c.network);
     } finally {
       setIsSubmitting(false);
     }
@@ -86,10 +127,8 @@ export default function CorporateInquiryForm() {
     return (
       <div className="text-center py-12 px-6">
         <CheckCircle className="mx-auto text-emerald-500 mb-4" size={48} />
-        <h3 className="text-xl font-bold text-[#0A1929] mb-2">Message Received</h3>
-        <p className="text-[#2C3E50]">
-          Thank you for reaching out to Quanta Foundry. We will get back to you within 3 business days.
-        </p>
+        <h3 className="text-xl font-bold text-[#0A1929] mb-2">{c.doneTitle}</h3>
+        <p className="text-[#2C3E50]">{c.doneBody}</p>
       </div>
     );
   }
@@ -109,18 +148,18 @@ export default function CorporateInquiryForm() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <Input
-          label="Full Name"
+          label={c.name}
           name="name"
-          placeholder="Your full name"
+          placeholder={c.namePh}
           required
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           error={errors.fullName}
         />
         <Input
-          label="Company / University / Organization"
+          label={c.org}
           name="company"
-          placeholder="Name of your organization"
+          placeholder={c.orgPh}
           required
           value={organization}
           onChange={(e) => setOrganization(e.target.value)}
@@ -130,19 +169,19 @@ export default function CorporateInquiryForm() {
       
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <Input
-          label="Role / Affiliation"
+          label={c.role}
           name="role"
-          placeholder="Your role or affiliation"
+          placeholder={c.rolePh}
           required
           value={role}
           onChange={(e) => setRole(e.target.value)}
           error={errors.role}
         />
         <Input
-          label="Email"
+          label={c.email}
           name="email"
           type="email"
-          placeholder="your.email@example.com"
+          placeholder={c.emailPh}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -151,9 +190,11 @@ export default function CorporateInquiryForm() {
       </div>
       
       <Input
-        label="Collaboration Interest"
+        label={c.interest}
         name="collaborationType"
         options={COLLABORATION_TYPES}
+        optionLabels={c.labels}
+        selectPlaceholder={c.select}
         required
         value={collaborationInterest}
         onChange={(e) => setCollaborationInterest(e.target.value)}
@@ -161,18 +202,18 @@ export default function CorporateInquiryForm() {
       />
       
       <Input
-        label="Timeline (Optional)"
+        label={c.timeline}
         name="timeline"
-        placeholder="Expected timeline"
+        placeholder={c.timelinePh}
         value={timeline}
         onChange={(e) => setTimeline(e.target.value)}
       />
       
       <Input
-        label="Message"
+        label={c.message}
         name="message"
         textarea
-        placeholder="Tell us about your organization, idea, or use case and how you would like to collaborate..."
+        placeholder={c.messagePh}
         required
         value={message}
         onChange={(e) => setMessage(e.target.value)}
@@ -198,7 +239,7 @@ export default function CorporateInquiryForm() {
         className="w-full"
         id="corporate-inquiry-submit"
       >
-        Submit Inquiry
+        {c.submit}
       </Button>
     </form>
   );

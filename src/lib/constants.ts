@@ -39,6 +39,20 @@ export const CATEGORY_LABELS: Record<string, string> = {
   research: 'Research',
 } as const;
 
+export const CATEGORY_LABELS_FR: Record<string, string> = {
+  'ai-ml': 'IA et apprentissage automatique',
+  'quantitative-finance': 'Finance quantitative',
+  'quantum-software': 'Logiciel quantique',
+  'neuroscience-markets': 'Neurosciences et marchés',
+  'complex-systems': 'Systèmes complexes',
+  research: 'Recherche',
+} as const;
+
+/** A category's label in the visitor's language. */
+export function categoryLabel(category: string, lang: 'en' | 'fr' = 'en'): string {
+  return (lang === 'fr' ? CATEGORY_LABELS_FR : CATEGORY_LABELS)[category] || category;
+}
+
 // Collaboration types for corporate inquiry form
 export const COLLABORATION_TYPES = [
   'Propose a Use Case',
@@ -48,6 +62,15 @@ export const COLLABORATION_TYPES = [
   'Research or Institutional Collaboration',
   'General Inquiry',
 ] as const;
+
+export const COLLABORATION_TYPES_FR: Record<string, string> = {
+  'Propose a Use Case': 'Proposer un cas d’usage',
+  'Workspace Q Project': 'Projet Workspace Q',
+  'Reading Club Contribution': 'Contribution au club de lecture',
+  'Technical Workshop': 'Atelier technique',
+  'Research or Institutional Collaboration': 'Collaboration de recherche ou institutionnelle',
+  'General Inquiry': 'Demande générale',
+};
 
 // Topic interests for reading club
 export const TOPIC_INTERESTS = [

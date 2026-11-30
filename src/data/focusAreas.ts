@@ -4,6 +4,7 @@
 // =============================================================================
 
 import { FocusArea } from '@/types';
+import { focusAreasFr } from './fr/focusAreas';
 
 export const focusAreas: FocusArea[] = [
   {
@@ -318,3 +319,7 @@ export const focusAreas: FocusArea[] = [
     accentColor: '#D4AF37',
   },
 ];
+
+// ── By language ────────────────────────────────────────────────────────────────
+
+export const focusAreasByLang = { en: focusAreas, fr: focusAreasFr } as const;

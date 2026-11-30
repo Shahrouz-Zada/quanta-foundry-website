@@ -7,15 +7,52 @@ import { privacyDb } from '@/lib/privacy-server';
 import { isPlatformAdmin } from '@/lib/courses';
 import { retentionStatus } from '@/lib/privacy';
 import DeleteAccount from '@/components/workspace/privacy/DeleteAccount';
+import { getLang } from '@/lib/lang-server';
 
-export const metadata: Metadata = {
-  title: 'My data · Workspace Q',
-  robots: { index: false, follow: false },
+const COPY = {
+  en: {
+    meta: 'My data · Workspace Q',
+    title: 'My data',
+    signedIn: 'Signed in as',
+    unnamed: 'Unnamed',
+    how: 'How your data is handled',
+    classes: 'Your classes',
+    none: 'You are not in any class.',
+    roles: { INSTRUCTOR: 'Instructor', OBSERVER: 'Observer', LEARNER: 'Student' } as Record<string, string>,
+    joined: (d: string) => `joined ${d}`,
+    unset: 'deletion date not set yet',
+    wasDeleted: (d: string) => `student data was deleted on ${d}`,
+    willDelete: (d: string) => `student data will be deleted on ${d}`,
+    download: 'Download my work',
+    zipNote: 'A ZIP with your files (and their earlier versions), your team’s files, your answers and the messages you wrote.',
+    deleteTitle: 'Delete my account',
+    staffNote: 'Instructor and administrator accounts can’t be deleted here, because classes depend on them. To delete a class’s student data, use its Class settings.',
+  },
+  fr: {
+    meta: 'Mes données · Workspace Q',
+    title: 'Mes données',
+    signedIn: 'Connecté en tant que',
+    unnamed: 'Sans nom',
+    how: 'Comment vos données sont traitées',
+    classes: 'Vos classes',
+    none: 'Vous n’êtes inscrit dans aucune classe.',
+    roles: { INSTRUCTOR: 'Enseignant', OBSERVER: 'Observateur', LEARNER: 'Étudiant' } as Record<string, string>,
+    joined: (d: string) => `inscrit le ${d}`,
+    unset: 'date de suppression pas encore fixée',
+    wasDeleted: (d: string) => `les données des étudiants ont été supprimées le ${d}`,
+    willDelete: (d: string) => `les données des étudiants seront supprimées le ${d}`,
+    download: 'Télécharger mon travail',
+    zipNote: 'Un ZIP avec vos fichiers (et leurs versions précédentes), les fichiers de votre équipe, vos réponses et les messages que vous avez écrits.',
+    deleteTitle: 'Supprimer mon compte',
+    staffNote: 'Les comptes enseignant et administrateur ne peuvent pas être supprimés ici, car des classes en dépendent. Pour supprimer les données des étudiants d’une classe, utilisez ses paramètres.',
+  },
 };
 
-export const dynamic = 'force-dynamic';
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: COPY[await getLang()].meta, robots: { index: false, follow: false } };
+}
 
-const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+export const dynamic = 'force-dynamic';
 
 /** "My data": download your work per class, see when each class's data is deleted, delete your account. */
 export default async function MyDataPage() {
@@ -36,26 +73,29 @@ export default async function MyDataPage() {
   });
   if (!user || user.deletedAt) redirect(`/workspace-q/signin?callbackUrl=${encodeURIComponent('/workspace-q/account')}`);
   const staff = isPlatformAdmin(user) || user.enrollments.some((e) => e.role === 'INSTRUCTOR');
+  const lang = await getLang();
+  const c = COPY[lang];
+  const day = (d: Date) => d.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
 
   return (
     <div className="flex min-h-screen justify-center bg-slate-950 px-4 py-24 text-slate-50">
       <div className="w-full max-w-2xl space-y-8">
         <header className="space-y-1">
-          <h1 className="text-2xl font-semibold">My data</h1>
+          <h1 className="text-2xl font-semibold">{c.title}</h1>
           <p className="text-sm text-slate-400">
-            Signed in as <strong className="text-slate-200">{user.name ?? 'Unnamed'}</strong> ({user.email}).{' '}
+            {c.signedIn} <strong className="text-slate-200">{user.name ?? c.unnamed}</strong> ({user.email}).{' '}
             <Link href="/workspace-q/privacy" className="underline hover:text-slate-200">
-              How your data is handled
+              {c.how}
             </Link>
           </p>
         </header>
 
         <section aria-labelledby="classes-heading" className="space-y-3">
           <h2 id="classes-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-            Your classes
+            {c.classes}
           </h2>
           {user.enrollments.length === 0 ? (
-            <p className="rounded-lg border border-slate-800 p-4 text-sm text-slate-400">You are not in any class.</p>
+            <p className="rounded-lg border border-slate-800 p-4 text-sm text-slate-400">{c.none}</p>
           ) : (
             <ul className="space-y-2">
               {user.enrollments.map((e) => {
@@ -67,13 +107,13 @@ export default async function MyDataPage() {
                         {e.offering.name}
                       </Link>
                       <p className="text-xs text-slate-400">
-                        {e.role === 'INSTRUCTOR' ? 'Instructor' : e.role === 'OBSERVER' ? 'Observer' : 'Student'} · joined {day(e.createdAt)}
+                        {c.roles[e.role] ?? e.role} · {c.joined(day(e.createdAt))}
                         {' · '}
                         {status.state === 'unset'
-                          ? 'deletion date not set yet'
+                          ? c.unset
                           : status.state === 'deleted'
-                            ? `student data was deleted on ${day(status.on)}`
-                            : `student data will be deleted on ${day(status.on)}`}
+                            ? c.wasDeleted(day(status.on))
+                            : c.willDelete(day(status.on))}
                       </p>
                     </div>
                     {e.role !== 'INSTRUCTOR' && !staff && (
@@ -82,7 +122,7 @@ export default async function MyDataPage() {
                         className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
                       >
                         <Download className="h-4 w-4" aria-hidden="true" />
-                        Download my work
+                        {c.download}
                       </a>
                     )}
                   </li>
@@ -92,19 +132,18 @@ export default async function MyDataPage() {
           )}
           {!staff && user.enrollments.length > 0 && (
             <p className="text-xs text-slate-500">
-              A ZIP with your files (and their earlier versions), your team’s files, your answers and the messages you wrote.
+              {c.zipNote}
             </p>
           )}
         </section>
 
         <section aria-labelledby="delete-heading" className="space-y-3">
           <h2 id="delete-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">
-            Delete my account
+            {c.deleteTitle}
           </h2>
           {staff ? (
             <p className="rounded-lg border border-slate-800 p-4 text-sm text-slate-400">
-              Instructor and administrator accounts can’t be deleted here, because classes depend on them. To delete a class’s student
-              data, use its Class settings.
+              {c.staffNote}
             </p>
           ) : (
             <DeleteAccount />

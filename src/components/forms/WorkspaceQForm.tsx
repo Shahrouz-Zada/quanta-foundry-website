@@ -2,6 +2,68 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { CheckCircle2, AlertCircle, Loader2, ExternalLink } from 'lucide-react';
+import { useCopy } from '@/lib/i18n';
+
+// Values sent to the server stay in English; only the labels change.
+const COPY = {
+  en: {
+    interests: {} as Record<string, string>,
+    errName: 'Full name is required.',
+    errEmail: 'Email is required.',
+    errEmailBad: 'Please enter a valid email.',
+    errInterest: 'Please select a main interest.',
+    errMax: 'Maximum 300 characters.',
+    errConsent: 'You must agree to proceed.',
+    errUrl: 'Must start with https://',
+    failed: 'An unexpected error occurred. Please try again.',
+    network: 'Could not connect to the server. Please check your connection and try again.',
+    name: 'Full Name', namePh: 'Jean Dupont',
+    email: 'Email Address', emailPh: 'jean@univ-paris.fr',
+    optional: '(optional)',
+    affiliation: 'Affiliation', affiliationPh: 'University / Company / Independent',
+    interest: 'Main Interest', interestPh: 'Select an area…',
+    linkedin: 'LinkedIn or GitHub',
+    motivation: 'Short Motivation', motivationPh: 'Tell us briefly what you hope to explore or build in Workspace Q.',
+    privacyTitle: 'Privacy Notice',
+    privacy1: 'Your information will be used to manage Workspace Q access, understand participant interests, and contact you about relevant Quanta Foundry activities. Your data will not be publicly displayed or shared with third parties without your consent.',
+    privacy2: 'We store your registration data securely using Airtable. You may request access, correction, or deletion of your data at any time by contacting us.',
+    privacyLink: 'Privacy Policy',
+    consent: 'I agree that Quanta Foundry may process my registration information for Workspace Q access and related communications.',
+    registering: 'Registering…',
+    submit: 'Register for Workspace Q',
+  },
+  fr: {
+    interests: {
+      'Applied AI & Machine Learning': 'IA appliquée et apprentissage automatique',
+      'Quantitative Finance': 'Finance quantitative',
+      'Neuroscience & Markets': 'Neurosciences et marchés',
+      'Quantum Software': 'Logiciel quantique',
+    } as Record<string, string>,
+    errName: 'Le nom complet est obligatoire.',
+    errEmail: 'L’adresse e-mail est obligatoire.',
+    errEmailBad: 'Veuillez saisir une adresse e-mail valide.',
+    errInterest: 'Choisissez un domaine principal.',
+    errMax: '300 caractères au maximum.',
+    errConsent: 'Vous devez donner votre accord pour continuer.',
+    errUrl: 'Doit commencer par https://',
+    failed: 'Une erreur inattendue s’est produite. Veuillez réessayer.',
+    network: 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.',
+    name: 'Nom complet', namePh: 'Jean Dupont',
+    email: 'Adresse e-mail', emailPh: 'jean@univ-paris.fr',
+    optional: '(facultatif)',
+    affiliation: 'Rattachement', affiliationPh: 'Université / entreprise / indépendant',
+    interest: 'Domaine principal', interestPh: 'Choisissez un domaine…',
+    linkedin: 'LinkedIn ou GitHub',
+    motivation: 'Courte motivation', motivationPh: 'Dites-nous en quelques mots ce que vous aimeriez explorer ou construire dans Workspace Q.',
+    privacyTitle: 'Information sur vos données',
+    privacy1: 'Vos informations serviront à gérer l’accès à Workspace Q, à comprendre les intérêts des participants et à vous informer des activités de Quanta Foundry qui vous concernent. Elles ne seront ni affichées publiquement ni transmises à des tiers sans votre accord.',
+    privacy2: 'Nous conservons vos données d’inscription de façon sécurisée dans Airtable. Vous pouvez à tout moment demander à y accéder, à les corriger ou à les supprimer en nous contactant.',
+    privacyLink: 'Politique de confidentialité',
+    consent: 'J’accepte que Quanta Foundry traite mes informations d’inscription pour l’accès à Workspace Q et les communications associées.',
+    registering: 'Inscription…',
+    submit: 'M’inscrire à Workspace Q',
+  },
+};
 
 // =============================================================================
 // Field components (inline to keep the form self-contained)
@@ -37,10 +99,10 @@ function FieldInput({
 }
 
 function FieldSelect({
-  id, name, required, value, onChange, options, placeholder,
+  id, name, required, value, onChange, options, placeholder, labels,
 }: {
   id: string; name: string; required?: boolean; value: string;
-  onChange: (v: string) => void; options: string[]; placeholder: string;
+  onChange: (v: string) => void; options: string[]; placeholder: string; labels?: Record<string, string>;
 }) {
   return (
     <select
@@ -53,7 +115,7 @@ function FieldSelect({
     >
       <option value="" disabled>{placeholder}</option>
       {options.map((o) => (
-        <option key={o} value={o}>{o}</option>
+        <option key={o} value={o}>{labels?.[o] ?? o}</option>
       ))}
     </select>
   );
@@ -95,6 +157,7 @@ const INTEREST_OPTIONS = [
 ];
 
 export default function WorkspaceQForm({ onSuccess }: Props) {
+  const c = useCopy(COPY);
   // Form state
   const [fullName,      setFullName]      = useState('');
   const [email,         setEmail]         = useState('');
@@ -120,16 +183,16 @@ export default function WorkspaceQForm({ onSuccess }: Props) {
   // Client-side pre-validation for immediate feedback
   function clientValidate(): Record<string, string> {
     const errs: Record<string, string> = {};
-    if (!fullName.trim())      errs.fullName     = 'Full name is required.';
-    if (!email.trim())         errs.email        = 'Email is required.';
+    if (!fullName.trim())      errs.fullName     = c.errName;
+    if (!email.trim())         errs.email        = c.errEmail;
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-                               errs.email        = 'Please enter a valid email.';
-    if (!mainInterest)         errs.mainInterest = 'Please select a main interest.';
+                               errs.email        = c.errEmailBad;
+    if (!mainInterest)         errs.mainInterest = c.errInterest;
     if (motivation.trim().length > 300)
-                               errs.motivation   = 'Maximum 300 characters.';
-    if (!gdprConsent)          errs.gdpr         = 'You must agree to proceed.';
+                               errs.motivation   = c.errMax;
+    if (!gdprConsent)          errs.gdpr         = c.errConsent;
     if (linkedinGithub && !/^https?:\/\/.+/i.test(linkedinGithub))
-                               errs.linkedinGithub = 'Must start with https://';
+                               errs.linkedinGithub = c.errUrl;
     return errs;
   }
 
@@ -164,14 +227,14 @@ export default function WorkspaceQForm({ onSuccess }: Props) {
       const data = await res.json();
 
       if (!res.ok) {
-        setServerError(data.error ?? 'An unexpected error occurred. Please try again.');
+        setServerError(data.error ?? c.failed);
         return;
       }
 
       // Success — unlock dashboard
       onSuccess();
     } catch {
-      setServerError('Could not connect to the server. Please check your connection and try again.');
+      setServerError(c.network);
     } finally {
       setIsSubmitting(false);
     }
@@ -203,13 +266,13 @@ export default function WorkspaceQForm({ onSuccess }: Props) {
       {/* Row 1: Name + Email */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <Label htmlFor="ws-fullName" required>Full Name</Label>
-          <FieldInput id="ws-fullName" name="fullName" placeholder="Jean Dupont" required value={fullName} onChange={setFullName} />
+          <Label htmlFor="ws-fullName" required>{c.name}</Label>
+          <FieldInput id="ws-fullName" name="fullName" placeholder={c.namePh} required value={fullName} onChange={setFullName} />
           {err('fullName')}
         </div>
         <div>
-          <Label htmlFor="ws-email" required>Email Address</Label>
-          <FieldInput id="ws-email" name="email" type="email" placeholder="jean@univ-paris.fr" required value={email} onChange={setEmail} />
+          <Label htmlFor="ws-email" required>{c.email}</Label>
+          <FieldInput id="ws-email" name="email" type="email" placeholder={c.emailPh} required value={email} onChange={setEmail} />
           {err('email')}
         </div>
       </div>
@@ -217,12 +280,12 @@ export default function WorkspaceQForm({ onSuccess }: Props) {
       {/* Row 2: Affiliation + Main Interest */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <Label htmlFor="ws-affiliation">Affiliation <span className="text-gray-400 font-normal text-xs">(optional)</span></Label>
-          <FieldInput id="ws-affiliation" name="affiliation" placeholder="University / Company / Independent" value={affiliation} onChange={setAffiliation} />
+          <Label htmlFor="ws-affiliation">{c.affiliation} <span className="text-gray-400 font-normal text-xs">{c.optional}</span></Label>
+          <FieldInput id="ws-affiliation" name="affiliation" placeholder={c.affiliationPh} value={affiliation} onChange={setAffiliation} />
           {err('affiliation')}
         </div>
         <div>
-          <Label htmlFor="ws-interest" required>Main Interest</Label>
+          <Label htmlFor="ws-interest" required>{c.interest}</Label>
           <FieldSelect
             id="ws-interest"
             name="mainInterest"
@@ -230,7 +293,8 @@ export default function WorkspaceQForm({ onSuccess }: Props) {
             value={mainInterest}
             onChange={setMainInterest}
             options={INTEREST_OPTIONS}
-            placeholder="Select an area…"
+            labels={c.interests}
+            placeholder={c.interestPh}
           />
           {err('mainInterest')}
         </div>
@@ -238,18 +302,18 @@ export default function WorkspaceQForm({ onSuccess }: Props) {
 
       {/* LinkedIn / GitHub (optional) */}
       <div>
-        <Label htmlFor="ws-linkedin">LinkedIn or GitHub <span className="text-gray-400 font-normal text-xs">(optional)</span></Label>
+        <Label htmlFor="ws-linkedin">{c.linkedin} <span className="text-gray-400 font-normal text-xs">{c.optional}</span></Label>
         <FieldInput id="ws-linkedin" name="linkedinGithub" type="url" placeholder="https://linkedin.com/in/yourprofile" value={linkedinGithub} onChange={setLinkedinGithub} />
         {err('linkedinGithub')}
       </div>
 
       {/* Motivation */}
       <div>
-        <Label htmlFor="ws-motivation">Short Motivation <span className="text-gray-400 font-normal text-xs">(optional)</span></Label>
+        <Label htmlFor="ws-motivation">{c.motivation} <span className="text-gray-400 font-normal text-xs">{c.optional}</span></Label>
         <FieldTextarea
           id="ws-motivation"
           name="motivation"
-          placeholder="Tell us briefly what you hope to explore or build in Workspace Q."
+          placeholder={c.motivationPh}
           value={motivation}
           onChange={setMotivation}
           maxLength={300}
@@ -262,14 +326,12 @@ export default function WorkspaceQForm({ onSuccess }: Props) {
 
       {/* Privacy Notice */}
       <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600 leading-relaxed">
-        <p className="mb-2 font-semibold text-gray-900">Privacy Notice</p>
-        <p>
-          Your information will be used to manage Workspace Q access, understand participant interests, and contact you about relevant Quanta Foundry activities. Your data will not be publicly displayed or shared with third parties without your consent.
-        </p>
+        <p className="mb-2 font-semibold text-gray-900">{c.privacyTitle}</p>
+        <p>{c.privacy1}</p>
         <p className="mt-2">
-          We store your registration data securely using Airtable. You may request access, correction, or deletion of your data at any time by contacting us.{' '}
+          {c.privacy2}{' '}
           <a href="/privacy" className="text-[#4A90E2] hover:underline inline-flex items-center gap-0.5">
-            Privacy Policy <ExternalLink size={10} />
+            {c.privacyLink} <ExternalLink size={10} />
           </a>
         </p>
       </div>
@@ -303,7 +365,7 @@ export default function WorkspaceQForm({ onSuccess }: Props) {
             </div>
           </div>
           <span className="text-xs text-gray-600 leading-relaxed">
-            I agree that Quanta Foundry may process my registration information for Workspace Q access and related communications.{' '}
+            {c.consent}{' '}
             <span className="text-[#D4AF37]">*</span>
           </span>
         </label>
@@ -327,12 +389,12 @@ export default function WorkspaceQForm({ onSuccess }: Props) {
         {isSubmitting ? (
           <>
             <Loader2 size={18} className="animate-spin" />
-            Registering…
+            {c.registering}
           </>
         ) : (
           <>
             <CheckCircle2 size={18} />
-            Register for Workspace Q
+            {c.submit}
           </>
         )}
       </button>

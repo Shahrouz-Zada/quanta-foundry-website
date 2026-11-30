@@ -1,13 +1,12 @@
 // =============================================================================
 // Dynamic Session Layout
 // Wraps ALL /workspace-q/[offeringId]/session/* routes.
-// Mirrors the learning-sessions layout: I18nProvider, ThemeProvider,
+// Mirrors the learning-sessions layout: ThemeProvider (the language comes from the root layout),
 // BreadcrumbProvider, WorkspaceQHeader.
 // =============================================================================
 
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
-import { I18nProvider } from '@/lib/i18n';
 import { ThemeProvider } from '@/lib/theme';
 import { BreadcrumbProvider } from '@/lib/breadcrumb-context';
 import WorkspaceQHeader from '@/components/session/WorkspaceQHeader';
@@ -18,7 +17,7 @@ export default function OfferingSessionLayout({
   children: ReactNode;
 }) {
   return (
-    <I18nProvider>
+    <>
       <ThemeProvider className="min-h-screen flex flex-col">
         <BreadcrumbProvider>
           <Suspense fallback={
@@ -37,6 +36,6 @@ export default function OfferingSessionLayout({
           </div>
         </BreadcrumbProvider>
       </ThemeProvider>
-    </I18nProvider>
+    </>
   );
 }

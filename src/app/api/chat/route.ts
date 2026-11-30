@@ -8,7 +8,7 @@ export const maxDuration = 30;
 
 export async function POST(req: Request) {
   try {
-    const { messages } = await req.json();
+    const { messages, lang } = await req.json();
 
     // 1. Abuse Protection: Block empty messages
     if (!messages || messages.length === 0) {
@@ -31,7 +31,10 @@ export async function POST(req: Request) {
     // 4. OpenAI Server-Side Call
     const result = await streamText({
       model: openai('gpt-4o-mini'),
-      system: QUANTA_ASSISTANT_CONTEXT,
+      system:
+        lang === 'fr'
+          ? `${QUANTA_ASSISTANT_CONTEXT}\n\nThe visitor is browsing the French version of the site: answer in French, unless they write to you in another language.`
+          : QUANTA_ASSISTANT_CONTEXT,
       messages,
       temperature: 0.2, // Low temperature to strictly stick to the facts
     });

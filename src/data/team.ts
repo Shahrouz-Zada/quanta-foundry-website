@@ -28,3 +28,23 @@ export const teamMembers: TeamMember[] = [
 ];
 
 export const founder = teamMembers.find((m) => m.isFounder)!;
+
+// ── French ─────────────────────────────────────────────────────────────────────
+
+const founderFr: TeamMember = {
+  ...founder,
+  role: 'Fondateur et directeur',
+  bio: 'Shahrouz est chercheur, enseignant et praticien de la finance quantitative, à la croisée des mathématiques appliquées, de l’intelligence artificielle et de la modélisation financière. Il est titulaire de diplômes avancés en mathématiques et d’un doctorat en administration des affaires (DBA) centré sur la finance quantitative ; ses recherches portent notamment sur l’antifragilité des marchés, la détection de régimes, l’apprentissage automatique et la modélisation appliquée des risques. Avant de fonder Quanta Foundry, il a travaillé dans l’enseignement supérieur, sur les marchés financiers et dans des projets technologiques appliqués, avec des fonctions mêlant analyse quantitative, opérations financières, analytique en Python et enseignement en école de commerce et d’ingénieurs. Il enseigne Python, l’analyse de données, l’apprentissage automatique, la modélisation financière et les méthodes quantitatives. Quanta Foundry est née d’une conviction : les étudiants, chercheurs et professionnels motivés ont besoin d’un espace complémentaire où lecture exigeante, expérimentation appliquée et collaboration par projets relient les idées avancées au travail technique concret.',
+  shortBio:
+    'Chercheur et enseignant entre mathématiques appliquées, IA et finance quantitative, avec une expérience dans l’enseignement supérieur, sur les marchés financiers et dans des projets technologiques appliqués.',
+  credentials: [
+    'Mathématiques appliquées',
+    'Finance quantitative',
+    'IA et apprentissage automatique',
+    'Enseignement supérieur',
+    'Apprentissage par projets',
+    'Fondateur, Quanta Foundry',
+  ],
+};
+
+export const founderByLang = { en: founder, fr: founderFr } as const;

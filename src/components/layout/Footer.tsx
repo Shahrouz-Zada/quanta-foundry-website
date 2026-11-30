@@ -1,10 +1,27 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Linkedin, Mail, Github } from 'lucide-react';
-import { footerSections } from '@/data/navigation';
+import { navigationByLang } from '@/data/navigation';
+import { getLang } from '@/lib/lang-server';
 import { SITE_NAME, CONTACT_EMAIL, SOCIAL_LINKS } from '@/lib/constants';
 
-export default function Footer() {
+const COPY = {
+  en: {
+    blurb: 'An independent applied research and project-based learning community exploring AI, quantitative finance, neuroscience and markets, and emerging deep-tech methods.',
+    rights: 'All rights reserved.',
+    privacy: 'Privacy Policy',
+  },
+  fr: {
+    blurb: 'Une communauté indépendante de recherche appliquée et d’apprentissage par projets, qui explore l’IA, la finance quantitative, les neurosciences et les marchés, et les nouvelles méthodes deep tech.',
+    rights: 'Tous droits réservés.',
+    privacy: 'Politique de confidentialité',
+  },
+} as const;
+
+export default async function Footer() {
+  const lang = await getLang();
+  const c = COPY[lang];
+  const footerSections = navigationByLang[lang].footer;
   return (
     <footer className="bg-[#0A1929] border-t border-white/5" role="contentinfo">
       <div className="mx-auto max-w-7xl px-6 py-16">
@@ -25,7 +42,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-sm text-gray-400 leading-relaxed mb-6">
-              An independent applied research and project-based learning community exploring AI, quantitative finance, neuroscience and markets, and emerging deep-tech methods.
+              {c.blurb}
             </p>
             <div className="flex items-center gap-4">
               <a
@@ -82,11 +99,11 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="mt-16 pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs text-gray-500">
-            © {new Date().getFullYear()} {SITE_NAME}. All rights reserved.
+            © {new Date().getFullYear()} {SITE_NAME}. {c.rights}
           </p>
           <div className="flex items-center gap-6 text-xs text-gray-500">
             <Link href="/privacy" className="hover:text-gray-300 transition-colors">
-              Privacy Policy
+              {c.privacy}
             </Link>
             <span className="text-gray-700">·</span>
             <span>Paris, France</span>

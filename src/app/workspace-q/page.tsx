@@ -2,13 +2,18 @@ import type { Metadata } from 'next';
 import WorkspaceDashboard from '@/components/sections/WorkspaceDashboard';
 import ClassesBand from '@/components/workspace/classes/ClassesBand';
 import { loadMyClasses } from '@/lib/workspace-classes-server';
+import { getLang } from '@/lib/lang-server';
 
-export const metadata: Metadata = {
-  title: 'Workspace Q',
-  description:
-    'Your project launchpad. Access project briefs, code templates, datasets, and advanced deep-tech learning tools sponsored by Quanta Foundry.',
-  alternates: { canonical: 'https://www.quantafoundry.com/workspace-q' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const fr = (await getLang()) === 'fr';
+  return {
+    title: 'Workspace Q',
+    description: fr
+      ? 'Votre point de départ pour les projets : sujets, modèles de code, jeux de données et outils d’apprentissage deep tech proposés par Quanta Foundry.'
+      : 'Your project launchpad. Access project briefs, code templates, datasets, and advanced deep-tech learning tools sponsored by Quanta Foundry.',
+    alternates: { canonical: 'https://www.quantafoundry.com/workspace-q' },
+  };
+}
 
 // Shows who is signed in (their classes), so this page is rendered per request.
 export const dynamic = 'force-dynamic';
