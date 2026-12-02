@@ -68,7 +68,12 @@ export function submissionMarkdown(s: ExportedSubmission): string {
       for (const q of s.config.questions) lines.push(`## ${q.promptEn}`, '', fence(v[q.id] ?? ''), '');
       break;
     case 'FORM':
-      for (const f of s.config.fields) lines.push(`- **${f.labelEn}**: ${v[f.id]?.trim() || '—'}`);
+      for (const f of s.config.fields) {
+        if (f.type === 'file') {
+          const names = (s.answers.files ?? []).filter((x) => x.fieldId === f.id).map((x) => x.fileName);
+          lines.push(`- **${f.labelEn}**: ${names.length ? names.join(', ') : 'none'}`);
+        } else lines.push(`- **${f.labelEn}**: ${v[f.id]?.trim() || '—'}`);
+      }
       lines.push('');
       break;
     case 'LINK':

@@ -27,6 +27,7 @@ import {
   canWork,
   checkConfig,
   cleanChanges,
+  filesOfField,
   mergeAnswers,
   newItemId,
   problemsBeforeSubmit,
@@ -35,6 +36,7 @@ import {
   resultsVisible,
   type ActivityConfig,
   type ActivityKind,
+  type FormField,
   type Answers,
   type SubmitProblem,
 } from '@/lib/workspace-activities';
@@ -105,7 +107,18 @@ function starterConfig(kind: ActivityKind): ActivityConfig {
     return { ...empty, questions: [{ id: newItemId(), promptEn: 'Your answer', promptFr: 'Votre réponse', long: true, required: true }] };
   }
   if (kind === 'FORM') {
-    return { ...empty, fields: [{ id: newItemId(), labelEn: 'First field', labelFr: undefined, type: 'text', options: [], min: null, max: null, required: true }] };
+    // A mixed answer to start from: text, a link and a file (each can be changed or removed).
+    const field = (labelEn: string, labelFr: string, type: FormField['type']): FormField => ({
+      id: newItemId(), labelEn, labelFr, type, options: [], min: null, max: null, maxFiles: 3, required: true,
+    });
+    return {
+      ...empty,
+      fields: [
+        field('Your answer', 'Votre réponse', 'longtext'),
+        field('Link (for example your Colab notebook)', 'Lien (par exemple votre notebook Colab)', 'link'),
+        field('Your document', 'Votre document', 'file'),
+      ],
+    };
   }
   if (kind === 'QUIZ') {
     const a = newItemId();
@@ -395,26 +408,50 @@ export async function submitActivity(input: { activityId: string }): Promise<Ans
   }
 }
 
-/** Attach a file from Files (F10.5): the team's files for a team activity, your own for an individual one. */
-export async function attachFile(input: { activityId: string; fileId: string }): Promise<AnswerResult> {
+/**
+ * Attach a file from Files (F10.5): the team's files for a team activity, your own for an individual one.
+ * File activities take files directly; form activities take them in a file field (`fieldId`).
+ */
+export async function attachFile(input: { activityId: string; fileId: string; fieldId?: string }): Promise<AnswerResult> {
   try {
-    const data = z.object({ activityId: id, fileId: id }).parse(input);
+    const data = z.object({ activityId: id, fileId: id, fieldId: id.optional() }).parse(input);
     const { activity, viewer, user, ownerKey } = await requireWorker(data.activityId);
-    if (activity.kind !== 'FILE') throw new UserError('This activity does not take files.', 'activity.err.notAllowed');
+    const config = readConfig(activity.config);
+    let fieldId: string | undefined;
+    let max: number;
+    if (activity.kind === 'FILE') {
+      max = config.maxFiles;
+    } else if (activity.kind === 'FORM') {
+      const field = config.fields.find((f) => f.id === data.fieldId && f.type === 'file');
+      if (!field) throw new UserError('This activity does not take files.', 'activity.err.notAllowed');
+      fieldId = field.id;
+      max = field.maxFiles;
+    } else {
+      throw new UserError('This activity does not take files.', 'activity.err.notAllowed');
+    }
     const allowed = await attachableFiles(activity.offeringId, viewer, activity.submitter);
     const file = allowed.find((f) => f.fileId === data.fileId);
     if (!file) throw new UserError('You can only attach your own files (or your team’s, for a team activity).', 'activity.err.fileNotYours');
-    const max = readConfig(activity.config).maxFiles;
     await changeSubmission(activity, ownerKey, user.id, async (answers, tx, submissionId) => {
       const files = answers.files ?? [];
-      if (files.some((f) => f.fileId === file.fileId && f.versionId === file.versionId)) return answers;
+      const here = filesOfField(answers, fieldId);
+      if (here.some((f) => f.fileId === file.fileId && f.versionId === file.versionId)) return answers;
+      // One file answers one question: the same file can't sit in two fields.
+      if (files.some((f) => f.fileId === file.fileId && (f.fieldId ?? undefined) !== fieldId)) {
+        throw new UserError('This file is already attached to another question.', 'activity.err.fileElsewhere');
+      }
       // Attaching a newer version of a file already attached replaces it.
-      const others = files.filter((f) => f.fileId !== file.fileId);
-      if (others.length >= max) throw new UserError(`This activity takes up to ${max} files.`, 'activity.err.tooManyFiles');
-      const replaced = files.filter((f) => f.fileId === file.fileId).map((f) => f.versionId);
+      const others = here.filter((f) => f.fileId !== file.fileId);
+      if (others.length >= max) {
+        throw fieldId
+          ? new UserError(`This question takes up to ${max} files.`, 'activity.err.tooManyFilesField')
+          : new UserError(`This activity takes up to ${max} files.`, 'activity.err.tooManyFiles');
+      }
+      const replaced = here.filter((f) => f.fileId === file.fileId).map((f) => f.versionId);
       if (replaced.length > 0) await tx.activitySubmissionFile.deleteMany({ where: { submissionId, fileVersionId: { in: replaced } } });
       await tx.activitySubmissionFile.create({ data: { submissionId, fileVersionId: file.versionId } });
-      return { ...answers, files: [...others, { fileId: file.fileId, versionId: file.versionId, fileName: file.fileName }] };
+      const kept = files.filter((f) => !replaced.includes(f.versionId));
+      return { ...answers, files: [...kept, { fileId: file.fileId, versionId: file.versionId, fileName: file.fileName, ...(fieldId ? { fieldId } : {}) }] };
     });
     return { ok: true, submission: await loadSubmissionView(activity, ownerKey) };
   } catch (error) {

@@ -22,6 +22,7 @@ import { loadGrades, loadMyGrade } from '@/lib/grading-server';
 import { readGrading } from '@/lib/grading';
 import { getTx } from '@/lib/lang-server';
 import { txKey } from '@/lib/ui-fr';
+import { readConfig, takesFiles } from '@/lib/workspace-activities';
 
 export async function generateMetadata(): Promise<Metadata> {
   const tx = await getTx();
@@ -108,7 +109,7 @@ export default async function ActivityPage({
   const ownerKey = learner ? viewerOwnerKey(activity, check.viewer) : null;
   const [submission, attachable, team, modelMaterial, myGrade] = await Promise.all([
     ownerKey ? loadSubmissionView(activity, ownerKey) : Promise.resolve(EMPTY),
-    activity.kind === 'FILE' ? attachableFiles(offeringId, check.viewer, activity.submitter) : Promise.resolve([]),
+    learner && takesFiles(activity.kind, readConfig(activity.config)) ? attachableFiles(offeringId, check.viewer, activity.submitter) : Promise.resolve([]),
     check.viewer.teamId ? activitiesDb.team.findUnique({ where: { id: check.viewer.teamId }, select: { name: true } }) : Promise.resolve(null),
     activity.modelMaterialId ? loadMaterial(activity.modelMaterialId) : Promise.resolve(null),
     learner ? loadMyGrade(activity, check.user.id) : Promise.resolve(null),

@@ -3,18 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Award, BookOpenCheck, CheckCircle2, Loader2, Paperclip, Upload, X } from 'lucide-react';
+import { Award, BookOpenCheck, CheckCircle2, Loader2 } from 'lucide-react';
 import { attachFile, detachFile, getMySubmission, saveAnswers, submitActivity, type AnswerResult } from '@/app/workspace-q/classes/activity-actions';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
-import { SCORED_KINDS, canWork, scoreAnswers, type Answers, type SubmitProblem } from '@/lib/workspace-activities';
+import { SCORED_KINDS, canWork, filesOfField, scoreAnswers, type Answers, type SubmitProblem } from '@/lib/workspace-activities';
 import type { ActivityInfo, AttachableFile, SubmissionView } from '@/lib/workspace-activities-server';
 import CommentsToggle from '@/components/workspace/discussion/CommentsToggle';
-import NotebookPreviewLink from '@/components/workspace/notebook/NotebookPreviewLink';
 import { formatClassDate } from '@/lib/workspace-materials';
-import { Button, fieldClass } from '@/components/workspace/files/ui';
+import { Button } from '@/components/workspace/files/ui';
 import { uploadOne } from '@/components/workspace/files/FileUploader';
 import AnswerFields from './AnswerFields';
+import AttachBox from './AttachBox';
 import { ActivityHeader, StatusPill } from './ActivityHeader';
 import MyGrade from './MyGrade';
 import type { MyGrade as MyGradeData } from '@/lib/grading-server';
@@ -61,13 +60,10 @@ export default function ActivityStudent({
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<SubmitProblem[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [upload, setUpload] = useState<string | null>(null);
-  const [pick, setPick] = useState('');
   const dirty = useRef(new Map<string, string>()); // field → value not yet confirmed by the server
   const focused = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const errorText = (r: Extract<AnswerResult, { ok: false }>) => (r.errorKey ? t(r.errorKey as 'activity.err.failed') : r.error);
 
@@ -169,37 +165,34 @@ export default function ActivityStudent({
     }
   }
 
-  async function onAttach(fileId: string) {
+  async function onAttach(fileId: string, fieldId?: string) {
     if (!fileId) return;
     setError(null);
-    const result = await attachFile({ activityId: activity.id, fileId });
+    const result = await attachFile({ activityId: activity.id, fileId, ...(fieldId ? { fieldId } : {}) });
     if (result.ok) {
       absorb(result.submission);
-      setProblems([]);
+      setProblems((p) => p.filter((x) => x.message !== 'file' || (x.id ?? undefined) !== fieldId));
     } else setError(errorText(result));
-    setPick('');
   }
 
-  async function onUpload(list: FileList | null) {
-    const file = list?.[0];
-    if (!file) return;
+  /** Saves a new file in Files (team or personal), then attaches it here. */
+  async function onUpload(file: File, fieldId: string | undefined, progress: (text: string | null) => void) {
     setError(null);
-    setUpload('0%');
+    progress('0%');
     let savedId: string | null = null;
     const problem = await uploadOne(file, {
       offeringId: activity.offeringId,
       space: activity.submitter === 'TEAM' ? 'team' : 'personal',
-      onProgress: (p) => setUpload(`${p}%`),
-      onSaving: () => setUpload(t('activity.uploading')),
+      onProgress: (p) => progress(`${p}%`),
+      onSaving: () => progress(t('activity.uploading')),
       onSaved: (id) => (savedId = id),
     });
-    if (fileInput.current) fileInput.current.value = '';
-    setUpload(null);
+    progress(null);
     if (problem) {
       setError(problem === 'tooBig' ? t('files.tooBig') : problem);
       return;
     }
-    if (savedId) await onAttach(savedId);
+    if (savedId) await onAttach(savedId, fieldId);
     router.refresh(); // the new file now also appears in the attach list
   }
 
@@ -209,7 +202,7 @@ export default function ActivityStudent({
     else setError(errorText(result));
   }
 
-  const attachedIds = new Set((answers.files ?? []).map((f) => f.fileId));
+  const attachedVersionIds = new Set((answers.files ?? []).map((f) => f.versionId));
   const score = activity.resultsShown ? scoreAnswers(activity.kind, activity.config, answers) : null;
   const revealNote =
     scored && !activity.resultsShown
@@ -219,7 +212,22 @@ export default function ActivityStudent({
           ? t('activity.result.afterDeadline')
           : t('activity.result.manual')
       : null;
-  const files = answers.files ?? [];
+  const fileBox = (fieldId: string | undefined, max: number, label?: string) => (
+    <AttachBox
+      offeringId={activity.offeringId}
+      files={filesOfField(answers, fieldId)}
+      attachedVersionIds={attachedVersionIds}
+      attachable={attachable}
+      editable={editable}
+      team={activity.submitter === 'TEAM'}
+      max={max}
+      missing={problems.some((p) => p.message === 'file' && (p.id ?? undefined) === fieldId)}
+      label={label}
+      onAttach={(fileId) => onAttach(fileId, fieldId)}
+      onUpload={(file, progress) => onUpload(file, fieldId, progress)}
+      onDetach={onDetach}
+    />
+  );
 
   return (
     <div className="flex-1 bg-[var(--wq-canvas)] pb-24">
@@ -265,59 +273,10 @@ export default function ActivityStudent({
               onFocusField={(id) => (focused.current = id)}
               score={score}
               offeringId={activity.offeringId}
+              fileField={(f, name) => fileBox(f.id, f.maxFiles, name)}
             />
 
-            {activity.kind === 'FILE' && (
-              <div className="space-y-3">
-                <ul className="space-y-1.5">
-                  {files.length === 0 && <li className="text-sm text-[var(--wq-text-muted)]">{t('activity.noFiles')}</li>}
-                  {files.map((f) => (
-                    <li key={f.versionId} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--wq-canvas-alt)] px-3 py-2 text-sm">
-                      <a href={`/api/workspace-q/files/${f.fileId}/download?version=${f.versionId}`} className="flex min-w-0 items-center gap-2 font-medium text-[var(--wq-accent)] hover:underline">
-                        <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{f.fileName}</span>
-                      </a>
-                      <NotebookPreviewLink offeringId={activity.offeringId} fileId={f.fileId} versionId={f.versionId} fileName={f.fileName} plain />
-                      {editable && (
-                        <button type="button" onClick={() => onDetach(f.versionId)} aria-label={`${t('activity.remove')}: ${f.fileName}`} className="rounded p-1 text-[var(--wq-text-subtle)] hover:text-red-600">
-                          <X className="h-4 w-4" />
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {problems.some((p) => p.message === 'file') && <p role="alert" className="text-xs text-red-600">{t('activity.problem.file')}</p>}
-                {editable && (
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <select
-                      className={cn(fieldClass, 'sm:flex-1')}
-                      value={pick}
-                      onChange={(e) => {
-                        setPick(e.target.value);
-                        void onAttach(e.target.value);
-                      }}
-                      aria-label={activity.submitter === 'TEAM' ? t('activity.attachTeam') : t('activity.attach')}
-                    >
-                      <option value="">{activity.submitter === 'TEAM' ? t('activity.attachTeam') : t('activity.attach')}</option>
-                      {attachable.length === 0 && <option disabled>{t('activity.noAttachable')}</option>}
-                      {attachable.map((f) => (
-                        <option key={f.fileId} value={f.fileId} disabled={attachedIds.has(f.fileId) && files.some((x) => x.versionId === f.versionId)}>
-                          {f.title} ({f.fileName})
-                        </option>
-                      ))}
-                    </select>
-                    <Button onClick={() => fileInput.current?.click()} pending={upload !== null}>
-                      {upload === null && <Upload className="h-4 w-4" aria-hidden="true" />}
-                      {upload ?? t('activity.upload')}
-                    </Button>
-                    <input ref={fileInput} type="file" className="sr-only" tabIndex={-1} aria-label={t('activity.upload')} onChange={(e) => onUpload(e.target.files)} />
-                  </div>
-                )}
-                {editable && (
-                  <p className="text-xs text-[var(--wq-text-muted)]">{activity.submitter === 'TEAM' ? t('activity.uploadNoteTeam') : t('activity.uploadNote')}</p>
-                )}
-              </div>
-            )}
+            {activity.kind === 'FILE' && fileBox(undefined, activity.config.maxFiles)}
           </section>
         )}
 

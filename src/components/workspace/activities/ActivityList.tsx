@@ -18,7 +18,7 @@ import { txKey } from '@/lib/ui-fr';
 // Activity type names (English; shown through tx()).
 const kindEn: Record<ActivityKind, string> = {
   SHORT_ANSWER: txKey('Short answers'),
-  FORM: txKey('Structured form'),
+  FORM: txKey('Mixed answer (text, links, files)'),
   QUIZ: txKey('Quiz (marked automatically)'),
   CARD_SORT: txKey('Card sort'),
   FILE: txKey('File upload'),

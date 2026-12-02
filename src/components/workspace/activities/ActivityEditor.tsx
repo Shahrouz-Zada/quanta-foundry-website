@@ -20,6 +20,8 @@ const typeLabel: Record<FieldType, string> = {
   euro: txKey('Euro amount'),
   percent: txKey('Percentage'),
   choice: txKey('Choice'),
+  link: txKey('Web link'),
+  file: txKey('Files (attach or upload)'),
 };
 
 /** Staff: every setting of an activity, and its questions or fields. */
@@ -226,6 +228,21 @@ export default function ActivityEditor({
                     />
                   </>
                 )}
+                {f.type === 'file' && (
+                  <label className="flex items-center gap-1.5">
+                    {tx('Up to')}
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      className={cn(fieldClass, 'w-16 py-1 text-xs')}
+                      aria-label={tx('Field {n}: maximum number of files', { n: i + 1 })}
+                      value={f.maxFiles}
+                      onChange={(e) => setFields(config.fields.map((x) => (x.id === f.id ? { ...x, maxFiles: Math.max(1, Math.min(10, Number(e.target.value) || 1)) } : x)))}
+                    />
+                    {tx('files')}
+                  </label>
+                )}
                 {f.type === 'choice' && (
                   <input
                     className={cn(fieldClass, 'min-w-0 flex-1 py-1 text-xs')}
@@ -244,7 +261,7 @@ export default function ActivityEditor({
           ))}
           <Button
             size="sm"
-            onClick={() => setFields([...config.fields, { id: newItemId(), labelEn: '', labelFr: undefined, type: 'text', options: [], min: null, max: null, required: true }])}
+            onClick={() => setFields([...config.fields, { id: newItemId(), labelEn: '', labelFr: undefined, type: 'text', options: [], min: null, max: null, maxFiles: 3, required: true }])}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {tx('Add field')}

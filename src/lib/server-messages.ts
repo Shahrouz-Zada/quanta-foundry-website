@@ -148,6 +148,7 @@ export const SERVER_MESSAGES_FR: Record<string, string> = {
   'This activity isn’t graded.': 'Cette activité n’est pas notée.',
   'This activity isn’t graded. Turn on grading in its settings first.': 'Cette activité n’est pas notée. Activez d’abord la notation dans ses paramètres.',
   'Marks have already been given for this activity. Clear them before turning grading off.': 'Des notes ont déjà été attribuées pour cette activité. Effacez-les avant de désactiver la notation.',
+  'This file is already attached to another question.': 'Ce fichier est déjà joint à une autre question.',
   'Enter a mark between 0 and 20.': 'Saisissez une note entre 0 et 20.',
   'Enter a mark between 0 and 20, e.g. 14.5.': 'Saisissez une note entre 0 et 20, par exemple 14,5.',
   'Invalid team or student.': 'Équipe ou étudiant non valide.',
@@ -196,6 +197,7 @@ export const SERVER_MESSAGES_FR: Record<string, string> = {
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Please enter a valid (.+)\.$/, (m) => `Veuillez saisir ${LABELS_FR[m[1]] ?? `une valeur valide (${m[1]})`}.`],
   [/^This activity takes up to (\d+) files\.$/, (m) => `Cette activité accepte jusqu’à ${m[1]} fichiers.`],
+  [/^This question takes up to (\d+) files\.$/, (m) => `Cette question accepte jusqu’à ${m[1]} fichiers.`],
   [/^Messages can be up to (\d+) characters\.$/, (m) => `Les messages peuvent faire jusqu’à ${m[1]} caractères.`],
   [/^The comment is too long \(at most (\d+) characters\)\.$/, (m) => `Le commentaire est trop long (${m[1]} caractères au maximum).`],
   [/^A reason is too long \(at most (\d+) characters\)\.$/, (m) => `Une raison est trop longue (${m[1]} caractères au maximum).`],

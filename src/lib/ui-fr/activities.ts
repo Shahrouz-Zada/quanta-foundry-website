@@ -27,6 +27,16 @@ export const activitiesFr: Record<string, string> = {
     'Pourcentage',
   'Choice':
     'Choix',
+  'Web link':
+    'Lien web',
+  'Files (attach or upload)':
+    'Fichiers (joints ou téléversés)',
+  'Up to':
+    'Jusqu’à',
+  'files':
+    'fichiers',
+  'Field {n}: maximum number of files':
+    'Champ {n} : nombre maximal de fichiers',
   'Instructions (English)':
     'Consignes (anglais)',
   'Instructions (French, optional)':
@@ -167,8 +177,8 @@ export const activitiesFr: Record<string, string> = {
     'Paramètres et questions',
   'Short answers':
     'Réponses courtes',
-  'Structured form':
-    'Formulaire structuré',
+  'Mixed answer (text, links, files)':
+    'Réponse mixte (texte, liens, fichiers)',
   'Quiz (marked automatically)':
     'Quiz (corrigé automatiquement)',
   'Card sort':

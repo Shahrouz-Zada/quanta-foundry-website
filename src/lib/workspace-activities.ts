@@ -13,7 +13,7 @@ export const ACTIVITY_KINDS: readonly ActivityKind[] = ['SHORT_ANSWER', 'FORM', 
 /** Activities with an answer key: scored, and results can be shown to students. */
 export const SCORED_KINDS: readonly ActivityKind[] = ['QUIZ', 'CARD_SORT'];
 
-export const FIELD_TYPES = ['text', 'longtext', 'number', 'euro', 'percent', 'choice'] as const;
+export const FIELD_TYPES = ['text', 'longtext', 'number', 'euro', 'percent', 'choice', 'link', 'file'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 export const MAX_TEXT_ANSWER = 10_000;
@@ -52,6 +52,8 @@ export const fieldSchema = z
     options: z.array(z.string().trim().min(1).max(200)).max(30).optional().default([]),
     min: optionalNumber,
     max: optionalNumber,
+    /** File fields: how many files students may attach to this field */
+    maxFiles: z.number().int().min(1).max(MAX_FILES).optional().default(3),
     required: z.boolean().optional().default(true),
   })
   .refine((f) => f.type !== 'choice' || f.options.length >= 2, 'A choice field needs at least two options.')
@@ -169,6 +171,8 @@ export interface AttachedFile {
   fileId: string;
   versionId: string;
   fileName: string;
+  /** Form activities: the file field it was attached to (absent for file activities) */
+  fieldId?: string;
 }
 
 export interface Answers {
@@ -188,7 +192,14 @@ export function readAnswers(raw: unknown): Answers {
     values,
     url: typeof r.url === 'string' ? r.url : undefined,
     files: Array.isArray(r.files)
-      ? r.files.filter((f): f is AttachedFile => !!f && typeof f.fileId === 'string' && typeof f.versionId === 'string')
+      ? r.files
+          .filter((f): f is AttachedFile => !!f && typeof f.fileId === 'string' && typeof f.versionId === 'string')
+          .map((f) => ({
+            fileId: f.fileId,
+            versionId: f.versionId,
+            fileName: typeof f.fileName === 'string' ? f.fileName : '',
+            ...(typeof f.fieldId === 'string' ? { fieldId: f.fieldId } : {}),
+          }))
       : undefined,
   };
 }
@@ -223,9 +234,16 @@ export function cleanChanges(kind: ActivityKind, config: ActivityConfig, changes
     }
     return out;
   }
-  const allowed = new Set(kind === 'SHORT_ANSWER' ? config.questions.map((q) => q.id) : kind === 'FORM' ? config.fields.map((f) => f.id) : []);
+  const allowed = new Set(
+    kind === 'SHORT_ANSWER'
+      ? config.questions.map((q) => q.id)
+      : kind === 'FORM'
+        ? config.fields.filter((f) => f.type !== 'file').map((f) => f.id) // files are attached, not typed
+        : [],
+  );
+  const linkFields = new Set(kind === 'FORM' ? config.fields.filter((f) => f.type === 'link').map((f) => f.id) : []);
   for (const [k, v] of Object.entries(values)) {
-    if (allowed.has(k) && typeof v === 'string') (out.values ??= {})[k] = v.slice(0, MAX_TEXT_ANSWER);
+    if (allowed.has(k) && typeof v === 'string') (out.values ??= {})[k] = linkFields.has(k) ? v.trim().slice(0, 2000) : v.slice(0, MAX_TEXT_ANSWER);
   }
   if (kind === 'LINK' && typeof changes.url === 'string') out.url = changes.url.trim().slice(0, 2000);
   return out;
@@ -260,6 +278,10 @@ export function problemsBeforeSubmit(kind: ActivityKind, config: ActivityConfig,
     for (const q of config.questions) if (q.required && !val(q.id)) problems.push({ id: q.id, message: 'required' });
   } else if (kind === 'FORM') {
     for (const f of config.fields) {
+      if (f.type === 'file') {
+        if (f.required && filesOfField(answers, f.id).length === 0) problems.push({ id: f.id, message: 'file' });
+        continue;
+      }
       const v = val(f.id);
       if (!v) {
         if (f.required) problems.push({ id: f.id, message: 'required' });
@@ -271,6 +293,8 @@ export function problemsBeforeSubmit(kind: ActivityKind, config: ActivityConfig,
         else if ((f.min !== null && n < f.min) || (f.max !== null && n > f.max)) problems.push({ id: f.id, message: 'range' });
       } else if (f.type === 'choice' && !f.options.includes(v)) {
         problems.push({ id: f.id, message: 'choice' });
+      } else if (f.type === 'link' && !cleanHttpUrl(v)) {
+        problems.push({ id: f.id, message: 'url' });
       }
     }
   } else if (kind === 'QUIZ') {
@@ -283,6 +307,16 @@ export function problemsBeforeSubmit(kind: ActivityKind, config: ActivityConfig,
     if (!answers.files || answers.files.length === 0) problems.push({ message: 'file' });
   }
   return problems;
+}
+
+/** Files attached to one file field of a form (or, with no field, those of a file activity). */
+export function filesOfField(answers: Answers, fieldId: string | undefined): AttachedFile[] {
+  return (answers.files ?? []).filter((f) => (f.fieldId ?? undefined) === fieldId);
+}
+
+/** Whether this activity takes attached files (a file activity, or a form with a file field). */
+export function takesFiles(kind: ActivityKind, config: ActivityConfig): boolean {
+  return kind === 'FILE' || (kind === 'FORM' && config.fields.some((f) => f.type === 'file'));
 }
 
 /** Started = anything typed, linked or attached. */
