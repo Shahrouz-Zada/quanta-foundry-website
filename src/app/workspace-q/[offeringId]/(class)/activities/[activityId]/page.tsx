@@ -20,11 +20,13 @@ import { threadStats } from '@/lib/discussions-server';
 import { activityThreadKey } from '@/lib/discussions';
 import { loadGrades, loadMyGrade } from '@/lib/grading-server';
 import { readGrading } from '@/lib/grading';
+import { getTx } from '@/lib/lang-server';
+import { txKey } from '@/lib/ui-fr';
 
-export const metadata: Metadata = {
-  title: 'Activity · Workspace Q',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: `${tx('Activity')} · Workspace Q`, robots: { index: false, follow: false } };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -77,16 +79,17 @@ export default async function ActivityPage({
       // A mark for a student who has since left the class (and never answered) is still shown.
       for (const [key, grade] of grades) {
         if (!rows.some((r) => r.ownerKey === key)) {
-          rows.push({ ownerKey: key, label: 'Former team or student', members: [], memberUsers: [], submission: EMPTY, score: null, grade });
+          rows.push({ ownerKey: key, label: txKey('Former team or student'), members: [], memberUsers: [], submission: EMPTY, score: null, grade });
         }
       }
     }
+    const tx = await getTx();
     return (
       <ActivityStaff
         activity={toActivityInfo(activity, true, now)}
         rows={rows}
         openReview={review ?? null}
-        sessionOptions={sessions.map((s) => ({ id: s.id, label: `Session ${s.number} · ${s.titleEn}` }))}
+        sessionOptions={sessions.map((s) => ({ id: s.id, label: `${tx('Session {n}', { n: s.number })} · ${s.titleEn}` }))}
         materials={materials.map((m) => {
           const release = effectiveReleaseAt(m, m.session);
           return {

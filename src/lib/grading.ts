@@ -172,16 +172,17 @@ export function markFor(grade: GradeLike, userId: string): StudentMark | null {
 }
 
 /** Rubric template staff can start from. */
-export function starterRubric(newId: () => string): RubricCriterion[] {
+export function starterRubric(newId: () => string, tx: (en: string) => string = (en) => en): RubricCriterion[] {
+  // tx: the staff member's language (the rubric is saved as they see it, and they can edit it).
   const levels = () => [
-    { id: newId(), label: 'Excellent', points: 4 },
-    { id: newId(), label: 'Good', points: 3 },
-    { id: newId(), label: 'Fair', points: 2 },
-    { id: newId(), label: 'Weak', points: 1 },
+    { id: newId(), label: tx('Excellent'), points: 4 },
+    { id: newId(), label: tx('Good'), points: 3 },
+    { id: newId(), label: tx('Fair'), points: 2 },
+    { id: newId(), label: tx('Weak'), points: 1 },
   ];
   return [
-    { id: newId(), title: 'Understanding of the problem', levels: levels() },
-    { id: newId(), title: 'Method and analysis', levels: levels() },
-    { id: newId(), title: 'Clarity of the result', levels: levels() },
+    { id: newId(), title: tx('Understanding of the problem'), levels: levels() },
+    { id: newId(), title: tx('Method and analysis'), levels: levels() },
+    { id: newId(), title: tx('Clarity of the result'), levels: levels() },
   ];
 }

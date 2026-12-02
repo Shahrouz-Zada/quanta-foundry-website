@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Pencil, Plus, Repeat, Trash2, X } from 'lucide-react';
 import { addAuditPairing, addAuditRing, assignTeam, createTeam, deleteTeam, removeAuditPairing, renameTeam } from '@/app/workspace-q/[offeringId]/files/actions';
 import { removeStudent } from '@/app/workspace-q/classes/actions';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button, ErrorText, fieldClass, useAction } from './ui';
 import type { AuditPairing, RosterEntry, TeamInfo } from './types';
@@ -295,6 +295,7 @@ function StudentItem({
   canRemove: boolean;
 }) {
   const { t, lang } = useTranslation();
+  const tx = useTx();
   const router = useRouter();
   const action = useAction();
   const [confirm, setConfirm] = useState(false);
@@ -306,7 +307,7 @@ function StudentItem({
           <p className="truncate text-sm font-medium text-[var(--wq-text)]">{student.name}</p>
           <p className="truncate text-xs text-[var(--wq-text-muted)]">
             {student.email}
-            {student.joinedAt && ` · joined ${new Date(student.joinedAt).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' })}`}
+            {student.joinedAt && ` · ${tx('joined {date}', { date: new Date(student.joinedAt).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short' }) })}`}
           </p>
           <ErrorText>{action.error}</ErrorText>
         </div>
@@ -339,14 +340,14 @@ function StudentItem({
       </div>
       {confirm && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span>Remove {student.name} from this class? Their files stay; you can still see and delete them.</span>
+          <span>{tx('Remove {name} from this class? Their files stay; you can still see and delete them.', { name: student.name })}</span>
           <Button
             size="sm"
             variant="danger"
             pending={action.pending}
             onClick={() => action.run(() => removeStudent({ offeringId, userId: student.userId }), () => router.refresh())}
           >
-            Remove
+            {tx('Remove')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
             {t('files.cancel')}

@@ -7,6 +7,7 @@ import { regenerateJoinCode, setJoinCodeExpiry, turnOffJoining } from '@/app/wor
 import { formatJoinCode, type JoinCodeStatus } from '@/lib/workspace-classes';
 import { cn } from '@/lib/utils';
 import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace/files/ui';
+import { useTx } from '@/lib/i18n';
 
 /** The class pass code: show it, project it, set the last day, make a new one, or switch joining off. */
 export default function JoinCodeCard({
@@ -22,6 +23,7 @@ export default function JoinCodeCard({
   expiresOn: string | null;
 }) {
   const router = useRouter();
+  const tx = useTx();
   const [origin, setOrigin] = useState('');
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -55,7 +57,7 @@ export default function JoinCodeCard({
     <section aria-labelledby="code-title" className="rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="code-title" className="text-sm font-semibold uppercase tracking-wide text-[var(--wq-text-muted)]">
-          Pass code
+          {tx('Pass code')}
         </h2>
         <span
           className={cn(
@@ -65,7 +67,7 @@ export default function JoinCodeCard({
             status === 'off' && 'bg-[var(--wq-canvas-alt)] text-[var(--wq-text-muted)]',
           )}
         >
-          {status === 'active' ? 'Students can join' : status === 'expired' ? 'Expired' : 'Joining is off'}
+          {status === 'active' ? tx('Students can join') : status === 'expired' ? tx('Expired') : tx('Joining is off')}
         </span>
       </div>
 
@@ -78,27 +80,27 @@ export default function JoinCodeCard({
             {formatJoinCode(code)}
           </p>
           <p className="mt-2 text-sm text-[var(--wq-text-muted)]">
-            Students open <strong>quantafoundry.com/workspace-q</strong>, choose <em>Join a class</em>, sign in with Google and enter
-            their full name and this code.
+            {tx('Students open')} <strong>quantafoundry.com/workspace-q</strong>, {tx('choose')} <em>{tx('Join a class')}</em>,{' '}
+            {tx('sign in with Google and enter their full name and this code.')}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" onClick={() => copy('code')}>
               {copied === 'code' ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-              {copied === 'code' ? 'Copied' : 'Copy code'}
+              {copied === 'code' ? tx('Copied') : tx('Copy code')}
             </Button>
             <Button size="sm" onClick={() => copy('link')} disabled={!origin}>
               {copied === 'link' ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-              {copied === 'link' ? 'Copied' : 'Copy join link'}
+              {copied === 'link' ? tx('Copied') : tx('Copy join link')}
             </Button>
             <Button size="sm" onClick={() => setFullscreen(true)}>
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Show full screen
+              {tx('Show full screen')}
             </Button>
           </div>
         </>
       ) : (
         <p className="mt-3 text-sm text-[var(--wq-text-muted)]">
-          This class has no pass code, so nobody can join with one. Make a code to let students join.
+          {tx('This class has no pass code, so nobody can join with one. Make a code to let students join.')}
         </p>
       )}
 
@@ -111,7 +113,7 @@ export default function JoinCodeCard({
           }}
         >
           <label htmlFor="expiry" className="block text-sm font-medium text-[var(--wq-text)]">
-            Last day the code works
+            {tx('Last day the code works')}
           </label>
           <div className="flex gap-2">
             <input
@@ -122,20 +124,20 @@ export default function JoinCodeCard({
               onChange={(e) => setDate(e.target.value)}
             />
             <Button type="submit" variant="primary" pending={expiry.pending}>
-              Save
+              {tx('Save')}
             </Button>
           </div>
-          <p className="text-xs text-[var(--wq-text-muted)]">Leave empty for no expiry. The code stops working at the end of that day (UTC).</p>
+          <p className="text-xs text-[var(--wq-text-muted)]">{tx('Leave empty for no expiry. The code stops working at the end of that day (UTC).')}</p>
           <ErrorText>{expiry.error}</ErrorText>
         </form>
 
         <div className="space-y-2">
-          <p className="text-sm font-medium text-[var(--wq-text)]">New code</p>
+          <p className="text-sm font-medium text-[var(--wq-text)]">{tx('New code')}</p>
           {!confirmNew ? (
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => (code ? setConfirmNew(true) : regen.run(() => regenerateJoinCode({ offeringId }), () => router.refresh()))} pending={regen.pending}>
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                {code ? 'Make a new code' : 'Make a code'}
+                {code ? tx('Make a new code') : tx('Make a code')}
               </Button>
               {code && (
                 <Button
@@ -143,13 +145,13 @@ export default function JoinCodeCard({
                   pending={off.pending}
                   onClick={() => off.run(() => turnOffJoining({ offeringId }), () => router.refresh())}
                 >
-                  Turn joining off
+                  {tx('Turn joining off')}
                 </Button>
               )}
             </div>
           ) : (
             <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              <p>The current code stops working immediately. Students already in the class stay in.</p>
+              <p>{tx('The current code stops working immediately. Students already in the class stay in.')}</p>
               <div className="flex gap-2">
                 <Button
                   size="sm"
@@ -162,10 +164,10 @@ export default function JoinCodeCard({
                     })
                   }
                 >
-                  Make a new code
+                  {tx('Make a new code')}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setConfirmNew(false)}>
-                  Cancel
+                  {tx('Cancel')}
                 </Button>
               </div>
             </div>
@@ -178,18 +180,18 @@ export default function JoinCodeCard({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Pass code"
+          aria-label={tx('Pass code')}
           className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-[var(--wq-canvas)] px-6 text-center"
         >
           <button
             type="button"
             onClick={() => setFullscreen(false)}
-            aria-label="Close"
+            aria-label={tx('Close')}
             className="absolute right-4 top-4 rounded-lg p-2 text-[var(--wq-text-muted)] hover:bg-[var(--wq-canvas-alt)]"
           >
             <X className="h-6 w-6" />
           </button>
-          <p className="text-lg text-[var(--wq-text-muted)]">Join at quantafoundry.com/workspace-q → Join a class</p>
+          <p className="text-lg text-[var(--wq-text-muted)]">{tx('Join at quantafoundry.com/workspace-q → Join a class')}</p>
           <p className="font-mono text-6xl font-bold tracking-[0.2em] text-[var(--wq-text)] sm:text-8xl">{formatJoinCode(code)}</p>
         </div>
       )}

@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { localizeError } from '@/lib/server-messages-server';
 import { del, head } from '@vercel/blob';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
@@ -12,7 +13,7 @@ import { isValidCourseBlobPathname, isVercelBlobUrl, moveInList } from '@/lib/co
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
-function fail(error: unknown): ActionResult {
+function failEn(error: unknown): { ok: false; error: string } {
   console.error('Course admin action failed:', error);
   if (error instanceof z.ZodError) {
     return { ok: false, error: error.issues[0]?.message ?? 'Invalid input.' };
@@ -30,6 +31,12 @@ function fail(error: unknown): ActionResult {
   }
   // Our own errors (thrown above with a readable message) and Vercel Blob errors.
   return { ok: false, error: error instanceof Error ? error.message : 'Something went wrong.' };
+}
+
+/** The refusal in the visitor's language (messages are written in English, see lib/server-messages.ts). */
+async function fail(error: unknown): Promise<{ ok: false; error: string }> {
+  const result = failEn(error);
+  return { ...result, error: await localizeError(result.error) };
 }
 
 function refresh() {

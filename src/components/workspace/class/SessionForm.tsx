@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { saveSession } from '@/app/workspace-q/classes/materials-actions';
 import { cn } from '@/lib/utils';
 import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace/files/ui';
+import { useTx } from '@/lib/i18n';
 
 export interface SessionFormValues {
   sessionId?: string;
@@ -30,6 +31,7 @@ export default function SessionForm({
   onDone: () => void;
 }) {
   const router = useRouter();
+  const tx = useTx();
   const action = useAction();
   const [form, setForm] = useState(initial);
   const set = <K extends keyof SessionFormValues>(key: K, value: SessionFormValues[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -61,37 +63,37 @@ export default function SessionForm({
       }}
     >
       <label className={label}>
-        Number
+        {tx('Number')}
         <input type="number" min={0} max={999} className={cn(fieldClass, 'mt-1 w-full')} value={form.number} onChange={(e) => set('number', Number(e.target.value))} />
       </label>
       <label className={cn(label, 'sm:col-span-5')}>
-        Title (English)
-        <input className={cn(fieldClass, 'mt-1 w-full')} value={form.titleEn} onChange={(e) => set('titleEn', e.target.value)} maxLength={200} placeholder="e.g. Framing a prediction problem" />
+        {tx('Title (English)')}
+        <input className={cn(fieldClass, 'mt-1 w-full')} value={form.titleEn} onChange={(e) => set('titleEn', e.target.value)} maxLength={200} placeholder={tx('e.g. Framing a prediction problem')} />
       </label>
       <label className={cn(label, 'sm:col-span-6')}>
-        Title (French, optional)
+        {tx('Title (French, optional)')}
         <input className={cn(fieldClass, 'mt-1 w-full')} value={form.titleFr} onChange={(e) => set('titleFr', e.target.value)} maxLength={200} />
       </label>
       <label className={cn(label, 'sm:col-span-2')}>
-        Date and time (Paris)
+        {tx('Date and time (Paris)')}
         <input type="datetime-local" className={cn(fieldClass, 'mt-1 w-full')} value={form.startsAt} onChange={(e) => set('startsAt', e.target.value)} />
       </label>
       <label className={cn(label, 'sm:col-span-2')}>
-        Room
+        {tx('Room')}
         <input className={cn(fieldClass, 'mt-1 w-full')} value={form.room} onChange={(e) => set('room', e.target.value)} maxLength={80} />
       </label>
       <label className={cn(label, 'sm:col-span-2')}>
-        Materials released at (Paris)
+        {tx('Materials released at (Paris)')}
         <input type="datetime-local" className={cn(fieldClass, 'mt-1 w-full')} value={form.releaseAt} onChange={(e) => set('releaseAt', e.target.value)} />
       </label>
       <p className="text-xs text-[var(--wq-text-muted)] sm:col-span-6">
-        Students see this session&apos;s materials from the release time. Leave it empty to show them as soon as they are uploaded.
+        {tx('Students see this session’s materials from the release time. Leave it empty to show them as soon as they are uploaded.')}
       </p>
       {interactiveOptions.length > 0 && (
         <label className={cn(label, 'sm:col-span-6')}>
-          Interactive session (optional)
+          {tx('Interactive session (optional)')}
           <select className={cn(fieldClass, 'mt-1 w-full')} value={form.offeringSessionId} onChange={(e) => set('offeringSessionId', e.target.value)}>
-            <option value="">None</option>
+            <option value="">{tx('None')}</option>
             {interactiveOptions.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
@@ -102,10 +104,10 @@ export default function SessionForm({
       )}
       <div className="flex gap-2 sm:col-span-6">
         <Button type="submit" variant="primary" pending={action.pending} disabled={!form.titleEn.trim()}>
-          {form.sessionId ? 'Save session' : 'Add session'}
+          {form.sessionId ? tx('Save session') : tx('Add session')}
         </Button>
         <Button variant="ghost" onClick={onDone}>
-          Cancel
+          {tx('Cancel')}
         </Button>
       </div>
       <div className="sm:col-span-6">

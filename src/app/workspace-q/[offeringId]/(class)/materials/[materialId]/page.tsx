@@ -5,11 +5,12 @@ import { getClassViewer, offeringIdForSlug } from '@/lib/workspace-files-server'
 import { inlineContentType, isHtmlFile } from '@/lib/workspace-files';
 import { loadMaterial } from '@/lib/workspace-materials-server';
 import { canDownloadMaterial, canSeeMaterial } from '@/lib/workspace-materials';
+import { getTx } from '@/lib/lang-server';
 
-export const metadata: Metadata = {
-  title: 'Material · Workspace Q',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: `${tx('Material')} · Workspace Q`, robots: { index: false, follow: false } };
+}
 
 export const dynamic = 'force-dynamic';
 

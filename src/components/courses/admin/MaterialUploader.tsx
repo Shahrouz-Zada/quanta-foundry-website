@@ -12,6 +12,7 @@ import {
   titleFromFileName,
 } from '@/lib/course-files';
 import { Button, inputClass } from './ui';
+import { useTx } from '@/lib/i18n';
 
 type ItemStatus = { name: string; progress: number; state: 'uploading' | 'saving' | 'done' | 'error'; error?: string };
 
@@ -19,6 +20,7 @@ const MULTIPART_THRESHOLD = 20 * 1024 * 1024;
 
 export default function MaterialUploader({ courseId, disabled }: { courseId: string; disabled?: boolean }) {
   const router = useRouter();
+  const tx = useTx();
   const inputRef = useRef<HTMLInputElement>(null);
   const [sessionLabel, setSessionLabel] = useState('');
   const [items, setItems] = useState<ItemStatus[]>([]);
@@ -38,7 +40,7 @@ export default function MaterialUploader({ courseId, disabled }: { courseId: str
     // One at a time keeps the order of the files as selected.
     for (const [index, file] of files.entries()) {
       if (file.size > MAX_COURSE_FILE_BYTES) {
-        patch(index, { state: 'error', error: `Larger than ${formatBytes(MAX_COURSE_FILE_BYTES)}` });
+        patch(index, { state: 'error', error: tx('Larger than {size}', { size: formatBytes(MAX_COURSE_FILE_BYTES) }) });
         continue;
       }
       try {
@@ -58,10 +60,10 @@ export default function MaterialUploader({ courseId, disabled }: { courseId: str
           title: titleFromFileName(file.name),
           sessionLabel,
         });
-        patch(index, result.ok ? { state: 'done' } : { state: 'error', error: result.error });
+        patch(index, result.ok ? { state: 'done' } : { state: 'error', error: tx(result.error) });
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Upload failed';
-        patch(index, { state: 'error', error: message });
+        const message = error instanceof Error ? error.message : 'Upload failed.';
+        patch(index, { state: 'error', error: tx(message) });
       }
     }
 
@@ -72,15 +74,15 @@ export default function MaterialUploader({ courseId, disabled }: { courseId: str
 
   return (
     <div className="rounded-xl border-2 border-dashed border-gray-200 bg-white p-4">
-      <p className="mb-3 text-sm font-semibold text-[#0A1929]">Upload files</p>
+      <p className="mb-3 text-sm font-semibold text-[#0A1929]">{tx('Upload files')}</p>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="block sm:w-56">
-          <span className="mb-1 block text-xs text-[#2C3E50]/70">Session label (optional)</span>
+          <span className="mb-1 block text-xs text-[#2C3E50]/70">{tx('Session label (optional)')}</span>
           <input
             className={inputClass}
             value={sessionLabel}
             onChange={(e) => setSessionLabel(e.target.value)}
-            placeholder="e.g. Session 2"
+            placeholder={tx('e.g. Session 2')}
             maxLength={100}
             disabled={disabled || busy}
           />
@@ -101,12 +103,11 @@ export default function MaterialUploader({ courseId, disabled }: { courseId: str
           onClick={() => inputRef.current?.click()}
         >
           {!busy && <Upload className="h-4 w-4" aria-hidden="true" />}
-          {busy ? 'Uploading…' : 'Choose files'}
+          {busy ? tx('Uploading…') : tx('Choose files')}
         </Button>
       </div>
       <p className="mt-2 text-xs text-[#2C3E50]/60">
-        Any file type, up to {formatBytes(MAX_COURSE_FILE_BYTES)} each. The file name becomes the title; you can
-        rename it afterwards. HTML decks and PDFs get an &ldquo;Open&rdquo; button as well as Download.
+        {tx('Any file type, up to {size} each. The file name becomes the title; you can rename it afterwards. HTML decks and PDFs get an “Open” button as well as Download.', { size: formatBytes(MAX_COURSE_FILE_BYTES) })}
       </p>
 
       {items.length > 0 && (
@@ -121,8 +122,8 @@ export default function MaterialUploader({ courseId, disabled }: { courseId: str
               <span className="truncate text-[#0A1929]">{item.name}</span>
               <span className="shrink-0 text-xs text-[#2C3E50]/60">
                 {item.state === 'uploading' && `${item.progress}%`}
-                {item.state === 'saving' && 'saving…'}
-                {item.state === 'done' && 'added'}
+                {item.state === 'saving' && tx('saving…')}
+                {item.state === 'done' && tx('added')}
                 {item.state === 'error' && <span className="text-red-600">{item.error}</span>}
               </span>
             </li>

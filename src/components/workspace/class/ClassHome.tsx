@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CalendarDays, FolderOpen, MapPin, Pencil, PlayCircle, Plus, Settings, Trash2 } from 'lucide-react';
 import { deleteSession } from '@/app/workspace-q/classes/materials-actions';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
 import type { ClassHomeData, MaterialView, SessionView } from '@/lib/workspace-materials-server';
@@ -33,6 +33,7 @@ export default function ClassHome({
   storageConnected: boolean;
 }) {
   const { t, lang } = useTranslation();
+  const tx = useTx();
   const [adding, setAdding] = useState(false);
   const sessionOptions: SessionOption[] = data.sessions.map((s) => ({
     id: s.id,
@@ -64,7 +65,7 @@ export default function ClassHome({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border)] px-3 py-1.5 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)]"
               >
                 <Settings className="h-4 w-4" aria-hidden="true" />
-                Pass code &amp; students
+                {tx('Pass code & students')}
               </Link>
             )}
           </div>
@@ -72,7 +73,7 @@ export default function ClassHome({
 
         {staff && !storageConnected && (
           <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-            File storage is not connected yet (STUDENT_FILES_READ_WRITE_TOKEN), so materials can&apos;t be uploaded. Links, sessions and tools work.
+            {tx('File storage is not connected yet (STUDENT_FILES_READ_WRITE_TOKEN), so materials can’t be uploaded. Links, sessions and tools work.')}
           </p>
         )}
 
@@ -86,7 +87,7 @@ export default function ClassHome({
             {staff && !adding && (
               <Button size="sm" onClick={() => setAdding(true)}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Add session
+                {tx('Add session')}
               </Button>
             )}
           </div>
@@ -176,6 +177,7 @@ function SessionBlock({
   activities: ActivitySummary[];
 }) {
   const { t, lang } = useTranslation();
+  const tx = useTx();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -229,7 +231,7 @@ function SessionBlock({
             </div>
             {staff && session.releasePending && (
               <p className="mt-1 text-xs text-amber-800">
-                {t('class.releaseOn', { date: formatClassDate(session.materialsReleaseAt, 'en') })}
+                {t('class.releaseOn', { date: formatClassDate(session.materialsReleaseAt, lang) })}
               </p>
             )}
           </div>
@@ -245,11 +247,11 @@ function SessionBlock({
             )}
             {staff && (
               <>
-                <Button size="sm" variant="ghost" onClick={() => setEditing(true)} aria-label={`Edit session ${session.number}`}>
+                <Button size="sm" variant="ghost" onClick={() => setEditing(true)} aria-label={tx('Edit session {n}', { n: session.number })}>
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
                 {!confirmDelete && (
-                  <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)} aria-label={`Delete session ${session.number}`}>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)} aria-label={tx('Delete session {n}', { n: session.number })}>
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 )}
@@ -260,12 +262,12 @@ function SessionBlock({
       )}
       {confirmDelete && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span>Delete this session?</span>
+          <span>{tx('Delete this session?')}</span>
           <Button size="sm" variant="danger" pending={del.pending} onClick={() => del.run(() => deleteSession({ sessionId: session.id }), () => router.refresh())}>
-            Delete
+            {tx('Delete')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => { setConfirmDelete(false); del.setError(null); }}>
-            Cancel
+            {tx('Cancel')}
           </Button>
         </div>
       )}

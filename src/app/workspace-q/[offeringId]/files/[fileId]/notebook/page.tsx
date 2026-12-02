@@ -7,15 +7,16 @@ import { accessFacts, getClassViewer, loadFile, offeringIdForSlug } from '@/lib/
 import { canSeeVersions, canViewFile } from '@/lib/workspace-files';
 import { isNotebookFile } from '@/lib/notebook';
 import { NotebookBackLabel, NotebookEarlierTag, NotebookDownloadLabel, NotebookReadOnlyNote } from '@/components/workspace/notebook/NotebookLabels';
+import { getTx } from '@/lib/lang-server';
 
 // A read-only look at a student's Jupyter notebook. This page only decides
 // whether the viewer may see the file (the same rule as the download route);
 // the notebook itself is fetched and drawn in the browser by NotebookViewer.
 
-export const metadata: Metadata = {
-  title: 'Notebook · Workspace Q',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: `${tx('Notebook')} · Workspace Q`, robots: { index: false, follow: false } };
+}
 
 export const dynamic = 'force-dynamic';
 

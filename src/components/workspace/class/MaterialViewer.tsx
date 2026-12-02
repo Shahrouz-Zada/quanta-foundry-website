@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Download, Maximize2 } from 'lucide-react';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, useTx } from '@/lib/i18n';
 import { pickTitle } from '@/lib/workspace-materials';
 
 /**
@@ -27,6 +27,7 @@ export default function MaterialViewer({
   canDownload: boolean;
 }) {
   const { t, lang } = useTranslation();
+  const tx = useTx();
   const frame = useRef<HTMLIFrameElement>(null);
   const src = `/api/workspace-q/materials/${materialId}/file`;
   const title = pickTitle({ titleEn, titleFr }, lang);
@@ -50,7 +51,7 @@ export default function MaterialViewer({
               type="button"
               onClick={() => frame.current?.requestFullscreen?.()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border)] px-2.5 py-1.5 text-xs font-medium text-[var(--wq-text)]"
-              aria-label="Full screen"
+              aria-label={tx('Full screen')}
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

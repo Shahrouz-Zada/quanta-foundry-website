@@ -7,7 +7,7 @@ import { formatBytes as formatBytesOrDash } from '@/lib/course-files';
 
 // Storage figures read better as "0 B" than as a dash.
 const formatBytes = (n: number) => (n > 0 ? formatBytesOrDash(n) : '0 B');
-import { useTranslation, type MessageKey } from '@/lib/i18n';
+import { useTranslation, useTx, type MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import FileRow from './FileRow';
 import FileUploader from './FileUploader';
@@ -49,6 +49,7 @@ export default function FilesWorkspace({
   openCommentsFor?: string | null;
 }) {
   const { t } = useTranslation();
+  const tx = useTx();
   const isStaff = viewer.role === 'staff';
   const isLearner = viewer.role === 'learner';
   const tabs: Tab[] = isStaff
@@ -101,7 +102,7 @@ export default function FilesWorkspace({
               className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[var(--wq-border)] px-3 py-1.5 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)] sm:self-auto"
             >
               <Settings className="h-4 w-4" aria-hidden="true" />
-              Pass code &amp; students
+              {tx('Pass code & students')}
             </Link>
           )}
           {isLearner && (

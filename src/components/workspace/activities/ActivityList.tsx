@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ClipboardList, Plus } from 'lucide-react';
 import { createActivity } from '@/app/workspace-q/classes/activity-actions';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ACTIVITY_KINDS, type ActivityKind } from '@/lib/workspace-activities';
 import type { ActivitySummary } from '@/lib/workspace-activities-server';
@@ -13,14 +13,16 @@ import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
 import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace/files/ui';
 import { StatusPill } from './ActivityHeader';
 import { formatMark } from '@/lib/grading';
+import { txKey } from '@/lib/ui-fr';
 
+// Activity type names (English; shown through tx()).
 const kindEn: Record<ActivityKind, string> = {
-  SHORT_ANSWER: 'Short answers',
-  FORM: 'Structured form',
-  QUIZ: 'Quiz (marked automatically)',
-  CARD_SORT: 'Card sort',
-  FILE: 'File upload',
-  LINK: 'Link',
+  SHORT_ANSWER: txKey('Short answers'),
+  FORM: txKey('Structured form'),
+  QUIZ: txKey('Quiz (marked automatically)'),
+  CARD_SORT: txKey('Card sort'),
+  FILE: txKey('File upload'),
+  LINK: txKey('Link'),
 };
 
 /** Activities of one session on the class page (students: their status; staff: counts and drafts). */
@@ -36,6 +38,7 @@ export default function ActivityList({
   staff: boolean;
 }) {
   const { t, lang } = useTranslation();
+  const tx = useTx();
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
@@ -71,15 +74,15 @@ export default function ActivityList({
                 <div className="flex shrink-0 items-center gap-2 text-xs">
                   {staff ? (
                     <>
-                      {!a.visible && <span className="rounded-full bg-[var(--wq-canvas-alt)] px-2 py-0.5 font-semibold text-[var(--wq-text-muted)]">Draft</span>}
+                      {!a.visible && <span className="rounded-full bg-[var(--wq-canvas-alt)] px-2 py-0.5 font-semibold text-[var(--wq-text-muted)]">{tx('Draft')}</span>}
                       {a.counts && (
                         <span className="text-[var(--wq-text-muted)]">
-                          {a.counts.submitted}/{a.counts.total} submitted
+                          {tx('{n}/{total} submitted', { n: a.counts.submitted, total: a.counts.total })}
                         </span>
                       )}
                       {a.grades && (
                         <span className={a.grades.released ? 'font-semibold text-emerald-700' : 'text-[var(--wq-text-muted)]'} data-testid="list-graded">
-                          · {a.grades.graded} marked{a.grades.released ? ', released' : ''}
+                          · {a.grades.released ? tx('{n} marked, released', { n: a.grades.graded }) : tx('{n} marked', { n: a.grades.graded })}
                         </span>
                       )}
                     </>
@@ -115,25 +118,25 @@ export default function ActivityList({
               });
             }}
           >
-            <input className={cn(fieldClass, 'min-w-0 flex-1')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Activity title, e.g. Mission 4" aria-label="Activity title" maxLength={200} autoFocus />
-            <select className={fieldClass} value={kind} onChange={(e) => setKind(e.target.value as ActivityKind)} aria-label="Activity type">
+            <input className={cn(fieldClass, 'min-w-0 flex-1')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx('Activity title, e.g. Mission 4')} aria-label={tx('Activity title')} maxLength={200} autoFocus />
+            <select className={fieldClass} value={kind} onChange={(e) => setKind(e.target.value as ActivityKind)} aria-label={tx('Activity type')}>
               {ACTIVITY_KINDS.map((k) => (
                 <option key={k} value={k}>
-                  {kindEn[k]}
+                  {tx(kindEn[k])}
                 </option>
               ))}
             </select>
             <Button type="submit" variant="primary" pending={create.pending} disabled={!title.trim()}>
-              Create
+              {tx('Create')}
             </Button>
             <Button variant="ghost" onClick={() => setAdding(false)}>
-              Cancel
+              {tx('Cancel')}
             </Button>
           </form>
         ) : (
           <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add activity
+            {tx('Add activity')}
           </Button>
         ))}
       <ErrorText>{create.error}</ErrorText>

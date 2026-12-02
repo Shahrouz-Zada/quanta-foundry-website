@@ -8,6 +8,7 @@
 // =============================================================================
 
 import { revalidatePath } from 'next/cache';
+import { localizeError } from '@/lib/server-messages-server';
 import { z } from 'zod';
 import { audit, getClassViewer } from '@/lib/workspace-files-server';
 import {
@@ -52,13 +53,19 @@ class UserError extends Error {
   }
 }
 
-function fail(error: unknown): { ok: false; error: string; errorKey?: string } {
+function failEn(error: unknown): { ok: false; error: string; errorKey?: string } {
   if (error instanceof UserError) return { ok: false, error: error.message, errorKey: error.key };
   if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? 'Invalid input.' };
   console.error('Workspace activity action failed:', error);
   const code = (error as { code?: unknown } | null)?.code;
   if (code === 'P2025') return { ok: false, error: 'This item no longer exists. Refresh the page.' };
   return { ok: false, error: 'Something went wrong. Please try again.', errorKey: 'activity.err.failed' };
+}
+
+/** The refusal in the visitor's language (messages are written in English, see lib/server-messages.ts). */
+async function fail(error: unknown): Promise<{ ok: false; error: string; errorKey?: string }> {
+  const result = failEn(error);
+  return { ...result, error: await localizeError(result.error) };
 }
 
 const id = z.string().min(1).max(64);
@@ -379,7 +386,7 @@ export async function submitActivity(input: { activityId: string }): Promise<Ans
       return [];
     });
     if (problems.length > 0) {
-      return { ok: false, error: 'Some answers are missing or not valid yet.', errorKey: 'activity.err.problems', problems };
+      return { ok: false, error: await localizeError('Some answers are missing or not valid yet.'), errorKey: 'activity.err.problems', problems };
     }
     refresh(activity.offeringId, activity.id);
     return { ok: true, submission: await loadSubmissionView(activity, ownerKey) };

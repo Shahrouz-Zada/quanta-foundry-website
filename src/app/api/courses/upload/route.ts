@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { localizeError } from '@/lib/server-messages-server';
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { checkCourseAdmin, courseDb } from '@/lib/courses';
 import { MAX_COURSE_FILE_BYTES, isValidCourseBlobPathname } from '@/lib/course-files';
@@ -47,6 +48,6 @@ export async function POST(request: Request) {
     return NextResponse.json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Upload failed.';
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ error: await localizeError(message) }, { status: 400 });
   }
 }

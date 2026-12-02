@@ -8,6 +8,7 @@
 // =============================================================================
 
 import { revalidatePath } from 'next/cache';
+import { localizeError } from '@/lib/server-messages-server';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { audit, getClassViewer } from '@/lib/workspace-files-server';
@@ -26,11 +27,17 @@ export type GradingResult = { ok: true } | { ok: false; error: string };
 
 class UserError extends Error {}
 
-function fail(error: unknown): { ok: false; error: string } {
+function failEn(error: unknown): { ok: false; error: string } {
   if (error instanceof UserError) return { ok: false, error: error.message };
   if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? 'Invalid input.' };
   console.error('Workspace grading action failed:', error);
   return { ok: false, error: 'Something went wrong. Please try again.' };
+}
+
+/** The refusal in the visitor's language (messages are written in English, see lib/server-messages.ts). */
+async function fail(error: unknown): Promise<{ ok: false; error: string }> {
+  const result = failEn(error);
+  return { ...result, error: await localizeError(result.error) };
 }
 
 const id = z.string().min(1).max(64);

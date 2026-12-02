@@ -1,0 +1,268 @@
+// French for tx('…') texts. Class page (staff), materials, pass code, teams, class settings, data retention.
+// Keys are the English text exactly as written in the components; {placeholders} must match.
+// A French speaker can correct any value here without touching the layout.
+
+export const classFr: Record<string, string> = {
+  'Remove {name}':
+    'Retirer {name}',
+  'Name, e.g. Google Colab':
+    'Nom, par exemple Google Colab',
+  'Tool name':
+    'Nom de l’outil',
+  'Tool address':
+    'Adresse de l’outil',
+  'Add tool':
+    'Ajouter un outil',
+  'Slide deck':
+    'Diapositives',
+  'Pre-read':
+    'Lecture préalable',
+  'Document':
+    'Document',
+  'Saving…':
+    'Enregistrement…',
+  'LINK':
+    'LIEN',
+  'Staff only':
+    'Équipe pédagogique uniquement',
+  'Students from {date}':
+    'Étudiants à partir du {date}',
+  'Upload a new version':
+    'Téléverser une nouvelle version',
+  'New version':
+    'Nouvelle version',
+  'Edit {title}':
+    'Modifier {title}',
+  'Delete {title}':
+    'Supprimer {title}',
+  'Delete this material and all its versions? Students lose access at once.':
+    'Supprimer ce support et toutes ses versions ? Les étudiants n’y ont plus accès immédiatement.',
+  'Hide earlier versions':
+    'Masquer les versions précédentes',
+  '1 earlier version':
+    '1 version précédente',
+  '{n} earlier versions':
+    '{n} versions précédentes',
+  'Unnamed':
+    'Sans nom',
+  'Type':
+    'Type',
+  'Language':
+    'Langue',
+  'English and French':
+    'Anglais et français',
+  'English':
+    'Anglais',
+  'French':
+    'Français',
+  'Who can see it':
+    'Qui peut le voir',
+  'Students (and staff)':
+    'Étudiants (et équipe pédagogique)',
+  'Course materials (no session)':
+    'Supports du cours (sans séance)',
+  'Students get it from (Paris time)':
+    'Disponible pour les étudiants à partir de (heure de Paris)',
+  'Leave empty to follow the session’s release time.':
+    'Laissez vide pour suivre l’heure de mise à disposition de la séance.',
+  'Students can download it':
+    'Les étudiants peuvent le télécharger',
+  'Web address':
+    'Adresse web',
+  'Notebook on GitHub, for Open in Colab (optional)':
+    'Notebook sur GitHub, pour « Ouvrir dans Colab » (facultatif)',
+  'Link for notebooks: a long secret address that':
+    'Lien pour les notebooks : une longue adresse secrète que',
+  'can read without signing in. Works only while the dataset is for students and released. Anyone with the link can download it.':
+    'peut lire sans connexion. Fonctionne seulement tant que le jeu de données est destiné aux étudiants et mis à disposition. Toute personne ayant le lien peut le télécharger.',
+  'Pass code & students':
+    'Code d’accès et étudiants',
+  'File storage is not connected yet (STUDENT_FILES_READ_WRITE_TOKEN), so materials can’t be uploaded. Links, sessions and tools work.':
+    'Le stockage de fichiers n’est pas encore connecté (STUDENT_FILES_READ_WRITE_TOKEN) : les supports ne peuvent pas être téléversés. Les liens, les séances et les outils fonctionnent.',
+  'Add session':
+    'Ajouter une séance',
+  'Edit session {n}':
+    'Modifier la séance {n}',
+  'Delete session {n}':
+    'Supprimer la séance {n}',
+  'Delete this session?':
+    'Supprimer cette séance ?',
+  'Drop materials here or':
+    'Déposez des supports ici ou',
+  'choose files':
+    'choisissez des fichiers',
+  'For':
+    'Pour',
+  'Who can see the new materials':
+    'Qui peut voir les nouveaux supports',
+  'Students':
+    'Étudiants',
+  'Add a link':
+    'Ajouter un lien',
+  'Choose material files':
+    'Choisir des fichiers de supports',
+  'File storage is not connected yet, so uploads are switched off.':
+    'Le stockage de fichiers n’est pas encore connecté : les envois sont désactivés.',
+  'Added':
+    'Ajouté',
+  'Link title':
+    'Titre du lien',
+  'Link address':
+    'Adresse du lien',
+  'Add link':
+    'Ajouter le lien',
+  'e.g. Framing a prediction problem':
+    'par exemple Formuler un problème de prédiction',
+  'Date and time (Paris)':
+    'Date et heure (Paris)',
+  'Room':
+    'Salle',
+  'Materials released at (Paris)':
+    'Supports disponibles à partir de (Paris)',
+  'Students see this session’s materials from the release time. Leave it empty to show them as soon as they are uploaded.':
+    'Les étudiants voient les supports de cette séance à partir de cette heure. Laissez vide pour les montrer dès leur téléversement.',
+  'Interactive session (optional)':
+    'Séance interactive (facultatif)',
+  'None':
+    'Aucune',
+  'Save session':
+    'Enregistrer la séance',
+  'joined {date}':
+    'inscrit le {date}',
+  'Remove {name} from this class? Their files stay; you can still see and delete them.':
+    'Retirer {name} de cette classe ? Ses fichiers restent ; vous pouvez toujours les voir et les supprimer.',
+  'Remove':
+    'Retirer',
+  'Pass code':
+    'Code d’accès',
+  'Students can join':
+    'Les étudiants peuvent rejoindre',
+  'Expired':
+    'Expiré',
+  'Joining is off':
+    'Inscriptions fermées',
+  'Students open':
+    'Les étudiants ouvrent',
+  'choose':
+    'choisissent',
+  'Join a class':
+    'Rejoindre une classe',
+  'sign in with Google and enter their full name and this code.':
+    'se connectent avec Google et saisissent leurs prénom et nom et ce code.',
+  'Copied':
+    'Copié',
+  'Copy code':
+    'Copier le code',
+  'Copy join link':
+    'Copier le lien d’inscription',
+  'Show full screen':
+    'Afficher en plein écran',
+  'This class has no pass code, so nobody can join with one. Make a code to let students join.':
+    'Cette classe n’a pas de code d’accès : personne ne peut la rejoindre avec un code. Créez un code pour permettre aux étudiants de la rejoindre.',
+  'Last day the code works':
+    'Dernier jour de validité du code',
+  'Leave empty for no expiry. The code stops working at the end of that day (UTC).':
+    'Laissez vide pour un code sans expiration. Le code cesse de fonctionner à la fin de ce jour (UTC).',
+  'New code':
+    'Nouveau code',
+  'Make a new code':
+    'Créer un nouveau code',
+  'Make a code':
+    'Créer un code',
+  'Turn joining off':
+    'Fermer les inscriptions',
+  'The current code stops working immediately. Students already in the class stay in.':
+    'Le code actuel cesse de fonctionner immédiatement. Les étudiants déjà inscrits restent dans la classe.',
+  'Close':
+    'Fermer',
+  'Join at quantafoundry.com/workspace-q → Join a class':
+    'Inscrivez-vous sur quantafoundry.com/workspace-q → Rejoindre une classe',
+  'Create a class':
+    'Créer une classe',
+  'Class name':
+    'Nom de la classe',
+  'e.g. DSML · MSc 2027 · Group A':
+    'par exemple DSML · MSc 2027 · Groupe A',
+  'Copy the sessions from':
+    'Copier les séances de',
+  'Start empty':
+    'Partir de zéro',
+  'Creating…':
+    'Création…',
+  'Create class':
+    'Créer la classe',
+  'Student data':
+    'Données des étudiants',
+  'On the date you choose, everything students added to this class is deleted: their enrolments, teams, files, answers and discussions, and the class activity log. Your sessions, materials and activities stay, so you can teach the class again. Students see this date and can download their work before it.':
+    'À la date que vous choisissez, tout ce que les étudiants ont ajouté à cette classe est supprimé : leurs inscriptions, équipes, fichiers, réponses et discussions, ainsi que le journal d’activité de la classe. Vos séances, supports et activités sont conservés, pour que vous puissiez enseigner à nouveau ce cours. Les étudiants voient cette date et peuvent télécharger leur travail avant.',
+  'Student data was deleted on {date}. Joining is closed; set a new pass code to start a new group.':
+    'Les données des étudiants ont été supprimées le {date}. Les inscriptions sont fermées ; créez un nouveau code d’accès pour accueillir un nouveau groupe.',
+  'No deletion date yet. Please set one: students are told their data is kept until this date.':
+    'Pas encore de date de suppression. Merci d’en fixer une : les étudiants sont informés que leurs données sont conservées jusqu’à cette date.',
+  'Student data will be deleted on {date} (in {n} days).':
+    'Les données des étudiants seront supprimées le {date} (dans {n} jour(s)).',
+  'The deletion date has passed; the data is deleted at the next nightly run.':
+    'La date de suppression est passée ; les données sont supprimées lors du prochain traitement nocturne.',
+  'Delete student data on':
+    'Supprimer les données des étudiants le',
+  'Save date':
+    'Enregistrer la date',
+  'Clear':
+    'Effacer',
+  'Delete student data now…':
+    'Supprimer les données des étudiants maintenant…',
+  'Deleted: {list}.':
+    'Supprimé : {list}.',
+  '{n} student':
+    '{n} étudiant',
+  '{n} students':
+    '{n} étudiants',
+  '{n} file':
+    '{n} fichier',
+  '{n} files':
+    '{n} fichiers',
+  '{n} answer':
+    '{n} réponse',
+  '{n} answers':
+    '{n} réponses',
+  '{n} conversation':
+    '{n} conversation',
+  '{n} conversations':
+    '{n} conversations',
+  '{n} team':
+    '{n} équipe',
+  '{n} teams':
+    '{n} équipes',
+  'This deletes the data of {n} student now and can’t be undone. Type the class name to confirm:':
+    'Cela supprime maintenant les données de {n} étudiant, de façon définitive. Saisissez le nom de la classe pour confirmer :',
+  'This deletes the data of {n} students now and can’t be undone. Type the class name to confirm:':
+    'Cela supprime maintenant les données de {n} étudiants, de façon définitive. Saisissez le nom de la classe pour confirmer :',
+  'Delete now':
+    'Supprimer maintenant',
+  'Class':
+    'Classe',
+  'Material':
+    'Support',
+  'Discussion':
+    'Discussion',
+  'Files':
+    'Fichiers',
+  'This class isn’t yours':
+    'Cette classe n’est pas la vôtre',
+  ', which isn’t enrolled in this class. If that’s the wrong account, sign out and sign in again with the right one.':
+    ', qui n’est pas inscrit dans cette classe. Si ce n’est pas le bon compte, déconnectez-vous et reconnectez-vous avec le bon.',
+  'Class settings':
+    'Paramètres de la classe',
+  'Instructors only':
+    'Réservé aux enseignants',
+  'This page is for the instructor of this class. If you are the instructor, sign out and sign in with the account that runs this class.':
+    'Cette page est réservée à l’enseignant de cette classe. Si c’est vous, déconnectez-vous et reconnectez-vous avec le compte qui gère cette classe.',
+  '1 student':
+    '1 étudiant',
+  'give students the pass code, then put them in teams.':
+    'donnez le code d’accès aux étudiants, puis répartissez-les en équipes.',
+  'Class page':
+    'Page de la classe',
+  'Class files':
+    'Fichiers de la classe',
+};

@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { ActionResult } from '@/app/courses/admin/actions';
 import { cn } from '@/lib/utils';
+import { useTx } from '@/lib/i18n';
 
 /** Runs a server action inside a transition and keeps its error message. */
 export function useAction() {
@@ -94,6 +95,7 @@ export function ConfirmDelete({
   pending?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
+  const tx = useTx();
 
   if (!asking) {
     return (
@@ -107,10 +109,10 @@ export function ConfirmDelete({
     <span className="inline-flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-2 py-1">
       <span className="text-xs font-medium text-red-700">{confirmText}</span>
       <Button variant="danger" className="px-2 py-1 text-xs" pending={pending} onClick={onConfirm}>
-        Yes, delete
+        {tx('Yes, delete')}
       </Button>
       <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setAsking(false)} disabled={pending}>
-        Cancel
+        {tx('Cancel')}
       </Button>
     </span>
   );

@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { randomBytes } from 'node:crypto';
+import { localizeError } from '@/lib/server-messages-server';
 import { revalidatePath } from 'next/cache';
 import { del, head } from '@vercel/blob';
 import { z } from 'zod';
@@ -30,7 +31,7 @@ export type MaterialActionResult = { ok: true } | { ok: false; error: string };
 
 class UserError extends Error {}
 
-function fail(error: unknown): { ok: false; error: string } {
+function failEn(error: unknown): { ok: false; error: string } {
   if (error instanceof UserError) return { ok: false, error: error.message };
   if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? 'Invalid input.' };
   console.error('Workspace materials action failed:', error);
@@ -38,6 +39,12 @@ function fail(error: unknown): { ok: false; error: string } {
   if (code === 'P2025') return { ok: false, error: 'This item no longer exists. Refresh the page.' };
   if (code === 'P2003') return { ok: false, error: 'That session no longer exists. Refresh the page.' };
   return { ok: false, error: 'Something went wrong. Please try again.' };
+}
+
+/** The refusal in the visitor's language (messages are written in English, see lib/server-messages.ts). */
+async function fail(error: unknown): Promise<{ ok: false; error: string }> {
+  const result = failEn(error);
+  return { ...result, error: await localizeError(result.error) };
 }
 
 const id = z.string().min(1).max(64);

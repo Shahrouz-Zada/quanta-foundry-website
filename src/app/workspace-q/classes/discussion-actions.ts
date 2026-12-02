@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { z } from 'zod';
+import { localizeError } from '@/lib/server-messages-server';
 import { audit } from '@/lib/workspace-files-server';
 import { discussionsDb as db, resolveThread, messageSelect, toMessageView } from '@/lib/discussions-server';
 import { MAX_MESSAGE_CHARS, RATE_LIMIT, RATE_WINDOW_MS, cleanMessage, type MessageView } from '@/lib/discussions';
@@ -15,11 +16,17 @@ export type DiscussionResult<T = object> = ({ ok: true } & T) | { ok: false; err
 
 class UserError extends Error {}
 
-function fail(error: unknown): { ok: false; error: string } {
+function failEn(error: unknown): { ok: false; error: string } {
   if (error instanceof UserError) return { ok: false, error: error.message };
   if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? 'Invalid input.' };
   console.error('Discussion action failed:', error);
   return { ok: false, error: 'Something went wrong. Please try again.' };
+}
+
+/** The refusal in the visitor's language (messages are written in English, see lib/server-messages.ts). */
+async function fail(error: unknown): Promise<{ ok: false; error: string }> {
+  const result = failEn(error);
+  return { ...result, error: await localizeError(result.error) };
 }
 
 const NOT_YOURS = 'This conversation isn’t available to you. Refresh the page.';

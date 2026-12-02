@@ -9,6 +9,7 @@ import { ResultsAndModel, type MaterialChoice } from './ScoredEditors';
 import { SCORED_KINDS } from '@/lib/workspace-activities';
 import { ActivityHeader } from './ActivityHeader';
 import GradingSettings from './GradingSettings';
+import { useTx } from '@/lib/i18n';
 
 /** Staff page of an activity: the answers, and the settings. Drafts open on the settings. */
 export default function ActivityStaff({
@@ -25,6 +26,7 @@ export default function ActivityStaff({
   sessionOptions: { id: string; label: string }[];
   materials: MaterialChoice[];
 }) {
+  const tx = useTx();
   const [tab, setTab] = useState<'answers' | 'settings'>(activity.visible ? 'answers' : 'settings');
   const hasAnswers = rows.some((r) => r.submission.id !== null);
   return (
@@ -33,11 +35,11 @@ export default function ActivityStaff({
         <ActivityHeader activity={activity}>
           <p className="text-sm">
             {activity.visible ? (
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Published</span>
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{tx('Published')}</span>
             ) : (
-              <span className="rounded-full bg-[var(--wq-canvas-alt)] px-2 py-0.5 text-xs font-semibold text-[var(--wq-text-muted)]">Draft: students can’t see it</span>
+              <span className="rounded-full bg-[var(--wq-canvas-alt)] px-2 py-0.5 text-xs font-semibold text-[var(--wq-text-muted)]">{tx('Draft: students can’t see it')}</span>
             )}
-            <span className="ml-2 text-[var(--wq-text-muted)]">{activity.submitter === 'TEAM' ? 'One answer per team' : 'Each student answers'}</span>
+            <span className="ml-2 text-[var(--wq-text-muted)]">{activity.submitter === 'TEAM' ? tx('One answer per team') : tx('Each student answers')}</span>
           </p>
         </ActivityHeader>
         <div role="tablist" className="flex gap-1 border-b border-[var(--wq-border)]">
@@ -52,7 +54,7 @@ export default function ActivityStaff({
                 tab === k ? 'border-[var(--wq-accent)] text-[var(--wq-text)]' : 'border-transparent text-[var(--wq-text-muted)] hover:text-[var(--wq-text)]',
               )}
             >
-              {k === 'answers' ? 'Answers' : 'Settings and questions'}
+              {k === 'answers' ? tx('Answers') : tx('Settings and questions')}
             </button>
           ))}
         </div>

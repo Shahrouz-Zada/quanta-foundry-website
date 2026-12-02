@@ -11,7 +11,7 @@
 import { useState } from 'react';
 import { MessageSquare, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, useTx } from '@/lib/i18n';
 import type { PromptItem } from '@/types/learning-session';
 
 interface Props {
@@ -31,6 +31,7 @@ export default function PromptBlock({
   onAnswerChange,
 }: Props) {
   const { t } = useTranslation();
+  const tx = useTx();
 
   // Uncontrolled fallback for stages that do not need state preservation
   const [localAnswers, setLocalAnswers] = useState<string[]>(() =>
@@ -105,7 +106,7 @@ export default function PromptBlock({
             <textarea
               value={answers[index] ?? ''}
               onChange={(e) => handleChange(index, e.target.value)}
-              placeholder="Write your response here…"
+              placeholder={tx('Write your response here…')}
               rows={3}
               className={cn(
                 'w-full mt-2 rounded-lg border bg-[#FAF8F2] px-4 py-3 text-sm text-[#18242B]',
@@ -115,7 +116,7 @@ export default function PromptBlock({
                   ? 'border-[#2F8174]/30'
                   : 'border-[#18242B]/10 hover:border-[#18242B]/18'
               )}
-              aria-label={`Response to question ${index + 1}`}
+              aria-label={tx('Response to question {n}', { n: index + 1 })}
             />
           )}
         </div>

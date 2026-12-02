@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils';
 import type { NavItem } from './SessionSidebar';
 import type { CompletionState } from '@/lib/completion-rules';
 import type { PublishState } from './SessionLayout';
-import { useTranslation, type MessageKey } from '@/lib/i18n';
+import { useTranslation, useTx, type MessageKey } from '@/lib/i18n';
+import { txKey } from '@/lib/ui-fr';
 import ResourceCard from './ResourceCard';
 import PromptBlock from './PromptBlock';
 import EmbeddedDeck from './EmbeddedDeck';
@@ -26,6 +27,11 @@ const STATUS_STYLES: Record<string, string> = {
   prototype: 'bg-amber-500/12 text-amber-700 border border-amber-400/30',
   active:    'bg-[var(--wq-accent)]/12 text-[var(--wq-accent)] border border-[var(--wq-accent)]/25',
   archived:  'bg-[var(--wq-border)] text-[var(--wq-text-muted)] border border-[var(--wq-border)]',
+};
+const STATUS_LABELS: Record<string, string> = {
+  prototype: txKey('prototype'),
+  active:    txKey('active'),
+  archived:  txKey('archived'),
 };
 const STATUS_ICONS: Record<string, string> = {
   prototype: '⚗',
@@ -109,6 +115,7 @@ export default function StageContent({
   onPrev, onNext,
 }: Props) {
   const { t } = useTranslation();
+  const tx = useTx();
 
   const stage = useMemo(
     () => isOverview ? null : session.stages.find((s) => s.id === activeItem) ?? null,
@@ -178,7 +185,7 @@ export default function StageContent({
           <>
             <ExploreBody
               deckUrl={stage.resources?.find((r) => r.type === 'deck')?.url}
-              deckTitle={stage.resources?.find((r) => r.type === 'deck')?.title ?? 'Session 01 Teaching Deck'}
+              deckTitle={stage.resources?.find((r) => r.type === 'deck')?.title ?? tx('Session 01 Teaching Deck')}
               deckAvailable={completionState.deckAvailable}
             />
             <StageCompletionPanel
@@ -356,6 +363,7 @@ export default function StageContent({
 type TFn = (key: MessageKey, v?: Record<string, string | number>) => string;
 
 function OverviewBody({ session, t }: { session: LearningSession; t: TFn }) {
+  const tx = useTx();
   return (
     <div className="max-w-3xl space-y-8">
       <div>
@@ -367,7 +375,7 @@ function OverviewBody({ session, t }: { session: LearningSession; t: TFn }) {
       <div className="flex items-start gap-3 bg-[var(--wq-shell)] rounded-xl px-5 py-4">
         <span className="text-[var(--wq-gold)] text-lg mt-0.5 shrink-0" aria-hidden="true">⊙</span>
         <div>
-          <p className="text-xs font-semibold text-[var(--wq-gold)] uppercase tracking-wider mb-1.5">Central Question</p>
+          <p className="text-xs font-semibold text-[var(--wq-gold)] uppercase tracking-wider mb-1.5">{tx('Central Question')}</p>
           <p className="text-sm text-white/80 italic leading-relaxed">&ldquo;{session.centralQuestion}&rdquo;</p>
         </div>
       </div>
@@ -381,7 +389,7 @@ function OverviewBody({ session, t }: { session: LearningSession; t: TFn }) {
       {/* Metadata badges */}
       <div className="flex flex-wrap items-center gap-3">
         <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${STATUS_STYLES[session.status] ?? STATUS_STYLES.active}`}>
-          {STATUS_ICONS[session.status] ?? '●'} {session.status}
+          {STATUS_ICONS[session.status] ?? '●'} {STATUS_LABELS[session.status] ? tx(STATUS_LABELS[session.status]) : session.status}
         </span>
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--wq-border)] text-[var(--wq-text)] border border-[var(--wq-border)]">
           <Clock size={12} aria-hidden="true" />{session.estimatedTime}
@@ -392,7 +400,7 @@ function OverviewBody({ session, t }: { session: LearningSession; t: TFn }) {
           </span>
         ))}
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--wq-border)] text-[var(--wq-text-muted)] border border-[var(--wq-border)] ml-auto">
-          <FlaskConical size={11} aria-hidden="true" />{session.stages.length} stages
+          <FlaskConical size={11} aria-hidden="true" />{tx('{n} stages', { n: session.stages.length })}
         </span>
       </div>
 
@@ -401,7 +409,7 @@ function OverviewBody({ session, t }: { session: LearningSession; t: TFn }) {
         <h4 className="text-xs font-semibold text-[var(--wq-text-muted)] uppercase tracking-wider mb-4">
           {t('nav.learningPath')}
         </h4>
-        <ol className="space-y-2" aria-label="Session stages">
+        <ol className="space-y-2" aria-label={tx('Session stages')}>
           {session.stages.map((stg, index) => (
             <li key={stg.id} className="flex items-start gap-3">
               <span aria-hidden="true" className="shrink-0 w-6 h-6 rounded-full bg-[var(--wq-shell)] text-[var(--wq-shell-text)] text-[10px] font-bold flex items-center justify-center mt-0.5">
@@ -418,7 +426,8 @@ function OverviewBody({ session, t }: { session: LearningSession; t: TFn }) {
 
       <div aria-hidden="true" className="w-10 h-0.5 rounded-full" style={{ background: 'linear-gradient(90deg, var(--wq-gold), #E0C35C)' }} />
       <p className="text-xs text-[var(--wq-text-muted)] leading-relaxed">
-        Click <strong className="text-[var(--wq-text)] font-semibold">Begin</strong> below or select a stage in the sidebar to start.
+        {tx('Click')} <strong className="text-[var(--wq-text)] font-semibold">{t('action.begin')}</strong>{' '}
+        {tx('below or select a stage in the sidebar to start.')}
       </p>
     </div>
   );
@@ -427,6 +436,7 @@ function OverviewBody({ session, t }: { session: LearningSession; t: TFn }) {
 function PrepareBody({
   stage, answers, onAnswerChange,
 }: { stage: LearningStage; answers: string[]; onAnswerChange: (i: number, v: string) => void }) {
+  const tx = useTx();
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 max-w-5xl">
       <div>
@@ -438,7 +448,7 @@ function PrepareBody({
       <div>
         <PromptBlock
           prompts={stage.prompts ?? []}
-          title="Pre-session Questions"
+          title={tx('Pre-session Questions')}
           withTextarea
           answers={answers}
           onAnswerChange={onAnswerChange}
@@ -451,16 +461,17 @@ function PrepareBody({
 function ExploreBody({
   deckUrl, deckTitle, deckAvailable,
 }: { deckUrl: string | undefined; deckTitle: string; deckAvailable: boolean }) {
+  const tx = useTx();
   return (
     <div className="max-w-5xl">
       <EmbeddedDeck src={deckUrl} title={deckTitle} />
       {!deckAvailable && (
         <p className="mt-3 text-xs text-[var(--wq-text-muted)] leading-relaxed">
-          Place the HTML file at{' '}
+          {tx('Place the HTML file at')}{' '}
           <code className="bg-[var(--wq-border)] px-1 py-0.5 rounded font-mono">
             /public/courses/finance-data-ai/session-01/deck.html
           </code>{' '}
-          to activate the viewer and enable stage completion.
+          {tx('to activate the viewer and enable stage completion.')}
         </p>
       )}
     </div>
@@ -484,6 +495,7 @@ function ExperimentBody({
   onLockPrediction: () => void;
 }) {
   const { t } = useTranslation();
+  const tx = useTx();
   const predictionBlock = stage.prompts?.find((p) => p.type === 'predictionLock') ?? null;
 
   return (
@@ -491,7 +503,7 @@ function ExperimentBody({
       <div className="flex items-start gap-3 bg-[var(--wq-gold-muted)] border border-[var(--wq-gold)]/20 rounded-xl px-5 py-4 mb-8">
         <span className="text-[var(--wq-gold)] text-lg mt-0.5 shrink-0" aria-hidden="true">⚗</span>
         <div>
-          <p className="text-xs font-semibold text-[var(--wq-gold)] uppercase tracking-wider mb-1">Experiment 1</p>
+          <p className="text-xs font-semibold text-[var(--wq-gold)] uppercase tracking-wider mb-1">{tx('Experiment {n}', { n: 1 })}</p>
           <p className="text-sm text-[var(--wq-text-muted)] leading-relaxed">
             Naive benchmark vs logistic regression for market-stress classification.
           </p>
@@ -517,7 +529,7 @@ function ExperimentBody({
       </div>
       {!resourceAvailable && (
         <p className="mt-6 text-xs text-[var(--wq-text-muted)] border-t border-[var(--wq-border)] pt-5 leading-relaxed max-w-2xl">
-          Experiment resources are coming soon. Stage completion will be enabled once at least one resource is available.
+          {tx('Experiment resources are coming soon. Stage completion will be enabled once at least one resource is available.')}
         </p>
       )}
     </div>
@@ -544,6 +556,8 @@ function PredictionLockPrompt({
   onLock: () => void;
   t: TFn;
 }) {
+  const tx = useTx();
+  const { lang } = useTranslation();
   const isEditable = lockState === 'DRAFT' || lockState === 'REOPENED';
   const isLocked = lockState === 'LOCKED';
   const isVoided = lockState === 'VOIDED';
@@ -564,7 +578,7 @@ function PredictionLockPrompt({
         {isLocked && (
           <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[var(--wq-accent)]/12 text-[var(--wq-accent)] border border-[var(--wq-accent)]/25">
             <Lock size={10} aria-hidden="true" />
-            {lockedAt ? t('prediction.lockedAt', { date: lockedAt.toLocaleString() }) : t('prediction.lockedBadge')}
+            {lockedAt ? t('prediction.lockedAt', { date: lockedAt.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) }) : t('prediction.lockedBadge')}
           </span>
         )}
         {isVoided && (
@@ -586,7 +600,7 @@ function PredictionLockPrompt({
         <textarea
           value={text}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Write your response here…"
+          placeholder={tx('Write your response here…')}
           rows={3}
           className="w-full mt-2 rounded-lg border border-[#18242B]/10 hover:border-[#18242B]/18 bg-[#FAF8F2] px-4 py-3 text-sm text-[#18242B] placeholder:text-[#5F6B70]/55 resize-y min-h-[80px] transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#2F8174] focus:border-[#2F8174]"
           aria-label={prompt}

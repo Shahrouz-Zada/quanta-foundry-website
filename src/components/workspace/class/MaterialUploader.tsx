@@ -7,6 +7,7 @@ import { addLinkMaterial } from '@/app/workspace-q/classes/materials-actions';
 import { cn } from '@/lib/utils';
 import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace/files/ui';
 import { uploadMaterial } from './uploadMaterial';
+import { useTx } from '@/lib/i18n';
 
 type ItemState = { name: string; progress: number; state: 'uploading' | 'saving' | 'done' | 'error'; error?: string };
 
@@ -21,6 +22,7 @@ export default function MaterialUploader({
   disabled?: boolean;
 }) {
   const router = useRouter();
+  const tx = useTx();
   const inputRef = useRef<HTMLInputElement>(null);
   const [audience, setAudience] = useState<'STUDENTS' | 'STAFF'>('STUDENTS');
   const [items, setItems] = useState<ItemState[]>([]);
@@ -47,7 +49,7 @@ export default function MaterialUploader({
         onProgress: (progress) => patch(index, { progress }),
         onSaving: () => patch(index, { state: 'saving', progress: 100 }),
       });
-      patch(index, error ? { state: 'error', error } : { state: 'done' });
+      patch(index, error ? { state: 'error', error: tx(error) } : { state: 'done' });
     }
     setBusy(false);
     if (inputRef.current) inputRef.current.value = '';
@@ -83,7 +85,7 @@ export default function MaterialUploader({
             <UploadCloud className="h-5 w-5 text-[var(--wq-accent)]" aria-hidden="true" />
           )}
           <span>
-            {busy ? 'Uploading…' : 'Drop materials here or '}
+            {busy ? tx('Uploading…') : `${tx('Drop materials here or')} `}
             {!busy && (
               <button
                 type="button"
@@ -91,27 +93,27 @@ export default function MaterialUploader({
                 disabled={disabled}
                 className="font-semibold text-[var(--wq-accent)] hover:underline disabled:cursor-not-allowed"
               >
-                choose files
+                {tx('choose files')}
               </button>
             )}
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <label className="text-xs text-[var(--wq-text-muted)]">
-            For{' '}
+            {tx('For')}{' '}
             <select
               className={cn(fieldClass, 'py-1 text-xs')}
               value={audience}
               onChange={(e) => setAudience(e.target.value as 'STUDENTS' | 'STAFF')}
-              aria-label="Who can see the new materials"
+              aria-label={tx('Who can see the new materials')}
             >
-              <option value="STUDENTS">Students</option>
-              <option value="STAFF">Staff only</option>
+              <option value="STUDENTS">{tx('Students')}</option>
+              <option value="STAFF">{tx('Staff only')}</option>
             </select>
           </label>
           <Button size="sm" variant="ghost" onClick={() => setLinkOpen((v) => !v)}>
             <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Add a link
+            {tx('Add a link')}
           </Button>
         </div>
         <input
@@ -120,11 +122,11 @@ export default function MaterialUploader({
           multiple
           className="sr-only"
           tabIndex={-1}
-          aria-label="Choose material files"
+          aria-label={tx('Choose material files')}
           onChange={(e) => handleFiles(e.target.files)}
         />
       </div>
-      {disabled && <p className="text-xs text-amber-700">File storage is not connected yet, so uploads are switched off.</p>}
+      {disabled && <p className="text-xs text-amber-700">{tx('File storage is not connected yet, so uploads are switched off.')}</p>}
 
       {items.length > 0 && (
         <ul aria-live="polite" className="space-y-1 text-xs">
@@ -140,8 +142,8 @@ export default function MaterialUploader({
               <span className="truncate">{item.name}</span>
               <span>
                 {item.state === 'uploading' && `${item.progress}%`}
-                {item.state === 'saving' && 'Saving…'}
-                {item.state === 'done' && 'Added'}
+                {item.state === 'saving' && tx('Saving…')}
+                {item.state === 'done' && tx('Added')}
                 {item.state === 'error' && <span className="text-red-600">{item.error}</span>}
               </span>
             </li>
@@ -162,10 +164,10 @@ export default function MaterialUploader({
             });
           }}
         >
-          <input className={cn(fieldClass, 'sm:w-48')} value={linkTitle} onChange={(e) => setLinkTitle(e.target.value)} placeholder="Title" aria-label="Link title" maxLength={200} />
-          <input className={cn(fieldClass, 'min-w-0 flex-1')} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://…" aria-label="Link address" maxLength={2000} />
+          <input className={cn(fieldClass, 'sm:w-48')} value={linkTitle} onChange={(e) => setLinkTitle(e.target.value)} placeholder={tx('Title')} aria-label={tx('Link title')} maxLength={200} />
+          <input className={cn(fieldClass, 'min-w-0 flex-1')} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://…" aria-label={tx('Link address')} maxLength={2000} />
           <Button type="submit" variant="primary" pending={link.pending} disabled={!linkTitle.trim() || !linkUrl.trim()}>
-            Add link
+            {tx('Add link')}
           </Button>
         </form>
       )}

@@ -6,7 +6,7 @@ import { ChevronDown, Download, ExternalLink, History, Pencil, Trash2, Upload } 
 import { deleteFile, renameFile, setShareLevel } from '@/app/workspace-q/[offeringId]/files/actions';
 import { fileTypeLabel, formatBytes } from '@/lib/course-files';
 import { allowedShareLevels, inlineContentType, type ShareLevel } from '@/lib/workspace-files';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import NotebookPreviewLink from '@/components/workspace/notebook/NotebookPreviewLink';
 import CommentsToggle from '@/components/workspace/discussion/CommentsToggle';
@@ -34,6 +34,7 @@ export default function FileRow({
   commentsOpen?: boolean;
 }) {
   const { t, lang } = useTranslation();
+  const tx = useTx();
   const router = useRouter();
   const versionInput = useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = useState(false);
@@ -67,7 +68,7 @@ export default function FileRow({
     });
     if (versionInput.current) versionInput.current.value = '';
     setVersionState(null);
-    if (error) action.setError(error === 'tooBig' ? t('files.tooBig') : error);
+    if (error) action.setError(error === 'tooBig' ? t('files.tooBig') : tx(error));
     else router.refresh();
   }
 

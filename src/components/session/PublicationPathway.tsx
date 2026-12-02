@@ -5,6 +5,8 @@
 // =============================================================================
 
 import { Lock, UserCheck, PenLine, CheckCircle2, Globe } from 'lucide-react';
+import { useTx } from '@/lib/i18n';
+import { txKey } from '@/lib/ui-fr';
 
 interface PathwayStep {
   icon: React.ReactNode;
@@ -17,30 +19,30 @@ interface PathwayStep {
 const STEPS: PathwayStep[] = [
   {
     icon: <Lock size={16} />,
-    label: 'Private Workspace',
-    description: 'Your work lives only in your personal session space.',
+    label: txKey('Private Workspace'),
+    description: txKey('Your work lives only in your personal session space.'),
   },
   {
     icon: <UserCheck size={16} />,
-    label: 'Review',
-    description: 'A Quanta Foundry team member reviews the output for quality and coherence.',
+    label: txKey('Review'),
+    description: txKey('A Quanta Foundry team member reviews the output for quality and coherence.'),
     isGate: true,
   },
   {
     icon: <PenLine size={16} />,
-    label: 'Revision',
-    description: 'You revise the work together, lifting it to publication standard.',
+    label: txKey('Revision'),
+    description: txKey('You revise the work together, lifting it to publication standard.'),
   },
   {
     icon: <CheckCircle2 size={16} />,
-    label: 'Consent & Attribution',
-    description: 'You confirm publication consent and choose how you are attributed.',
+    label: txKey('Consent & Attribution'),
+    description: txKey('You confirm publication consent and choose how you are attributed.'),
     isGate: true,
   },
   {
     icon: <Globe size={16} />,
-    label: 'Projects & Notes',
-    description: 'The output is published as a Quanta Foundry project note.',
+    label: txKey('Projects & Notes'),
+    description: txKey('The output is published as a Quanta Foundry project note.'),
     isFinal: true,
   },
 ];
@@ -53,14 +55,14 @@ function stepClasses(step: PathwayStep, index: number) {
 }
 
 export default function PublicationPathway() {
+  const tx = useTx();
   return (
     <div className="rounded-xl border border-[#18242B]/12 bg-white overflow-hidden shadow-sm">
       {/* Header */}
       <div className="px-6 py-5 border-b border-[#18242B]/8 bg-[#FAF8F2]">
-        <p className="text-sm font-semibold text-[#18242B] mb-1">Optional Publication Pathway</p>
+        <p className="text-sm font-semibold text-[#18242B] mb-1">{tx('Optional Publication Pathway')}</p>
         <p className="text-xs text-[#5F6B70] leading-relaxed">
-          Nothing is automatically published. Strong session outputs may be revised into a Quanta
-          Foundry Projects &amp; Notes entry after review, consent, and attribution confirmation.
+          {tx('Nothing is automatically published. Strong session outputs may be revised into a Quanta Foundry Projects & Notes entry after review, consent, and attribution confirmation.')}
         </p>
       </div>
 
@@ -76,16 +78,16 @@ export default function PublicationPathway() {
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${cls.icon}`}>
                     {step.icon}
                   </div>
-                  <p className="text-xs font-semibold text-[#18242B] leading-tight">{step.label}</p>
-                  <p className="text-[11px] text-[#5F6B70] leading-relaxed">{step.description}</p>
+                  <p className="text-xs font-semibold text-[#18242B] leading-tight">{tx(step.label)}</p>
+                  <p className="text-[11px] text-[#5F6B70] leading-relaxed">{tx(step.description)}</p>
                   {step.isGate && (
                     <span className="self-start text-[10px] font-semibold text-[#7A6120] bg-[#D4AF37]/12 border border-[#D4AF37]/25 px-2 py-0.5 rounded-full">
-                      Review gate
+                      {tx('Review gate')}
                     </span>
                   )}
                   {step.isFinal && (
                     <span className="self-start text-[10px] font-semibold text-[#1A6655] bg-[#2F8174]/10 border border-[#2F8174]/20 px-2 py-0.5 rounded-full">
-                      Publication
+                      {tx('Publication')}
                     </span>
                   )}
                 </div>
@@ -109,8 +111,8 @@ export default function PublicationPathway() {
                   {step.icon}
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-[#18242B]">{step.label}</p>
-                  <p className="text-[11px] text-[#5F6B70] leading-relaxed">{step.description}</p>
+                  <p className="text-xs font-semibold text-[#18242B]">{tx(step.label)}</p>
+                  <p className="text-[11px] text-[#5F6B70] leading-relaxed">{tx(step.description)}</p>
                 </div>
               </div>
             );
@@ -121,8 +123,7 @@ export default function PublicationPathway() {
       {/* Footer note */}
       <div className="px-6 pb-5 bg-[#FAF8F2] border-t border-[#18242B]/8">
         <p className="text-xs text-[#5F6B70] leading-relaxed pt-4">
-          Publication is always optional and selective. Most session outputs will remain private.
-          Review gates exist to ensure any public output reflects Quanta Foundry quality standards.
+          {tx('Publication is always optional and selective. Most session outputs will remain private. Review gates exist to ensure any public output reflects Quanta Foundry quality standards.')}
         </p>
       </div>
     </div>

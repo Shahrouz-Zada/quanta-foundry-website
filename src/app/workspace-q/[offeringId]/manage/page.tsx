@@ -7,16 +7,18 @@ import TeamsPanel from '@/components/workspace/files/TeamsPanel';
 import RetentionCard from '@/components/workspace/privacy/RetentionCard';
 import { filesDb, getClassViewer, offeringIdForSlug } from '@/lib/workspace-files-server';
 import { joinCodeStatus } from '@/lib/workspace-classes';
+import { getTx } from '@/lib/lang-server';
 
-export const metadata: Metadata = {
-  title: 'Class settings · Workspace Q',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: `${tx('Class settings')} · Workspace Q`, robots: { index: false, follow: false } };
+}
 
 export const dynamic = 'force-dynamic';
 
 export default async function ManageClassPage({ params }: { params: Promise<{ offeringId: string }> }) {
   const { offeringId } = await params;
+  const tx = await getTx();
   const check = await getClassViewer(offeringId);
 
   if (check.status === 'signed-out') {
@@ -31,10 +33,9 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
     return (
       <div className="flex flex-1 items-center justify-center bg-[var(--wq-canvas)] px-4 py-16">
         <div className="max-w-md rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-8 text-center">
-          <h1 className="mb-2 text-lg font-semibold text-[var(--wq-text)]">Instructors only</h1>
+          <h1 className="mb-2 text-lg font-semibold text-[var(--wq-text)]">{tx('Instructors only')}</h1>
           <p className="text-sm text-[var(--wq-text-muted)]">
-            This page is for the instructor of this class. If you are the instructor, sign out and sign in with the account that
-            runs this class.
+            {tx('This page is for the instructor of this class. If you are the instructor, sign out and sign in with the account that runs this class.')}
           </p>
         </div>
       </div>
@@ -69,11 +70,11 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
       <div className="mx-auto max-w-5xl space-y-8 px-4 pt-8 sm:px-6">
         <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--wq-accent)]">Class settings</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--wq-accent)]">{tx('Class settings')}</p>
             <h1 className="mt-1 text-2xl font-bold text-[var(--wq-text)] sm:text-3xl">{offering.name}</h1>
             <p className="mt-1 text-sm text-[var(--wq-text-muted)]">
-              {enrolments.length === 1 ? '1 student' : `${enrolments.length} students`} · give students the pass code, then put them
-              in teams.
+              {enrolments.length === 1 ? tx('1 student') : tx('{n} students', { n: enrolments.length })} ·{' '}
+              {tx('give students the pass code, then put them in teams.')}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 self-start sm:self-auto">
@@ -82,14 +83,14 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border)] px-3 py-1.5 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)]"
           >
             <BookOpen className="h-4 w-4" aria-hidden="true" />
-            Class page
+            {tx('Class page')}
           </Link>
           <Link
             href={`/workspace-q/${offeringId}/files`}
             className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[var(--wq-border)] px-3 py-1.5 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)] sm:self-auto"
           >
             <FolderOpen className="h-4 w-4" aria-hidden="true" />
-            Class files
+            {tx('Class files')}
           </Link>
           </div>
         </header>

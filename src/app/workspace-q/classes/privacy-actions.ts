@@ -6,6 +6,7 @@
 // =============================================================================
 
 import { revalidatePath } from 'next/cache';
+import { localizeError } from '@/lib/server-messages-server';
 import { del } from '@vercel/blob';
 import { z } from 'zod';
 import { auth } from '@/auth';
@@ -18,11 +19,17 @@ export type PrivacyResult<T = object> = ({ ok: true } & T) | { ok: false; error:
 
 class UserError extends Error {}
 
-function fail(error: unknown): { ok: false; error: string } {
+function failEn(error: unknown): { ok: false; error: string } {
   if (error instanceof UserError) return { ok: false, error: error.message };
   if (error instanceof z.ZodError) return { ok: false, error: error.issues[0]?.message ?? 'Invalid input.' };
   console.error('Privacy action failed:', error);
   return { ok: false, error: 'Something went wrong. Please try again.' };
+}
+
+/** The refusal in the visitor's language (messages are written in English, see lib/server-messages.ts). */
+async function fail(error: unknown): Promise<{ ok: false; error: string }> {
+  const result = failEn(error);
+  return { ...result, error: await localizeError(result.error) };
 }
 
 async function deleteStored(pathnames: string[]) {

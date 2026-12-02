@@ -7,6 +7,7 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Maximize2, Minimize2, AlertCircle, Presentation } from 'lucide-react';
+import { useTx } from '@/lib/i18n';
 
 interface Props {
   src?: string;
@@ -18,6 +19,7 @@ function isSameDomain(src: string): boolean {
 }
 
 export default function EmbeddedDeck({ src, title }: Props) {
+  const tx = useTx();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasError, setHasError] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -55,18 +57,18 @@ export default function EmbeddedDeck({ src, title }: Props) {
           <span className="text-white/70 font-medium">{title}</span>
           {!safeSrc && (
             <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-semibold border border-amber-500/20">
-              Placeholder — deck not yet uploaded
+              {tx('Placeholder — deck not yet uploaded')}
             </span>
           )}
         </div>
         {safeSrc && (
           <button
             onClick={toggleFullscreen}
-            aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+            aria-label={isFullscreen ? tx('Exit full screen') : tx('Full screen')}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white/50 hover:text-white hover:bg-white/8 transition-all duration-200"
           >
             {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-            {isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            {isFullscreen ? tx('Exit full screen') : tx('Full screen')}
           </button>
         )}
       </div>
@@ -94,12 +96,12 @@ export default function EmbeddedDeck({ src, title }: Props) {
             </div>
             <div className="text-center px-8">
               <p className="text-white font-semibold text-sm mb-1">
-                {hasError ? 'Unable to load deck' : 'Teaching deck not yet uploaded'}
+                {hasError ? tx('Unable to load deck') : tx('Teaching deck not yet uploaded')}
               </p>
               <p className="text-xs text-white/40 leading-relaxed max-w-sm">
                 {hasError
-                  ? 'The deck file could not be loaded. Please check the file path.'
-                  : 'Place the HTML presentation at /public/courses/finance-data-ai/session-01/deck.html and it will appear here automatically.'}
+                  ? tx('The deck file could not be loaded. Please check the file path.')
+                  : tx('Place the HTML presentation at /public/courses/finance-data-ai/session-01/deck.html and it will appear here automatically.')}
               </p>
             </div>
           </div>

@@ -6,13 +6,14 @@ import { storageQuotaBytes } from '@/lib/workspace-files';
 import { threadStats } from '@/lib/discussions-server';
 import { fileThreadKey } from '@/lib/discussions';
 import type { Tab } from '@/components/workspace/files/FilesWorkspace';
+import { getTx } from '@/lib/lang-server';
 
 const TABS: Tab[] = ['mine', 'team', 'class', 'audit', 'all', 'teams'];
 
-export const metadata: Metadata = {
-  title: 'Files · Workspace Q',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: `${tx('Files')} · Workspace Q`, robots: { index: false, follow: false } };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -36,13 +37,14 @@ export default async function FilesPage({
     notFound();
   }
   if (check.status === 'not-enrolled') {
+    const tx = await getTx();
     return (
       <div className="flex flex-1 items-center justify-center bg-[var(--wq-canvas)] px-4 py-16">
         <div className="max-w-md rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-8 text-center">
-          <h1 className="mb-2 text-lg font-semibold text-[var(--wq-text)]">This class isn&apos;t yours</h1>
+          <h1 className="mb-2 text-lg font-semibold text-[var(--wq-text)]">{tx('This class isn’t yours')}</h1>
           <p className="text-sm text-[var(--wq-text-muted)]">
-            You&apos;re signed in as <strong>{check.email ?? 'an unknown account'}</strong>, which isn&apos;t enrolled in this
-            class. If that&apos;s the wrong account, sign out and sign in again with the right one.
+            {tx('You’re signed in as')} <strong>{check.email ?? tx('an unknown account')}</strong>
+            {tx(', which isn’t enrolled in this class. If that’s the wrong account, sign out and sign in again with the right one.')}
           </p>
         </div>
       </div>

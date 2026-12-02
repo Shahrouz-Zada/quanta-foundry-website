@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { localizeError } from '@/lib/server-messages-server';
 import { del } from '@vercel/blob';
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { filesDb, getClassViewer, studentFilesToken, sweepAbandonedUploads } from '@/lib/workspace-files-server';
@@ -20,7 +21,7 @@ class UploadRefused extends Error {}
 
 export async function POST(request: Request) {
   const token = studentFilesToken();
-  if (!token) return NextResponse.json({ error: 'File storage is not connected yet.' }, { status: 503 });
+  if (!token) return NextResponse.json({ error: await localizeError('File storage is not connected yet.') }, { status: 503 });
 
   try {
     const body = (await request.json()) as HandleUploadBody;
@@ -69,8 +70,8 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(result);
   } catch (error) {
-    if (error instanceof UploadRefused) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error instanceof UploadRefused) return NextResponse.json({ error: await localizeError(error.message) }, { status: 400 });
     console.error('Material upload token request failed:', error);
-    return NextResponse.json({ error: 'The upload could not start. Please try again.' }, { status: 400 });
+    return NextResponse.json({ error: await localizeError('The upload could not start. Please try again.') }, { status: 400 });
   }
 }

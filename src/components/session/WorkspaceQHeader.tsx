@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { Sun, Moon, ChevronDown, User, FolderOpen, BookOpen, MessagesSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTranslation, type Lang, type MessageKey } from '@/lib/i18n';
+import { useTranslation, useTx, type Lang, type MessageKey } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { useBreadcrumb } from '@/lib/breadcrumb-context';
 import ReportProblemModal from './ReportProblemModal';
@@ -44,6 +44,7 @@ const PROFILE_MENU_ITEMS: ProfileMenuItem[] = [
 
 export default function WorkspaceQHeader() {
   const { lang, setLang, t } = useTranslation();
+  const tx = useTx();
   const { theme, toggleTheme } = useTheme();
   const { track, sessionLabel, stageLabel } = useBreadcrumb();
   // Inside a class (/workspace-q/<offeringId>/…), link to that class's Files page.
@@ -114,19 +115,19 @@ export default function WorkspaceQHeader() {
           'bg-[var(--wq-shell)] border-b border-[var(--wq-shell-border)]',
           'px-4 sm:px-5 gap-3'
         )}
-        aria-label="Workspace Q navigation"
+        aria-label={tx('Workspace Q navigation')}
       >
         {/* ── Left: Logo + Workspace Q link ────────────────────────── */}
         <div className="flex items-center gap-2.5 shrink-0">
           {/* QF logo → public homepage */}
           <Link
             href="https://www.quantafoundry.com"
-            aria-label="Return to Quanta Foundry homepage"
+            aria-label={tx('Return to Quanta Foundry homepage')}
             className="flex items-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)] rounded"
           >
             <Image
               src="/images/logo.jpg"
-              alt="Quanta Foundry logo"
+              alt={tx('Quanta Foundry logo')}
               width={28}
               height={28}
               className="rounded transition-opacity group-hover:opacity-80"
@@ -209,7 +210,7 @@ export default function WorkspaceQHeader() {
         {/* ── Centre: Breadcrumb ───────────────────────────────────── */}
         <nav
           className="hidden md:flex flex-1 items-center justify-center min-w-0"
-          aria-label="Session breadcrumb"
+          aria-label={tx('Session breadcrumb')}
         >
           <ol className="flex items-center gap-1.5 text-xs text-white/35 min-w-0">
             {track && (

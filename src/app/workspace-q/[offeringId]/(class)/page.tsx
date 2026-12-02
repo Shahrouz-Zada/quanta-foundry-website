@@ -7,11 +7,12 @@ import { loadActivitySummaries } from '@/lib/workspace-activities-server';
 import NotInClass from './NotInClass';
 import RetentionNotice from '@/components/workspace/privacy/RetentionNotice';
 import { privacyDb } from '@/lib/privacy-server';
+import { getTx } from '@/lib/lang-server';
 
-export const metadata: Metadata = {
-  title: 'Class · Workspace Q',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return { title: `${tx('Class')} · Workspace Q`, robots: { index: false, follow: false } };
+}
 
 export const dynamic = 'force-dynamic';
 

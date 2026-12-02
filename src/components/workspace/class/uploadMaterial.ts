@@ -36,6 +36,6 @@ export async function uploadMaterial(
     });
     return result.ok ? null : result.error;
   } catch (error) {
-    return error instanceof Error ? error.message : 'Upload failed';
+    return error instanceof Error ? error.message : 'Upload failed.';
   }
 }

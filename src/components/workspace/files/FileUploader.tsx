@@ -6,7 +6,7 @@ import { upload } from '@vercel/blob/client';
 import { CheckCircle2, Loader2, UploadCloud, XCircle } from 'lucide-react';
 import { registerUpload } from '@/app/workspace-q/[offeringId]/files/actions';
 import { MAX_STUDENT_FILE_BYTES, allowedShareLevels, buildStudentBlobPathname, type ShareLevel } from '@/lib/workspace-files';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { fieldClass } from './ui';
 
@@ -47,7 +47,7 @@ export async function uploadOne(
     if (result.ok && result.fileId) opts.onSaved?.(result.fileId);
     return result.ok ? null : result.error;
   } catch (error) {
-    return error instanceof Error ? error.message : 'Upload failed';
+    return error instanceof Error ? error.message : 'Upload failed.';
   }
 }
 
@@ -63,6 +63,7 @@ export default function FileUploader({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
+  const tx = useTx();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const levels = allowedShareLevels(space === 'team');
@@ -89,7 +90,7 @@ export default function FileUploader({
         onProgress: (progress) => patch(index, { progress }),
         onSaving: () => patch(index, { state: 'saving', progress: 100 }),
       });
-      patch(index, error ? { state: 'error', error: error === 'tooBig' ? t('files.tooBig') : error } : { state: 'done' });
+      patch(index, error ? { state: 'error', error: error === 'tooBig' ? t('files.tooBig') : tx(error) } : { state: 'done' });
     }
     setBusy(false);
     if (inputRef.current) inputRef.current.value = '';

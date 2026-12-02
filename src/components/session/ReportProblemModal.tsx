@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { X, AlertCircle, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTranslation, type MessageKey } from '@/lib/i18n';
+import { useTranslation, useTx, type MessageKey } from '@/lib/i18n';
 
 interface Props {
   isOpen:  boolean;
@@ -27,6 +27,7 @@ const CATEGORIES: { key: MessageKey; value: string }[] = [
 
 export default function ReportProblemModal({ isOpen, onClose }: Props) {
   const { t } = useTranslation();
+  const tx = useTx();
   const modalRef   = useRef<HTMLDivElement>(null);
   const firstRef   = useRef<HTMLSelectElement>(null);
 
@@ -176,7 +177,7 @@ export default function ReportProblemModal({ isOpen, onClose }: Props) {
                     '[&>option]:bg-[#08212C]'
                   )}
                 >
-                  <option value="" disabled>— select —</option>
+                  <option value="" disabled>— {tx('select')} —</option>
                   {CATEGORIES.map((c) => (
                     <option key={c.value} value={c.value}>{t(c.key)}</option>
                   ))}

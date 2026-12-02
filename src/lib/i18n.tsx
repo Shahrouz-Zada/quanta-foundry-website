@@ -8,10 +8,11 @@
 // Strings live in lib/messages.ts; page copy in src/content/i18n/.
 // =============================================================================
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { translate, type Lang, type MessageKey, type TVars } from '@/lib/messages';
 import { LANG_COOKIE, LANG_COOKIE_MAX_AGE, LEGACY_LS_KEY, isLang } from '@/lib/lang';
+import { txFor } from '@/lib/ui-fr';
 
 export type { Lang, MessageKey } from '@/lib/messages';
 
@@ -73,6 +74,12 @@ export function I18nProvider({ children, initialLang = 'en', fromCookie = false 
 
 export function useTranslation() {
   return useContext(I18nContext);
+}
+
+/** tx('English text') → that text in the visitor's language (see lib/ui-fr). */
+export function useTx() {
+  const { lang } = useContext(I18nContext);
+  return useMemo(() => txFor(lang), [lang]);
 }
 
 /** Picks the copy for the current language from an { en, fr } pair. */

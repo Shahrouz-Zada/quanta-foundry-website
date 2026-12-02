@@ -18,12 +18,16 @@ import { EnrollmentRole } from '@prisma/client';
 import { auth } from '@/auth';
 import { toLearningSession } from '@/lib/session-content-adapter';
 import type { BriefContent } from '@/types/learning-session';
+import { getTx } from '@/lib/lang-server';
 
-export const metadata: Metadata = {
-  title: 'Workspace Q — Learning Session',
-  description: 'Quanta Foundry Learning Session',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tx = await getTx();
+  return {
+    title: `Workspace Q — ${tx('Learning Session')}`,
+    description: `Quanta Foundry ${tx('Learning Session')}`,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function LearningSessionPage(
   props: { params: Promise<{ offeringId: string; sessionSlug: string }> }

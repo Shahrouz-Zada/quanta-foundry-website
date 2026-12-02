@@ -13,7 +13,7 @@
 
 import { FileText, Download, Check, Loader2, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTranslation, type MessageKey } from '@/lib/i18n';
+import { useTranslation, useTx, type MessageKey } from '@/lib/i18n';
 import type { BriefContent } from '@/types/learning-session';
 
 export type BriefSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -91,6 +91,7 @@ interface Props {
 
 export default function ArtifactPanel({ content, onFieldChange, saveStatus, sessionLabel }: Props) {
   const { t } = useTranslation();
+  const tx = useTx();
 
   return (
     <div className="rounded-xl border border-[#18242B]/12 bg-white overflow-hidden shadow-sm">
@@ -102,7 +103,7 @@ export default function ArtifactPanel({ content, onFieldChange, saveStatus, sess
           </div>
           <div>
             <p className="text-sm font-semibold text-white">Prediction Problem Brief</p>
-            <p className="text-xs text-white/40">Project artifact · {sessionLabel}</p>
+            <p className="text-xs text-white/40">{tx('Project artifact')} · {sessionLabel}</p>
           </div>
         </div>
 
@@ -110,13 +111,13 @@ export default function ArtifactPanel({ content, onFieldChange, saveStatus, sess
           <SaveStatusIndicator status={saveStatus} label={t(`brief.status.${saveStatus}` as MessageKey)} />
           <button
             disabled
-            title="Template download (placeholder — will be enabled in Phase 2)"
+            title={tx('Template download (placeholder — will be enabled in Phase 2)')}
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-white/30 border border-white/10 cursor-not-allowed"
           >
             <Download size={12} />
-            Download template
+            {tx('Download template')}
             <span className="text-[10px] bg-white/8 text-white/25 px-1.5 py-0.5 rounded ml-1">
-              Phase 2
+              {tx('Phase 2')}
             </span>
           </button>
         </div>

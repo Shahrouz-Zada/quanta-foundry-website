@@ -6,6 +6,8 @@
 
 import { BookOpen, Presentation, Code2, Database, FileText, ExternalLink } from 'lucide-react';
 import type { SessionResource, ResourceType } from '@/types/learning-session';
+import { useTx } from '@/lib/i18n';
+import { txKey } from '@/lib/ui-fr';
 
 interface Props {
   resource: SessionResource;
@@ -31,24 +33,25 @@ const RESOURCE_BADGE: Record<ResourceType, string> = {
 };
 
 const RESOURCE_LABELS: Record<ResourceType, string> = {
-  reading:  'Reading',
-  deck:     'Teaching Deck',
-  notebook: 'Notebook',
-  dataset:  'Dataset',
-  template: 'Template',
-  link:     'Reference',
+  reading:  txKey('Reading'),
+  deck:     txKey('Teaching Deck'),
+  notebook: txKey('Notebook'),
+  dataset:  txKey('Dataset'),
+  template: txKey('Template'),
+  link:     txKey('Reference'),
 };
 
 const CTA_LABELS: Record<ResourceType, string> = {
-  reading:  'Read',
-  deck:     'Open Deck',
-  notebook: 'Open Notebook',
-  dataset:  'Download',
-  template: 'Download Template',
-  link:     'Open Link',
+  reading:  txKey('Read'),
+  deck:     txKey('Open Deck'),
+  notebook: txKey('Open Notebook'),
+  dataset:  txKey('Download'),
+  template: txKey('Download Template'),
+  link:     txKey('Open Link'),
 };
 
 export default function ResourceCard({ resource }: Props) {
+  const tx = useTx();
   const isAvailable = !!resource.url;
 
   return (
@@ -57,10 +60,10 @@ export default function ResourceCard({ resource }: Props) {
       <div className="flex items-center justify-between mb-4">
         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${RESOURCE_BADGE[resource.type]}`}>
           {RESOURCE_ICONS[resource.type]}
-          {RESOURCE_LABELS[resource.type]}
+          {tx(RESOURCE_LABELS[resource.type])}
         </span>
         {!isAvailable && (
-          <span className="text-xs text-[#5F6B70]">Coming soon</span>
+          <span className="text-xs text-[#5F6B70]">{tx('Coming soon')}</span>
         )}
       </div>
 
@@ -84,14 +87,14 @@ export default function ResourceCard({ resource }: Props) {
           rel={resource.url?.startsWith('/') ? undefined : 'noopener noreferrer'}
           className="mt-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[#2F8174] hover:text-[#1A6655] transition-colors"
         >
-          {CTA_LABELS[resource.type]}
+          {tx(CTA_LABELS[resource.type])}
           <ExternalLink size={11} />
         </a>
       ) : (
         <span className="mt-auto inline-flex items-center gap-1.5 text-xs font-medium text-[#5F6B70]/60 cursor-not-allowed">
-          {CTA_LABELS[resource.type]}
+          {tx(CTA_LABELS[resource.type])}
           <span className="text-[10px] bg-[#18242B]/6 text-[#5F6B70] px-1.5 py-0.5 rounded">
-            Placeholder
+            {tx('Placeholder')}
           </span>
         </span>
       )}

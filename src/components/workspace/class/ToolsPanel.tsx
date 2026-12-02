@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ExternalLink, Plus, X } from 'lucide-react';
 import { addTool, deleteTool } from '@/app/workspace-q/classes/materials-actions';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ToolView } from '@/lib/workspace-materials-server';
 import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace/files/ui';
@@ -12,6 +12,7 @@ import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace
 /** Links students need all term (F5.3). Staff add and remove them. */
 export default function ToolsPanel({ offeringId, tools, staff }: { offeringId: string; tools: ToolView[]; staff: boolean }) {
   const { t } = useTranslation();
+  const tx = useTx();
   const router = useRouter();
   const [label, setLabel] = useState('');
   const [url, setUrl] = useState('');
@@ -43,7 +44,7 @@ export default function ToolsPanel({ offeringId, tools, staff }: { offeringId: s
               {staff && (
                 <button
                   type="button"
-                  aria-label={`Remove ${tool.label}`}
+                  aria-label={tx('Remove {name}', { name: tool.label })}
                   onClick={() => remove.run(() => deleteTool({ toolId: tool.id }), () => router.refresh())}
                   className="ml-0.5 rounded p-1 text-[var(--wq-text-subtle)] hover:text-red-600"
                 >
@@ -66,11 +67,11 @@ export default function ToolsPanel({ offeringId, tools, staff }: { offeringId: s
             });
           }}
         >
-          <input className={cn(fieldClass, 'sm:w-44')} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name, e.g. Google Colab" aria-label="Tool name" maxLength={80} />
-          <input className={cn(fieldClass, 'min-w-0 flex-1')} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" aria-label="Tool address" maxLength={2000} />
+          <input className={cn(fieldClass, 'sm:w-44')} value={label} onChange={(e) => setLabel(e.target.value)} placeholder={tx('Name, e.g. Google Colab')} aria-label={tx('Tool name')} maxLength={80} />
+          <input className={cn(fieldClass, 'min-w-0 flex-1')} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" aria-label={tx('Tool address')} maxLength={2000} />
           <Button type="submit" pending={add.pending} disabled={!label.trim() || !url.trim()}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add tool
+            {tx('Add tool')}
           </Button>
         </form>
       )}
