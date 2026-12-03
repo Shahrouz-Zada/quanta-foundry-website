@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, FolderOpen, MapPin, Pencil, PlayCircle, Plus, Settings, Trash2, Trophy } from 'lucide-react';
+import { ArrowRight, CalendarDays, FolderOpen, MapPin, Pencil, PlayCircle, Plus, Rocket, Settings, Trash2, Trophy } from 'lucide-react';
+import { BUILDERS_NAME } from '@/lib/builders';
 import { deleteSession } from '@/app/workspace-q/classes/materials-actions';
 import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -24,6 +25,7 @@ export default function ClassHome({
   activities,
   nextSessionId,
   storageConnected,
+  builders = { open: false, show: false },
 }: {
   offering: { id: string; name: string };
   staff: boolean;
@@ -31,6 +33,8 @@ export default function ClassHome({
   activities: ActivitySummary[];
   nextSessionId: string | null;
   storageConnected: boolean;
+  /** Q Builders: whether the end-of-course invitation is open, and whether to show the link */
+  builders?: { open: boolean; show: boolean };
 }) {
   const { t, lang } = useTranslation();
   const tx = useTx();
@@ -67,6 +71,16 @@ export default function ClassHome({
               <FolderOpen className="h-4 w-4" aria-hidden="true" />
               {t('class.files')}
             </Link>
+            {builders.show && (
+              <Link
+                href={`/workspace-q/${offering.id}/builders`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border)] px-3 py-1.5 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)]"
+                data-testid="builders-link"
+              >
+                <Rocket className="h-4 w-4" aria-hidden="true" />
+                {BUILDERS_NAME}
+              </Link>
+            )}
             {staff && (
               <Link
                 href={`/workspace-q/${offering.id}/manage`}
@@ -83,6 +97,28 @@ export default function ClassHome({
           <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             {tx('File storage is not connected yet (STUDENT_FILES_READ_WRITE_TOKEN), so materials can’t be uploaded. Links, sessions and tools work.')}
           </p>
+        )}
+
+        {!staff && builders.open && (
+          <Link
+            href={`/workspace-q/${offering.id}/builders`}
+            className="group flex flex-col gap-3 rounded-2xl border-2 border-[var(--wq-accent)] bg-[var(--wq-card)] p-5 sm:flex-row sm:items-center sm:justify-between"
+            data-testid="builders-invite-card"
+          >
+            <span className="flex items-start gap-3">
+              <Rocket className="mt-0.5 h-6 w-6 shrink-0 text-[var(--wq-accent)]" aria-hidden="true" />
+              <span>
+                <span className="block font-semibold text-[var(--wq-text)]">{tx('The course is ending: join {name}', { name: BUILDERS_NAME })}</span>
+                <span className="block text-sm text-[var(--wq-text-muted)]">
+                  {tx('Choose whether to stay in touch, and prepare your team’s project page for the public showcase.')}
+                </span>
+              </span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 self-start rounded-lg bg-[var(--wq-accent)] px-3 py-1.5 text-sm font-medium text-white group-hover:bg-[var(--wq-accent-hover)] sm:self-auto">
+              {tx('Open')}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </Link>
         )}
 
         <ToolsPanel offeringId={offering.id} tools={data.tools} staff={staff} />

@@ -7,6 +7,7 @@
 
 import { activitiesFr } from './activities';
 import { boardFr } from './board';
+import { buildersFr } from './builders';
 import { classFr } from './class';
 import { coursesFr } from './courses';
 import { sessionsFr } from './sessions';
@@ -15,6 +16,7 @@ import { translateServerMessage } from '@/lib/server-messages';
 export const UI_FR: Record<string, string> = {
   ...activitiesFr,
   ...boardFr,
+  ...buildersFr,
   ...classFr,
   ...coursesFr,
   ...sessionsFr,

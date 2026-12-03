@@ -78,6 +78,13 @@ model User {
   discussionReads    DiscussionRead[]
   fileUploads     StudentFileVersion[] @relation("StudentFileUploader")
   pendingUploads  PendingUpload[]
+  /// Q Builders choices (each one opt-in, never pre-ticked; history in BuilderConsent)
+  buildersNews        Boolean   @default(false)
+  keepAccount         Boolean   @default(false)
+  openToOpportunities Boolean   @default(false)
+  buildersUpdatedAt   DateTime?
+  builderConsents     BuilderConsent[]
+  showcaseCredits     ShowcaseCredit[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 }
@@ -164,6 +171,9 @@ model Offering {
   activities       Activity[]
   /// Live session board: point values, exit-quiz bonus, class goal (see lib/live-board.ts)
   boardSettings    Json?
+  /// End-of-course invitation to Q Builders: shown to the class's students while set
+  buildersInviteOpenAt DateTime?
+  showcaseProjects ShowcaseProject[]
   boardSessions    BoardSession[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
@@ -1060,5 +1070,86 @@ model BoardEvent {
 
   @@index([boardSessionId, createdAt])
   @@index([offeringId])
+  @@index([userId])
+}
+
+// =============================================================================
+// Q Builders: staying in touch after the course, and final projects shown in
+// public. Every choice is the student's own opt-in; a project goes public only
+// when staff publish it, and only the members who chose to be named appear.
+// =============================================================================
+
+/// One line per change of a Q Builders choice: what, yes or no, when, from where.
+model BuilderConsent {
+  id         String   @id @default(cuid())
+  userId     String
+  /// news | keepAccount | opportunities
+  kind       String
+  granted    Boolean
+  /// end-of-course | my-data
+  source     String
+  offeringId String?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// A team's (or a student's) final project page.
+model ShowcaseProject {
+  id          String    @id @default(cuid())
+  offeringId  String
+  /// team:<id> or user:<id>: one project page per team (or student) and class
+  ownerKey    String
+  teamId      String?
+  /// The page being edited (what the team writes)
+  title       String    @default("")
+  pitch       String    @default("")
+  problem     String    @default("")
+  demoUrl     String    @default("")
+  liveUrl     String    @default("")
+  repoUrl     String    @default("")
+  tags        String[]  @default([])
+  /// Up to 3 images chosen from the team's Files: [{ fileId, versionId, fileName }]
+  images      Json      @default("[]")
+  /// draft | submitted | changes
+  status      String    @default("draft")
+  /// Staff's message when asking for changes (the team sees it)
+  reviewNote  String    @default("")
+  submittedAt DateTime?
+  /// The public version, copied when staff publish (survives the class's data deletion)
+  published   Json?
+  publishedAt DateTime?
+  /// Public address: /builders/<slug>
+  slug        String?   @unique
+  featured    Boolean   @default(false)
+  createdById String?
+
+  offering    Offering  @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  credits     ShowcaseCredit[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([offeringId, ownerKey])
+  @@index([publishedAt])
+}
+
+/// Each member's own choice about being named on the project page. No row = not named.
+model ShowcaseCredit {
+  id          String          @id @default(cuid())
+  projectId   String
+  userId      String
+  named       Boolean         @default(false)
+  /// full | first
+  nameStyle   String          @default("full")
+  linkedinUrl String          @default("")
+  /// A private note to staff (for example "my face is in the video")
+  note        String          @default("")
+  project     ShowcaseProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([projectId, userId])
   @@index([userId])
 }

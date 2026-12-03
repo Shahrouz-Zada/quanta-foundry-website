@@ -85,6 +85,11 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
     await tx.boardSession.update({ where: { id: b.id }, data: { teams } });
   }
 
+  // Q Builders: their name goes from every project page; their choices and their history go.
+  await tx.showcaseCredit.deleteMany({ where: { userId } });
+  await tx.builderConsent.deleteMany({ where: { userId } });
+  await tx.showcaseProject.updateMany({ where: { createdById: userId }, data: { createdById: null } });
+
   // Individual activity answers, and the conversations about them.
   await tx.activitySubmission.deleteMany({ where: { userId } });
   await tx.discussionThread.deleteMany({ where: { ownerKey: `user:${userId}` } });
@@ -112,7 +117,10 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
   await tx.account.deleteMany({ where: { userId } });
   await tx.user.update({
     where: { id: userId },
-    data: { name: null, email: `deleted-${userId}@deleted.invalid`, emailVerified: null, image: null, deletedAt: now },
+    data: {
+      name: null, email: `deleted-${userId}@deleted.invalid`, emailVerified: null, image: null, deletedAt: now,
+      buildersNews: false, keepAccount: false, openToOpportunities: false, buildersUpdatedAt: now,
+    },
   });
 
   for (const offeringId of classes) {
@@ -165,6 +173,10 @@ export async function purgeClassData(offeringId: string, actorId: string | null,
     const answers = await tx.activitySubmission.deleteMany({ where: { offeringId } });
     const files = await tx.studentFile.deleteMany({ where: { offeringId } });
     await tx.boardSession.deleteMany({ where: { offeringId } }); // live board days and their points
+    // Q Builders: pages that were never published go; published pages stay (the team chose to show them),
+    // without their link to the team's Files.
+    await tx.showcaseProject.deleteMany({ where: { offeringId, publishedAt: null } });
+    await tx.showcaseProject.updateMany({ where: { offeringId }, data: { images: [], teamId: null, status: 'draft', reviewNote: '' } });
     await tx.teamAudit.deleteMany({ where: { offeringId } });
     await tx.teamMember.deleteMany({ where: { offeringId } });
     const teams = await tx.team.deleteMany({ where: { offeringId } });
@@ -185,7 +197,11 @@ export async function purgeClassData(offeringId: string, actorId: string | null,
 
     // Students who now have no class at all: their account goes too.
     const leftovers = await tx.user.findMany({
-      where: { id: { in: learners }, deletedAt: null, enrollments: { none: {} }, globalRole: { not: 'ADMIN' } },
+      // Kept: students who asked to keep their account, and those named on a published project page.
+      where: {
+        id: { in: learners }, deletedAt: null, enrollments: { none: {} }, globalRole: { not: 'ADMIN' }, keepAccount: false,
+        showcaseCredits: { none: { named: true, project: { publishedAt: { not: null } } } },
+      },
       select: { id: true, email: true, globalRole: true },
     });
     const extraPaths: string[] = [];
@@ -266,6 +282,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       'answers/          your activity answers, and your team’s',
       'marks.md          your released marks and feedback (if any)',
       'live-board.md     your attendance, roles and points on the live board (if any)',
+      'q-builders.md     your Q Builders choices and project pages (if any)',
       'messages.md       the messages you wrote',
       '',
       offering.dataDeleteAfter ? `This class's student data is deleted on ${offering.dataDeleteAfter.toISOString().slice(0, 10)}.` : '',
@@ -385,6 +402,38 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
     );
   }
   if (boardCount) yield { name: 'live-board.md', data: boardLines.join('\n'), date: now };
+
+  // Q Builders: their choices (with history) and the project pages they appear on
+  const me = await privacyDb.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: {
+      buildersNews: true, keepAccount: true, openToOpportunities: true,
+      builderConsents: { orderBy: { createdAt: 'asc' }, select: { kind: true, granted: true, source: true, createdAt: true } },
+      showcaseCredits: { where: { project: { offeringId } }, select: { named: true, nameStyle: true, linkedinUrl: true, note: true, project: { select: { title: true, slug: true, publishedAt: true } } } },
+    },
+  });
+  if (me.builderConsents.length || me.showcaseCredits.length) {
+    const yes = (b: boolean) => (b ? 'yes' : 'no');
+    const qb = [
+      `# Q Builders`,
+      '',
+      `- News from Q Builders: ${yes(me.buildersNews)}`,
+      `- Keep my account after the class's data is deleted: ${yes(me.keepAccount)}`,
+      `- Open to opportunities from partners: ${yes(me.openToOpportunities)}`,
+      '',
+      '## History of your choices',
+      '',
+      ...me.builderConsents.map((c) => `- ${c.createdAt.toISOString()} · ${c.kind}: ${yes(c.granted)} (${c.source})`),
+      '',
+      '## Project pages',
+      '',
+      ...me.showcaseCredits.map(
+        (c) =>
+          `- ${c.project.title || '(untitled)'} · ${c.project.publishedAt ? `published${c.project.slug ? ` at /builders/${c.project.slug}` : ''}` : 'not published'} · your name: ${c.named ? `shown (${c.nameStyle === 'first' ? 'first name' : 'full name'})` : 'not shown'}${c.linkedinUrl ? ` · LinkedIn: ${c.linkedinUrl}` : ''}${c.note ? ` · note to staff: ${c.note}` : ''}`,
+      ),
+    ];
+    yield { name: 'q-builders.md', data: qb.join('\n'), date: now };
+  }
 
   // Messages they wrote
   const messages = await privacyDb.discussionMessage.findMany({

@@ -8,6 +8,7 @@ import NotInClass from './NotInClass';
 import RetentionNotice from '@/components/workspace/privacy/RetentionNotice';
 import { privacyDb } from '@/lib/privacy-server';
 import { getTx } from '@/lib/lang-server';
+import { buildersDb, projectOwnerKey } from '@/lib/builders-server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const tx = await getTx();
@@ -33,11 +34,17 @@ export default async function ClassHomePage({ params }: { params: Promise<{ offe
   if (check.status === 'not-enrolled') return <NotInClass email={check.email} />;
 
   const now = new Date();
-  const [data, activities, retention] = await Promise.all([
+  const [data, activities, retention, myProject] = await Promise.all([
     loadClassHome(offeringId, check.viewer.role, now),
     loadActivitySummaries(offeringId, check.viewer, now),
-    privacyDb.offering.findUniqueOrThrow({ where: { id: offeringId }, select: { dataDeleteAfter: true, dataDeletedAt: true } }),
+    privacyDb.offering.findUniqueOrThrow({ where: { id: offeringId }, select: { dataDeleteAfter: true, dataDeletedAt: true, buildersInviteOpenAt: true } }),
+    check.viewer.role === 'learner'
+      ? buildersDb.showcaseProject.findUnique({ where: { offeringId_ownerKey: { offeringId, ownerKey: projectOwnerKey(check.viewer) } }, select: { id: true } })
+      : null,
   ]);
+  // Q Builders: staff always; students while the invitation is open or once they have a project page.
+  const buildersOpen = Boolean(retention.buildersInviteOpenAt);
+  const builders = { open: buildersOpen, show: check.viewer.role === 'staff' || buildersOpen || Boolean(myProject) };
   const next = data.sessions.find((s) => s.startsAt && new Date(s.startsAt).getTime() + SESSION_LENGTH_MS > now.getTime());
 
   return (
@@ -52,6 +59,7 @@ export default async function ClassHomePage({ params }: { params: Promise<{ offe
       activities={activities}
       nextSessionId={next?.id ?? null}
       storageConnected={Boolean(studentFilesToken())}
+      builders={builders}
     />
     </>
   );

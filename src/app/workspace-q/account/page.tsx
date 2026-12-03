@@ -8,6 +8,10 @@ import { isPlatformAdmin } from '@/lib/courses';
 import { retentionStatus } from '@/lib/privacy';
 import DeleteAccount from '@/components/workspace/privacy/DeleteAccount';
 import { getLang } from '@/lib/lang-server';
+import { BUILDERS_NAME } from '@/lib/builders';
+import { loadChoices, myPublicCredits } from '@/lib/builders-server';
+import ChoicesForm from '@/components/workspace/builders/ChoicesForm';
+import RemoveMyName from '@/components/workspace/builders/RemoveMyName';
 
 const COPY = {
   en: {
@@ -27,6 +31,9 @@ const COPY = {
     zipNote: 'A ZIP with your files (and their earlier versions), your team’s files, your answers and the messages you wrote.',
     deleteTitle: 'Delete my account',
     staffNote: 'Instructor and administrator accounts can’t be deleted here, because classes depend on them. To delete a class’s student data, use its Class settings.',
+    builders: `${BUILDERS_NAME}: staying in touch`,
+    pages: 'Your name on public project pages',
+    pagesNote: 'You can take your name off a page at any time. The page stays, without your name.',
   },
   fr: {
     meta: 'Mes données · Workspace Q',
@@ -45,6 +52,9 @@ const COPY = {
     zipNote: 'Un ZIP avec vos fichiers (et leurs versions précédentes), les fichiers de votre équipe, vos réponses et les messages que vous avez écrits.',
     deleteTitle: 'Supprimer mon compte',
     staffNote: 'Les comptes enseignant et administrateur ne peuvent pas être supprimés ici, car des classes en dépendent. Pour supprimer les données des étudiants d’une classe, utilisez ses paramètres.',
+    builders: `${BUILDERS_NAME} : garder le contact`,
+    pages: 'Votre nom sur les pages de projets publiques',
+    pagesNote: 'Vous pouvez retirer votre nom d’une page à tout moment. La page reste, sans votre nom.',
   },
 };
 
@@ -73,6 +83,7 @@ export default async function MyDataPage() {
   });
   if (!user || user.deletedAt) redirect(`/workspace-q/signin?callbackUrl=${encodeURIComponent('/workspace-q/account')}`);
   const staff = isPlatformAdmin(user) || user.enrollments.some((e) => e.role === 'INSTRUCTOR');
+  const [choices, credits] = await Promise.all([loadChoices(session.user.id), myPublicCredits(session.user.id)]);
   const lang = await getLang();
   const c = COPY[lang];
   const day = (d: Date) => d.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
@@ -136,6 +147,34 @@ export default async function MyDataPage() {
             </p>
           )}
         </section>
+
+        {!staff && (
+          <section aria-labelledby="builders-heading" className="space-y-3">
+            <h2 id="builders-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+              {c.builders}
+            </h2>
+            <ChoicesForm offeringId={null} initial={choices} tone="dark" />
+          </section>
+        )}
+
+        {credits.length > 0 && (
+          <section aria-labelledby="pages-heading" className="space-y-3">
+            <h2 id="pages-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+              {c.pages}
+            </h2>
+            <ul className="space-y-2">
+              {credits.map((cr) => (
+                <li key={cr.projectId} data-testid="my-credit" className="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-900/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <Link href={`/builders/${cr.slug}`} className="font-semibold text-slate-100 hover:underline">
+                    {cr.title}
+                  </Link>
+                  <RemoveMyName projectId={cr.projectId} />
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-slate-500">{c.pagesNote}</p>
+          </section>
+        )}
 
         <section aria-labelledby="delete-heading" className="space-y-3">
           <h2 id="delete-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">

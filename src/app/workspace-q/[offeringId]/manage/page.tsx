@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { BookOpen, FolderOpen } from 'lucide-react';
+import { ArrowRight, BookOpen, FolderOpen, Rocket } from 'lucide-react';
+import { BUILDERS_NAME } from '@/lib/builders';
 import JoinCodeCard from '@/components/workspace/classes/JoinCodeCard';
 import TeamsPanel from '@/components/workspace/files/TeamsPanel';
 import RetentionCard from '@/components/workspace/privacy/RetentionCard';
@@ -124,6 +125,23 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
             }))
             .sort((a, b) => a.name.localeCompare(b.name))}
         />
+
+        <Link
+          href={`/workspace-q/${offeringId}/builders`}
+          className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-5 hover:border-[var(--wq-accent)]"
+          data-testid="manage-builders"
+        >
+          <span className="flex items-start gap-3">
+            <Rocket className="mt-0.5 h-5 w-5 shrink-0 text-[var(--wq-accent)]" aria-hidden="true" />
+            <span>
+              <span className="block font-semibold text-[var(--wq-text)]">{BUILDERS_NAME}</span>
+              <span className="mt-1 block text-sm text-[var(--wq-text-muted)]">
+                {tx('End of the course: open the invitation to stay in touch, show it on the projector, and review the teams’ project pages.')}
+              </span>
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-[var(--wq-text-muted)]" aria-hidden="true" />
+        </Link>
 
         <ExportCard offeringId={offeringId} sizes={exportSizes} deleteAfter={offering.dataDeleteAfter?.toISOString() ?? null} />
         <RetentionCard
