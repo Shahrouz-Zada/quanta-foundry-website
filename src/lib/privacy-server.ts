@@ -70,6 +70,21 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
   await tx.activityGradeAdjustment.deleteMany({ where: { userId } });
   await tx.$executeRaw`UPDATE "ActivityGrade" SET "memberIds" = array_remove("memberIds", ${userId}) WHERE ${userId} = ANY("memberIds")`;
 
+  // Live board: their personal points stay as team points, without their name;
+  // attendance, roles, typed quiz results and their place in the day's team list go.
+  await tx.boardEvent.updateMany({ where: { userId }, data: { userId: null } });
+  await tx.boardEvent.updateMany({ where: { createdById: userId }, data: { createdById: null } });
+  await tx.$executeRaw`UPDATE "BoardSession" SET "absentIds" = array_remove("absentIds", ${userId}) WHERE ${userId} = ANY("absentIds")`;
+  await tx.$executeRaw`UPDATE "BoardSession" SET "roles" = "roles" - ${userId}, "quizManual" = "quizManual" - ${userId} WHERE "roles" ? ${userId} OR "quizManual" ? ${userId}`;
+  await tx.$executeRaw`UPDATE "BoardSession" SET "reporter" = NULL WHERE "reporter"->>'userId' = ${userId}`;
+  const boardDays = await tx.$queryRaw<{ id: string; teams: unknown }[]>`SELECT "id", "teams" FROM "BoardSession" WHERE "teams"::text LIKE ${'%' + userId + '%'}`;
+  for (const b of boardDays) {
+    const teams = Array.isArray(b.teams)
+      ? (b.teams as { members?: { id: string }[] }[]).map((t) => ({ ...t, members: (t.members ?? []).filter((m) => m.id !== userId) }))
+      : [];
+    await tx.boardSession.update({ where: { id: b.id }, data: { teams } });
+  }
+
   // Individual activity answers, and the conversations about them.
   await tx.activitySubmission.deleteMany({ where: { userId } });
   await tx.discussionThread.deleteMany({ where: { ownerKey: `user:${userId}` } });
@@ -149,6 +164,7 @@ export async function purgeClassData(offeringId: string, actorId: string | null,
     await tx.activityGrade.deleteMany({ where: { offeringId } }); // own marks go with them
     const answers = await tx.activitySubmission.deleteMany({ where: { offeringId } });
     const files = await tx.studentFile.deleteMany({ where: { offeringId } });
+    await tx.boardSession.deleteMany({ where: { offeringId } }); // live board days and their points
     await tx.teamAudit.deleteMany({ where: { offeringId } });
     await tx.teamMember.deleteMany({ where: { offeringId } });
     const teams = await tx.team.deleteMany({ where: { offeringId } });
@@ -249,6 +265,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       'team-files/       your team’s shared files (current versions)',
       'answers/          your activity answers, and your team’s',
       'marks.md          your released marks and feedback (if any)',
+      'live-board.md     your attendance, roles and points on the live board (if any)',
       'messages.md       the messages you wrote',
       '',
       offering.dataDeleteAfter ? `This class's student data is deleted on ${offering.dataDeleteAfter.toISOString().slice(0, 10)}.` : '',
@@ -346,6 +363,28 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
     markLines.push('');
   }
   if (markCount) yield { name: 'marks.md', data: markLines.join('\n'), date: now };
+
+  // Live board: attendance, role, personal points and exit-quiz results, day by day
+  const boardDays = await privacyDb.boardSession.findMany({
+    where: { offeringId },
+    orderBy: { day: 'asc' },
+    select: { day: true, teams: true, absentIds: true, roles: true, quizManual: true, events: { where: { userId }, select: { kind: true, points: true } } },
+  });
+  const boardLines = [`# Live board in "${offering.name}"`, '', 'One line per class day where you were on the board: attendance, your role, the points you earned for your team.', ''];
+  let boardCount = 0;
+  for (const b of boardDays) {
+    const teams = Array.isArray(b.teams) ? (b.teams as { name?: string; members?: { id: string }[] }[]) : [];
+    const team = teams.find((t) => (t.members ?? []).some((m) => m.id === userId));
+    if (!team && b.events.length === 0) continue;
+    boardCount++;
+    const role = (b.roles as Record<string, string> | null)?.[userId];
+    const typed = (b.quizManual as Record<string, number> | null)?.[userId];
+    const points = b.events.reduce((sum, e) => sum + e.points, 0);
+    boardLines.push(
+      `- **${b.day}** · ${team?.name ?? '—'} · ${b.absentIds.includes(userId) ? 'absent' : 'present'}${role ? ` · role: ${role}` : ''} · your points: ${points}${typeof typed === 'number' ? ` · exit quiz (typed by staff): ${typed}` : ''}`,
+    );
+  }
+  if (boardCount) yield { name: 'live-board.md', data: boardLines.join('\n'), date: now };
 
   // Messages they wrote
   const messages = await privacyDb.discussionMessage.findMany({

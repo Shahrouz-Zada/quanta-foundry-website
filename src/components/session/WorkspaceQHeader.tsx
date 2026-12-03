@@ -14,7 +14,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
-import { Sun, Moon, ChevronDown, User, FolderOpen, BookOpen, MessagesSquare } from 'lucide-react';
+import { Sun, Moon, ChevronDown, User, FolderOpen, BookOpen, MessagesSquare, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation, useTx, type Lang, type MessageKey } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -54,6 +54,8 @@ export default function WorkspaceQHeader() {
   const onFiles = filesHref !== null && pathname === filesHref;
   const discussionHref = params?.offeringId ? `/workspace-q/${params.offeringId}/discussion` : null;
   const onDiscussion = discussionHref !== null && pathname === discussionHref;
+  const boardHref = params?.offeringId ? `/workspace-q/${params.offeringId}/board` : null;
+  const onBoard = boardHref !== null && pathname === boardHref;
   const classHref = params?.offeringId ? `/workspace-q/${params.offeringId}` : null;
   const onClass = classHref !== null && (pathname === classHref || pathname.startsWith(`${classHref}/materials/`) || pathname.startsWith(`${classHref}/activities/`));
 
@@ -202,6 +204,25 @@ export default function WorkspaceQHeader() {
               >
                 <MessagesSquare size={13} aria-hidden="true" />
                 <span className="hidden sm:inline">{t('discussion.nav')}</span>
+              </Link>
+            </>
+          )}
+
+          {boardHref && (
+            <>
+              <span className="text-white/15 text-sm select-none" aria-hidden="true">/</span>
+              <Link
+                href={boardHref}
+                aria-current={onBoard ? 'page' : undefined}
+                aria-label={tx('Live board')}
+                className={cn(
+                  'flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap rounded',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)]',
+                  onBoard ? 'text-white' : 'text-white/55 hover:text-white'
+                )}
+              >
+                <Trophy size={13} aria-hidden="true" />
+                <span className="hidden sm:inline">{tx('Live board')}</span>
               </Link>
             </>
           )}

@@ -162,6 +162,9 @@ model Offering {
   materials        ClassMaterial[]
   tools            ClassTool[]
   activities       Activity[]
+  /// Live session board: point values, exit-quiz bonus, class goal (see lib/live-board.ts)
+  boardSettings    Json?
+  boardSessions    BoardSession[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
@@ -805,6 +808,8 @@ model Activity {
   submissions    ActivitySubmission[]
   discussions    DiscussionThread[]
   grades         ActivityGrade[]
+  /// Live board sessions that use this quiz as their exit quiz
+  boardQuizzes   BoardSession[]
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
@@ -996,5 +1001,64 @@ model DiscussionRead {
   user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([threadId, userId])
+  @@index([userId])
+}
+
+// =============================================================================
+// Live session board: the Team Race inside Workspace Q. One BoardSession per
+// class and day (Paris date): attendance, roles, the random reporter, the
+// exit quiz; points are BoardEvents. Individual counts are for staff; the
+// projector and students see team scores. Deleted with the class's student
+// data (lib/privacy-server.ts).
+// =============================================================================
+
+model BoardSession {
+  id             String       @id @default(cuid())
+  offeringId     String
+  /// Paris date of the class, "2026-12-03"
+  day            String
+  /// Teams and members that day: [{ id, name, members: [{ id, name }] }]. Kept up to date during the day, then frozen.
+  teams          Json         @default("[]")
+  /// Students ticked absent
+  absentIds      String[]     @default([])
+  /// userId → role (Facilitator, Scribe, Skeptic, Timekeeper, Checker)
+  roles          Json         @default("{}")
+  rolesShown     Boolean      @default(false)
+  /// The random reporter on screen: { id, teamId, userId, state, until, points? }
+  reporter       Json?
+  /// Exit quiz: an individual quiz activity of the class (scores read automatically)
+  quizActivityId String?
+  /// userId → result typed by staff (overrides the quiz, or the only source without a quiz)
+  quizManual     Json         @default("{}")
+  /// When staff counted the quiz: the team bonus shows from then on
+  quizCountedAt  DateTime?
+
+  offering       Offering     @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  quizActivity   Activity?    @relation(fields: [quizActivityId], references: [id], onDelete: SetNull)
+  events         BoardEvent[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([offeringId, day])
+}
+
+model BoardEvent {
+  id             String       @id @default(cuid())
+  boardSessionId String
+  offeringId     String
+  /// The team that scored (kept as written, even if the team is deleted later)
+  teamId         String
+  /// The student who scored, if any (null for a team point, or after account deletion)
+  userId         String?
+  /// answer | milestone | member | reporter-nailed | reporter-partly | reporter-miss
+  kind           String
+  points         Int
+  createdById    String?
+
+  boardSession   BoardSession @relation(fields: [boardSessionId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@index([boardSessionId, createdAt])
+  @@index([offeringId])
   @@index([userId])
 }

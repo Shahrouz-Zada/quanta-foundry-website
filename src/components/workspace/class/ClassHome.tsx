@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, FolderOpen, MapPin, Pencil, PlayCircle, Plus, Settings, Trash2 } from 'lucide-react';
+import { CalendarDays, FolderOpen, MapPin, Pencil, PlayCircle, Plus, Settings, Trash2, Trophy } from 'lucide-react';
 import { deleteSession } from '@/app/workspace-q/classes/materials-actions';
 import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -52,6 +52,14 @@ export default function ClassHome({
             <h1 className="mt-1 text-2xl font-bold text-[var(--wq-text)] sm:text-3xl">{offering.name}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/workspace-q/${offering.id}/board`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--wq-accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--wq-accent-hover)]"
+              data-testid="board-link"
+            >
+              <Trophy className="h-4 w-4" aria-hidden="true" />
+              {tx('Live board')}
+            </Link>
             <Link
               href={`/workspace-q/${offering.id}/files`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border)] px-3 py-1.5 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)]"
