@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, History, MessageSquare } from 'lucide-react';
+import { ChevronDown, FileArchive, History, MessageSquare } from 'lucide-react';
 import CommentsToggle, { NewBadge } from '@/components/workspace/discussion/CommentsToggle';
 import { activityThreadKey } from '@/lib/discussions';
 import { getSubmissionVersion } from '@/app/workspace-q/classes/activity-actions';
@@ -20,6 +20,7 @@ export default function ActivityReview({ activity, rows, openReview = null }: { 
   const tx = useTx();
   const [filter, setFilter] = useState<'all' | 'submitted' | 'missing'>('all');
   const submitted = rows.filter((r) => r.submission.status === 'submitted' || r.submission.status === 'late').length;
+  const submittedOrSaved = rows.filter((r) => r.submission.id).length;
   const shown = rows.filter((r) =>
     filter === 'all' ? true : filter === 'submitted' ? r.submission.submittedAt : !r.submission.submittedAt,
   );
@@ -47,6 +48,16 @@ export default function ActivityReview({ activity, rows, openReview = null }: { 
             </span>
           )}
         </p>
+        <div className="flex flex-wrap items-center gap-2">
+        {submittedOrSaved > 0 && (
+          <a
+            href={`/api/workspace-q/activities/${activity.id}/export`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border)] px-2.5 py-1 text-xs font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)]"
+            data-testid="export-activity"
+          >
+            <FileArchive className="h-3.5 w-3.5" aria-hidden="true" /> {tx('Download all answers (ZIP)')}
+          </a>
+        )}
         <div className="flex gap-1 text-xs" role="group" aria-label={tx('Filter')}>
           {(['all', 'submitted', 'missing'] as const).map((f) => (
             <button
@@ -62,6 +73,7 @@ export default function ActivityReview({ activity, rows, openReview = null }: { 
               {f === 'all' ? tx('All') : f === 'submitted' ? tx('Submitted') : tx('Not submitted')}
             </button>
           ))}
+        </div>
         </div>
       </div>
       {scoredRows.length > 0 && items.length > 0 && (

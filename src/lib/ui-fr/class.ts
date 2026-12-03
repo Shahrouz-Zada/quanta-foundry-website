@@ -265,4 +265,20 @@ export const classFr: Record<string, string> = {
     'Page de la classe',
   'Class files':
     'Fichiers de la classe',
+  'about {size}':
+    'environ {size}',
+  'no files':
+    'aucun fichier',
+  'Download the class’s work':
+    'Télécharger le travail de la classe',
+  'ZIP files with one folder per team, or per student for individual activities: their answers, the links they gave (clickable) and the files they handed in, plus a table of who submitted and when.':
+    'Des fichiers ZIP avec un dossier par équipe, ou par étudiant pour les activités individuelles : leurs réponses, les liens donnés (cliquables) et les fichiers rendus, ainsi qu’un tableau indiquant qui a rendu et quand.',
+  'All activities':
+    'Toutes les activités',
+  'Everything in Files':
+    'Tout le contenu de Fichiers',
+  'Each activity also has its own download on its Answers tab. Large downloads can take a few minutes: keep the page open.':
+    'Chaque activité a aussi son propre téléchargement dans son onglet Réponses. Un gros téléchargement peut prendre quelques minutes : gardez la page ouverte.',
+  'Download before {date}, when the class’s student data is deleted.':
+    'Téléchargez avant le {date}, date de suppression des données des étudiants de la classe.',
 };

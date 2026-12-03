@@ -208,7 +208,7 @@ export async function classesDueForDeletion(now = new Date(), limit = 5): Promis
 // "Download my work": one student, one class
 // -----------------------------------------------------------------------------
 
-async function readStored(pathname: string, token: string): Promise<Uint8Array | null> {
+export async function readStored(pathname: string, token: string): Promise<Uint8Array | null> {
   try {
     const stored = await get(pathname, { access: 'private', token, useCache: false });
     if (!stored || stored.statusCode !== 200 || !stored.stream) return null;

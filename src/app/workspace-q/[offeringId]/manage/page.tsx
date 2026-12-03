@@ -5,6 +5,8 @@ import { BookOpen, FolderOpen } from 'lucide-react';
 import JoinCodeCard from '@/components/workspace/classes/JoinCodeCard';
 import TeamsPanel from '@/components/workspace/files/TeamsPanel';
 import RetentionCard from '@/components/workspace/privacy/RetentionCard';
+import ExportCard from '@/components/workspace/classes/ExportCard';
+import { classExportSizes } from '@/lib/class-export-server';
 import { filesDb, getClassViewer, offeringIdForSlug } from '@/lib/workspace-files-server';
 import { joinCodeStatus } from '@/lib/workspace-classes';
 import { getTx } from '@/lib/lang-server';
@@ -42,7 +44,7 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
     );
   }
 
-  const [offering, teams, enrolments, audits] = await Promise.all([
+  const [offering, teams, enrolments, audits, exportSizes] = await Promise.all([
     filesDb.offering.findUniqueOrThrow({
       where: { id: offeringId },
       select: { id: true, name: true, joinCode: true, joinCodeExpiresAt: true, dataDeleteAfter: true, dataDeletedAt: true },
@@ -60,6 +62,7 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
       },
     }),
     filesDb.teamAudit.findMany({ where: { offeringId }, select: { id: true, auditorTeamId: true, auditedTeamId: true } }),
+    classExportSizes(offeringId),
   ]);
 
   const nameOf = (u: { name: string | null; email: string }) => u.name?.trim() || u.email.split('@')[0];
@@ -122,6 +125,7 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
             .sort((a, b) => a.name.localeCompare(b.name))}
         />
 
+        <ExportCard offeringId={offeringId} sizes={exportSizes} deleteAfter={offering.dataDeleteAfter?.toISOString() ?? null} />
         <RetentionCard
           offeringId={offeringId}
           className={offering.name}

@@ -465,6 +465,8 @@ export const activitiesFr: Record<string, string> = {
     'Méthode et analyse',
   'Clarity of the result':
     'Clarté du résultat',
+  'Download all answers (ZIP)':
+    'Télécharger toutes les réponses (ZIP)',
   'Former team or student':
     'Ancienne équipe ou ancien étudiant',
 };
