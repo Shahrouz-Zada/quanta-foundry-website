@@ -22,6 +22,7 @@ import {
   type DraftImage,
   type PublishedProject,
 } from '@/lib/builders';
+import { sortAwards } from '@/lib/certificates';
 
 export const buildersDb = prisma as PrismaClient;
 
@@ -104,6 +105,8 @@ export interface ProjectView {
   publishedAt: string | null;
   slug: string | null;
   featured: boolean;
+  /** Cohort awards (kinds), best first */
+  awards: string[];
   /** The page has changes not yet published */
   pendingChanges: boolean;
   credits: CreditView[];
@@ -135,6 +138,7 @@ function differs(p: ProjectRow): boolean {
 export async function projectView(offeringId: string, ownerKey: string, row: ProjectRow | null): Promise<ProjectView> {
   const members = await eligibleMembers(offeringId, ownerKey, row?.id ?? null);
   const credits = row ? await buildersDb.showcaseCredit.findMany({ where: { projectId: row.id } }) : [];
+  const awards = row ? await buildersDb.showcaseAward.findMany({ where: { projectId: row.id }, select: { kind: true } }) : [];
   const byUser = new Map(credits.map((c) => [c.userId, c]));
   return {
     id: row?.id ?? null,
@@ -154,6 +158,7 @@ export async function projectView(offeringId: string, ownerKey: string, row: Pro
     publishedAt: row?.publishedAt?.toISOString() ?? null,
     slug: row?.slug ?? null,
     featured: row?.featured ?? false,
+    awards: sortAwards(awards.map((a) => a.kind)),
     pendingChanges: row ? row.publishedAt === null || differs(row) : false,
     credits: members.map((m) => {
       const c = byUser.get(m.id);
@@ -226,10 +231,24 @@ export async function publishProject(projectId: string, token: string) {
   if (old.length) await del(old, { token }).catch((e) => console.error('Q Builders: could not delete old images', e));
 }
 
+/** Project certificates not withdrawn list the project's awards as they are now. */
+export async function refreshCertificateAwards(projectIds: string[]) {
+  for (const projectId of new Set(projectIds)) {
+    const awards = await buildersDb.showcaseAward.findMany({ where: { projectId }, select: { kind: true } });
+    await buildersDb.certificate.updateMany({
+      where: { projectId, kind: 'project', revokedAt: null },
+      data: { awards: sortAwards(awards.map((a) => a.kind)) },
+    });
+  }
+}
+
 export async function unpublishProject(projectId: string, token: string | null) {
   const p = await buildersDb.showcaseProject.findUniqueOrThrow({ where: { id: projectId } });
   const old = (readPublished(p.published)?.images ?? []).map((i) => i.pathname);
   await buildersDb.showcaseProject.update({ where: { id: p.id }, data: { published: Prisma.DbNull, publishedAt: null, featured: false } });
+  // Awards go to published pages only.
+  await buildersDb.showcaseAward.deleteMany({ where: { projectId: p.id } });
+  await refreshCertificateAwards([p.id]);
   if (old.length && token) await del(old, { token }).catch((e) => console.error('Q Builders: could not delete images', e));
 }
 
@@ -245,6 +264,8 @@ export interface PublicProject {
   project: PublishedProject;
   /** Members who chose to be named, as they chose */
   credits: { name: string; linkedinUrl: string }[];
+  /** Cohort awards (kinds), best first */
+  awards: string[];
 }
 
 async function toPublic(rows: { id: string; slug: string | null; featured: boolean; publishedAt: Date | null; published: unknown }[]): Promise<PublicProject[]> {
@@ -253,6 +274,7 @@ async function toPublic(rows: { id: string; slug: string | null; featured: boole
     include: { user: { select: { name: true, email: true } } },
     orderBy: { createdAt: 'asc' },
   });
+  const awards = await buildersDb.showcaseAward.findMany({ where: { projectId: { in: rows.map((r) => r.id) } }, select: { projectId: true, kind: true } });
   return rows
     .filter((r) => r.slug && r.publishedAt && r.published)
     .map((r) => ({
@@ -264,10 +286,11 @@ async function toPublic(rows: { id: string; slug: string | null; featured: boole
         .filter((c) => c.projectId === r.id)
         .map((c) => ({ name: creditName(c.user.name?.trim() || null, c.nameStyle), linkedinUrl: c.linkedinUrl }))
         .filter((c) => c.name),
+      awards: sortAwards(awards.filter((a) => a.projectId === r.id).map((a) => a.kind)),
     }));
 }
 
-/** Published projects: Featured first, then the newest. */
+/** Published projects: Featured first, then those with an award, then the newest. */
 export async function publicProjects(): Promise<PublicProject[]> {
   const rows = await buildersDb.showcaseProject.findMany({
     where: { publishedAt: { not: null } },
@@ -275,7 +298,9 @@ export async function publicProjects(): Promise<PublicProject[]> {
     select: { id: true, slug: true, featured: true, publishedAt: true, published: true },
     take: 200,
   });
-  return toPublic(rows);
+  const list = await toPublic(rows);
+  const rank = (p: PublicProject) => (p.featured ? 2 : 0) + (p.awards.length ? 1 : 0);
+  return list.sort((a, b) => rank(b) - rank(a) || b.publishedAt.localeCompare(a.publishedAt));
 }
 
 export async function publicProject(slug: string): Promise<PublicProject | null> {

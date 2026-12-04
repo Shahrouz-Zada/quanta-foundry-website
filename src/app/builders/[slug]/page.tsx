@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ExternalLink, Linkedin, Star } from 'lucide-react';
+import { Award, ExternalLink, Linkedin, Star } from 'lucide-react';
+import { awardLabel } from '@/lib/certificates';
 import { publicProject } from '@/lib/builders-server';
 import { BUILDERS_NAME, linkedInShareUrl } from '@/lib/builders';
 import { getLang } from '@/lib/lang-server';
@@ -64,6 +65,16 @@ export default async function BuildersProjectPage({ params }: Params) {
             )}
           </p>
           <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">{project.title}</h1>
+          {p.awards.length > 0 && (
+            <ul className="flex flex-wrap gap-2" data-testid="project-awards">
+              {p.awards.map((k) => (
+                <li key={k} className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-3 py-1 text-sm font-semibold text-[#D4AF37]">
+                  <Award className="h-4 w-4" aria-hidden="true" />
+                  {awardLabel(k, lang)} · {project.course} {project.year}
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="text-lg leading-relaxed text-gray-300 sm:text-xl">{project.pitch}</p>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <ShareButtons shareUrl={linkedInShareUrl(pageUrl)} pageUrl={pageUrl} labels={{ share: c.share, copy: c.copy, copied: c.copied }} />

@@ -85,6 +85,7 @@ model User {
   buildersUpdatedAt   DateTime?
   builderConsents     BuilderConsent[]
   showcaseCredits     ShowcaseCredit[]
+  certificates        Certificate[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 }
@@ -174,6 +175,8 @@ model Offering {
   /// End-of-course invitation to Q Builders: shown to the class's students while set
   buildersInviteOpenAt DateTime?
   showcaseProjects ShowcaseProject[]
+  showcaseAwards   ShowcaseAward[]
+  certificates     Certificate[]
   boardSessions    BoardSession[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
@@ -1127,6 +1130,8 @@ model ShowcaseProject {
 
   offering    Offering  @relation(fields: [offeringId], references: [id], onDelete: Cascade)
   credits     ShowcaseCredit[]
+  awards      ShowcaseAward[]
+  certificates Certificate[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -1152,4 +1157,56 @@ model ShowcaseCredit {
 
   @@unique([projectId, userId])
   @@index([userId])
+}
+
+/// Q Builders cohort awards: given by staff to published projects, each kind at most once per class.
+model ShowcaseAward {
+  id         String          @id @default(cuid())
+  offeringId String
+  projectId  String
+  /// best | technical | impact | presentation
+  kind       String
+  createdAt  DateTime        @default(now())
+
+  offering   Offering        @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  project    ShowcaseProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([offeringId, kind])
+  @@index([projectId])
+}
+
+/// A certificate issued by staff. What it says is copied when issued, so it
+/// stays the same after the class's data is deleted.
+model Certificate {
+  id           String    @id @default(cuid())
+  /// Public verification code: /certificates/<code>
+  code         String    @unique
+  /// course:<offeringId>:<userId> or project:<projectId>:<userId> (one of each per person)
+  key          String    @unique
+  /// course | project
+  kind         String
+  userId       String
+  offeringId   String?
+  projectId    String?
+  /// As printed on the certificate
+  name         String
+  courseName   String
+  projectTitle String    @default("")
+  /// Award kinds of the project (project certificates)
+  awards       String[]  @default([])
+  issuedById   String?
+  issuerName   String    @default("")
+  issuedAt     DateTime  @default(now())
+  /// The holder can turn the public verification page off
+  publicLink   Boolean   @default(true)
+  /// Withdrawn by staff
+  revokedAt    DateTime?
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offering     Offering?        @relation(fields: [offeringId], references: [id], onDelete: SetNull)
+  project      ShowcaseProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([offeringId])
+  @@index([projectId])
 }

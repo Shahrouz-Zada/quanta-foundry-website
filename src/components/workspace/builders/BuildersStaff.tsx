@@ -3,9 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Download, ExternalLink, EyeOff, MessageSquareWarning, Projector, Rocket, Send, Star } from 'lucide-react';
+import { Award, Download, ExternalLink, EyeOff, MessageSquareWarning, Projector, Rocket, Send, Star } from 'lucide-react';
 import { reviewProject, setBuildersInvite, setFeatured, unpublish } from '@/app/workspace-q/classes/builders-actions';
-import { useTx } from '@/lib/i18n';
+import { useTranslation, useTx } from '@/lib/i18n';
+import { AWARD_KINDS, awardLabel, type AwardKind } from '@/lib/certificates';
+import { setProjectAward } from '@/app/workspace-q/classes/certificates-actions';
+import type { CertificateView } from '@/lib/certificates-server';
+import CertificatesPanel from './CertificatesPanel';
 import { cn } from '@/lib/utils';
 import { BUILDERS_NAME } from '@/lib/builders';
 import type { ProjectView } from '@/lib/builders-server';
@@ -19,15 +23,26 @@ export default function BuildersStaff({
   inviteOpen,
   optedIn,
   projects,
+  students = [],
+  certificates = [],
+  projectToIssue = 0,
 }: {
   offeringId: string;
   className: string;
   inviteOpen: boolean;
   optedIn: number;
   projects: ProjectView[];
+  /** The class's students, for course certificates */
+  students?: { id: string; name: string }[];
+  certificates?: CertificateView[];
+  /** Members named on published pages who have no project certificate yet */
+  projectToIssue?: number;
 }) {
   const tx = useTx();
   const waiting = projects.filter((p) => p.status === 'submitted');
+  // Who holds each award of the class
+  const holders: Partial<Record<AwardKind, ProjectView>> = {};
+  for (const p of projects) for (const k of p.awards) holders[k as AwardKind] = p;
   const others = projects.filter((p) => p.status !== 'submitted');
   return (
     <div className="flex-1 bg-[var(--wq-canvas)] pb-20">
@@ -65,11 +80,13 @@ export default function BuildersStaff({
           ) : (
             <ul className="space-y-4">
               {[...waiting, ...others].map((p) => (
-                <ProjectCard key={p.id} project={p} />
+                <ProjectCard key={p.id} project={p} holders={holders} />
               ))}
             </ul>
           )}
         </section>
+
+        <CertificatesPanel offeringId={offeringId} students={students} certificates={certificates} projectToIssue={projectToIssue} />
       </div>
     </div>
   );
@@ -122,8 +139,9 @@ function InviteCard({ offeringId, open, optedIn }: { offeringId: string; open: b
   );
 }
 
-function ProjectCard({ project: p }: { project: ProjectView }) {
+function ProjectCard({ project: p, holders }: { project: ProjectView; holders: Partial<Record<AwardKind, ProjectView>> }) {
   const tx = useTx();
+  const { lang } = useTranslation();
   const router = useRouter();
   const act = useAction();
   const [asking, setAsking] = useState(false);
@@ -244,6 +262,37 @@ function ProjectCard({ project: p }: { project: ProjectView }) {
           </>
         )}
       </div>
+      {p.publishedAt && (
+        <div className="flex flex-wrap items-center gap-1.5" data-testid="awards">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[var(--wq-text-muted)]">
+            <Award className="h-3.5 w-3.5" aria-hidden="true" />
+            {tx('Awards')}
+          </span>
+          {AWARD_KINDS.map((k) => {
+            const holder = holders[k];
+            const mine = holder?.id === p.id;
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={mine}
+                disabled={act.pending}
+                onClick={() => act.run(() => setProjectAward({ projectId: p.id!, kind: k, on: !mine }), done)}
+                className={cn(
+                  'rounded-full border px-2.5 py-0.5 text-xs font-medium disabled:opacity-50',
+                  mine ? 'border-amber-400 bg-amber-100 text-amber-900' : 'border-[var(--wq-border)] text-[var(--wq-text-muted)] hover:border-[var(--wq-border-hover)]',
+                )}
+                title={holder && !mine ? tx('Now given to {project}: click to move it here', { project: holder.title }) : undefined}
+                data-testid="award-chip"
+                data-kind={k}
+              >
+                {awardLabel(k, lang)}
+                {holder && !mine && <span className="text-[var(--wq-text-subtle)]"> · {holder.ownerLabel}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {p.status === 'submitted' && named.length === 0 && (
         <p className="text-xs text-amber-800">{tx('Nobody in the team has agreed to be named yet: the page can’t be published.')}</p>
       )}

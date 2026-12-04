@@ -89,6 +89,8 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
   await tx.showcaseCredit.deleteMany({ where: { userId } });
   await tx.builderConsent.deleteMany({ where: { userId } });
   await tx.showcaseProject.updateMany({ where: { createdById: userId }, data: { createdById: null } });
+  // Their certificates (and so their verification pages) go.
+  await tx.certificate.deleteMany({ where: { userId } });
 
   // Individual activity answers, and the conversations about them.
   await tx.activitySubmission.deleteMany({ where: { userId } });
@@ -197,10 +199,12 @@ export async function purgeClassData(offeringId: string, actorId: string | null,
 
     // Students who now have no class at all: their account goes too.
     const leftovers = await tx.user.findMany({
-      // Kept: students who asked to keep their account, and those named on a published project page.
+      // Kept: students who asked to keep their account, those named on a published project page,
+      // and those holding a certificate (so they can still download it or turn its page off).
       where: {
         id: { in: learners }, deletedAt: null, enrollments: { none: {} }, globalRole: { not: 'ADMIN' }, keepAccount: false,
         showcaseCredits: { none: { named: true, project: { publishedAt: { not: null } } } },
+        certificates: { none: { revokedAt: null } },
       },
       select: { id: true, email: true, globalRole: true },
     });
@@ -282,7 +286,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       'answers/          your activity answers, and your team’s',
       'marks.md          your released marks and feedback (if any)',
       'live-board.md     your attendance, roles and points on the live board (if any)',
-      'q-builders.md     your Q Builders choices and project pages (if any)',
+      'q-builders.md     your Q Builders choices, project pages and certificates (if any)',
       'messages.md       the messages you wrote',
       '',
       offering.dataDeleteAfter ? `This class's student data is deleted on ${offering.dataDeleteAfter.toISOString().slice(0, 10)}.` : '',
@@ -410,9 +414,10 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       buildersNews: true, keepAccount: true, openToOpportunities: true,
       builderConsents: { orderBy: { createdAt: 'asc' }, select: { kind: true, granted: true, source: true, createdAt: true } },
       showcaseCredits: { where: { project: { offeringId } }, select: { named: true, nameStyle: true, linkedinUrl: true, note: true, project: { select: { title: true, slug: true, publishedAt: true } } } },
+      certificates: { where: { offeringId }, orderBy: { issuedAt: 'asc' }, select: { kind: true, code: true, name: true, courseName: true, projectTitle: true, awards: true, issuedAt: true, publicLink: true, revokedAt: true } },
     },
   });
-  if (me.builderConsents.length || me.showcaseCredits.length) {
+  if (me.builderConsents.length || me.showcaseCredits.length || me.certificates.length) {
     const yes = (b: boolean) => (b ? 'yes' : 'no');
     const qb = [
       `# Q Builders`,
@@ -430,6 +435,13 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       ...me.showcaseCredits.map(
         (c) =>
           `- ${c.project.title || '(untitled)'} · ${c.project.publishedAt ? `published${c.project.slug ? ` at /builders/${c.project.slug}` : ''}` : 'not published'} · your name: ${c.named ? `shown (${c.nameStyle === 'first' ? 'first name' : 'full name'})` : 'not shown'}${c.linkedinUrl ? ` · LinkedIn: ${c.linkedinUrl}` : ''}${c.note ? ` · note to staff: ${c.note}` : ''}`,
+      ),
+      '',
+      '## Certificates',
+      '',
+      ...me.certificates.map(
+        (c) =>
+          `- ${c.kind === 'course' ? `Course certificate: ${c.courseName}` : `Project certificate: ${c.projectTitle} (${c.courseName})`} · name on it: ${c.name}${c.awards.length ? ` · awards: ${c.awards.join(', ')}` : ''} · issued ${c.issuedAt.toISOString().slice(0, 10)} · code ${c.code} · ${c.revokedAt ? 'withdrawn' : c.publicLink ? `public verification page: /certificates/${c.code}` : 'verification page turned off'}`,
       ),
     ];
     yield { name: 'q-builders.md', data: qb.join('\n'), date: now };

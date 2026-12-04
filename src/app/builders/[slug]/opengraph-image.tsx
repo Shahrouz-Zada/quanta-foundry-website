@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { publicProject } from '@/lib/builders-server';
 import { BUILDERS_NAME } from '@/lib/builders';
+import { awardLabel } from '@/lib/certificates';
 
 export const alt = BUILDERS_NAME;
 export const size = { width: 1200, height: 630 };
@@ -25,6 +26,9 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ slu
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <div style={{ display: 'flex', fontSize: title.length > 40 ? 60 : 76, fontWeight: 800, lineHeight: 1.1 }}>{title}</div>
+          {p?.awards.length ? (
+            <div style={{ display: 'flex', fontSize: 28, color: '#D4AF37', fontWeight: 700 }}>{p.awards.map((k) => awardLabel(k)).join(' · ')}</div>
+          ) : null}
           {pitch ? <div style={{ display: 'flex', fontSize: 32, color: '#cbd5e1', lineHeight: 1.35 }}>{pitch.length > 150 ? `${pitch.slice(0, 147)}…` : pitch}</div> : null}
           {tags.length > 0 ? (
             <div style={{ display: 'flex', gap: 12 }}>

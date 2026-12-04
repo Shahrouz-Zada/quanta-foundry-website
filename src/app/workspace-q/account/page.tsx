@@ -12,6 +12,9 @@ import { BUILDERS_NAME } from '@/lib/builders';
 import { loadChoices, myPublicCredits } from '@/lib/builders-server';
 import ChoicesForm from '@/components/workspace/builders/ChoicesForm';
 import RemoveMyName from '@/components/workspace/builders/RemoveMyName';
+import MyCertificates from '@/components/workspace/builders/MyCertificates';
+import { myCertificates } from '@/lib/certificates-server';
+import { SITE_URL } from '@/lib/constants';
 
 const COPY = {
   en: {
@@ -34,6 +37,7 @@ const COPY = {
     builders: `${BUILDERS_NAME}: staying in touch`,
     pages: 'Your name on public project pages',
     pagesNote: 'You can take your name off a page at any time. The page stays, without your name.',
+    certificates: 'Your certificates',
   },
   fr: {
     meta: 'Mes données · Workspace Q',
@@ -55,6 +59,7 @@ const COPY = {
     builders: `${BUILDERS_NAME} : garder le contact`,
     pages: 'Votre nom sur les pages de projets publiques',
     pagesNote: 'Vous pouvez retirer votre nom d’une page à tout moment. La page reste, sans votre nom.',
+    certificates: 'Vos certificats',
   },
 };
 
@@ -83,7 +88,7 @@ export default async function MyDataPage() {
   });
   if (!user || user.deletedAt) redirect(`/workspace-q/signin?callbackUrl=${encodeURIComponent('/workspace-q/account')}`);
   const staff = isPlatformAdmin(user) || user.enrollments.some((e) => e.role === 'INSTRUCTOR');
-  const [choices, credits] = await Promise.all([loadChoices(session.user.id), myPublicCredits(session.user.id)]);
+  const [choices, credits, certificates] = await Promise.all([loadChoices(session.user.id), myPublicCredits(session.user.id), myCertificates(session.user.id)]);
   const lang = await getLang();
   const c = COPY[lang];
   const day = (d: Date) => d.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
@@ -147,6 +152,15 @@ export default async function MyDataPage() {
             </p>
           )}
         </section>
+
+        {certificates.length > 0 && (
+          <section aria-labelledby="certs-heading" className="space-y-3">
+            <h2 id="certs-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+              {c.certificates}
+            </h2>
+            <MyCertificates certificates={certificates} siteUrl={SITE_URL} />
+          </section>
+        )}
 
         {!staff && (
           <section aria-labelledby="builders-heading" className="space-y-3">

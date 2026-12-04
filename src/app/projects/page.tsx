@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { projectsAndNotes } from '@/data/projects';
 import { isPublicWebProject, getOutputTypeLabel } from '@/lib/project-utils';
 import { getLang } from '@/lib/lang-server';
+import { publicProjects as builderProjects, type PublicProject } from '@/lib/builders-server';
+import { BUILDERS_NAME } from '@/lib/builders';
+import BuildersCard from '@/components/builders/BuildersCard';
 
 const COPY = {
   en: {
@@ -18,6 +21,9 @@ const COPY = {
     explore: 'Explore Workspace Q →',
     more: 'Read More',
     footer: 'All projects are manually reviewed and curated by the Quanta Foundry team. No project is automatically published.',
+    fromBuilders: `From ${BUILDERS_NAME}`,
+    fromBuildersLead: 'Projects built by our students in their courses, reviewed by their instructor.',
+    allBuilders: `All ${BUILDERS_NAME} projects →`,
     domains: {
       'quantitative-finance': 'Quant Finance',
       'ai-ml': 'AI & ML',
@@ -40,6 +46,9 @@ const COPY = {
     explore: 'Découvrir Workspace Q →',
     more: 'En savoir plus',
     footer: 'Tous les projets sont relus et sélectionnés par l’équipe Quanta Foundry. Aucun projet n’est publié automatiquement.',
+    fromBuilders: `Issus de ${BUILDERS_NAME}`,
+    fromBuildersLead: 'Des projets construits par nos étudiants pendant leurs cours, relus par leur enseignant.',
+    allBuilders: `Tous les projets ${BUILDERS_NAME} →`,
     domains: {
       'quantitative-finance': 'Finance quantitative',
       'ai-ml': 'IA et ML',
@@ -67,6 +76,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// Q Builders projects are read from the database at each visit.
+export const dynamic = 'force-dynamic';
+
 const DOMAIN_COLORS: Record<string, string> = {
   'quantitative-finance':  'var(--color-gold)',
   'ai-ml':                 '#4A90E2',
@@ -82,6 +94,13 @@ export default async function ProjectsPage() {
   const DOMAIN_LABELS = c.domains;
   // Only public-web projects are rendered — all others are invisible by design
   const publicProjects = projectsAndNotes.filter(isPublicWebProject);
+  // Q Builders: Featured and awarded projects first. The page still works if the database can't be reached.
+  let builders: PublicProject[] = [];
+  try {
+    builders = (await builderProjects()).slice(0, 6);
+  } catch (error) {
+    console.error('Projects page: Q Builders projects could not be loaded', error);
+  }
 
   return (
     <main
@@ -110,8 +129,28 @@ export default async function ProjectsPage() {
           </p>
         </div>
 
-        {/* Empty state — shown when no public-web projects exist yet */}
-        {publicProjects.length === 0 && (
+        {/* Q Builders: students' projects, on top */}
+        {builders.length > 0 && (
+          <section aria-labelledby="builders-title" className="mb-16" data-testid="projects-builders">
+            <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 id="builders-title" className="text-2xl font-bold text-white">{c.fromBuilders}</h2>
+                <p className="mt-1 text-sm text-gray-400">{c.fromBuildersLead}</p>
+              </div>
+              <Link href="/builders" className="text-sm font-semibold text-[#4A90E2] hover:text-white">
+                {c.allBuilders}
+              </Link>
+            </div>
+            <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {builders.map((p) => (
+                <BuildersCard key={p.slug} p={p} lang={lang} />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Empty state — shown when nothing is published yet */}
+        {publicProjects.length === 0 && builders.length === 0 && (
           <div className="text-center py-24">
             <div
               className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white/5 border border-white/10 mb-6 text-4xl"

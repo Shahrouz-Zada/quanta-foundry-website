@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ExternalLink, FolderOpen, ImageIcon, Rocket, Send } from 'lucide-react';
+import { ExternalLink, FileBadge, FolderOpen, ImageIcon, Rocket, Send } from 'lucide-react';
 import { saveProjectDraft, setMyCredit, submitProject, type BuildersResult } from '@/app/workspace-q/classes/builders-actions';
 import { useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -28,6 +28,7 @@ export default function BuildersStudent({
   me,
   images,
   inTeam,
+  certificates = 0,
 }: {
   offeringId: string;
   className: string;
@@ -36,6 +37,8 @@ export default function BuildersStudent({
   me: string;
   images: ImageOption[];
   inTeam: boolean;
+  /** How many valid certificates the student has from this class */
+  certificates?: number;
 }) {
   const tx = useTx();
   return (
@@ -51,6 +54,20 @@ export default function BuildersStudent({
             {tx('The course ends, the building goes on. Stay in touch with the Quanta Foundry builders community, and show what your team built.')}
           </p>
         </header>
+
+        {certificates > 0 && (
+          <Link
+            href="/workspace-q/account"
+            className="flex items-center gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 hover:border-amber-400"
+            data-testid="my-certs-notice"
+          >
+            <FileBadge className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>
+              <strong>{certificates === 1 ? tx('Your certificate is ready.') : tx('Your {n} certificates are ready.', { n: certificates })}</strong>{' '}
+              {tx('Open My data for the PDF and the LinkedIn button.')}
+            </span>
+          </Link>
+        )}
 
         <section aria-labelledby="choices-title" className="space-y-3">
           <h2 id="choices-title" className="text-sm font-semibold uppercase tracking-wide text-[var(--wq-text-muted)]">

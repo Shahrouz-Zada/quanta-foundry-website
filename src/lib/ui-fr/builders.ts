@@ -191,4 +191,62 @@ export const buildersFr: Record<string, string> = {
     'Choisissez si vous voulez garder le contact, et préparez la page du projet de votre équipe pour la vitrine publique.',
   'Open':
     'Ouvrir',
+  'Awards':
+    'Distinctions',
+  'Now given to {project}: click to move it here':
+    'Actuellement attribuée à {project} : cliquez pour la déplacer ici',
+  'Your certificate is ready.':
+    'Votre certificat est prêt.',
+  'Your {n} certificates are ready.':
+    'Vos {n} certificats sont prêts.',
+  'Open My data for the PDF and the LinkedIn button.':
+    'Ouvrez Mes données pour le PDF et le bouton LinkedIn.',
+  '1 certificate issued.':
+    '1 certificat délivré.',
+  '{n} certificates issued.':
+    '{n} certificats délivrés.',
+  'Certificates':
+    'Certificats',
+  'Students find their certificates under My data: a PDF to download, a button to add it to their LinkedIn profile, and a public page where an employer can check it.':
+    'Les étudiants retrouvent leurs certificats dans Mes données : un PDF à télécharger, un bouton pour l’ajouter à leur profil LinkedIn, et une page publique où un employeur peut le vérifier.',
+  'Course certificates':
+    'Certificats de cours',
+  'Tick the students who completed the course.':
+    'Cochez les étudiants qui ont terminé le cours.',
+  'No students in this class.':
+    'Aucun étudiant dans cette classe.',
+  'All students without a certificate':
+    'Tous les étudiants sans certificat',
+  'Issue course certificates ({n})':
+    'Délivrer les certificats de cours ({n})',
+  'Project certificates':
+    'Certificats de projet',
+  'For each member named on a published project page. The certificate lists the project’s awards and follows any change to them.':
+    'Pour chaque membre nommé sur une page de projet publiée. Le certificat indique les distinctions du projet et suit leurs changements.',
+  'Issue project certificates ({n} new)':
+    'Délivrer les certificats de projet ({n} nouveaux)',
+  'Withdrawn':
+    'Retiré',
+  'Issued on {date}':
+    'Délivré le {date}',
+  'Withdraw':
+    'Retirer',
+  'Course certificate':
+    'Certificat de cours',
+  'Project certificate':
+    'Certificat de projet',
+  'Download the PDF':
+    'Télécharger le PDF',
+  'Add to my LinkedIn profile':
+    'Ajouter à mon profil LinkedIn',
+  'Copy the verification link':
+    'Copier le lien de vérification',
+  'Public verification page: on. Anyone with the link can check your name, the course and the date.':
+    'Page de vérification publique : activée. Toute personne qui a le lien peut vérifier votre nom, le cours et la date.',
+  'Public verification page: off. The link shows nothing; LinkedIn and employers can’t check it.':
+    'Page de vérification publique : désactivée. Le lien n’affiche rien ; LinkedIn et les employeurs ne peuvent pas le vérifier.',
+  'Turn off':
+    'Désactiver',
+  'Turn on':
+    'Activer',
 };

@@ -5,6 +5,7 @@ import { attachableFiles } from '@/lib/workspace-activities-server';
 import { buildersDb, loadChoices, loadClassProjects, loadMyProject, optedInRows } from '@/lib/builders-server';
 import { BUILDERS_NAME, MAX_IMAGE_BYTES, isImageName } from '@/lib/builders';
 import { getTx } from '@/lib/lang-server';
+import { classCertificates, myCertificates, projectCertificatesToIssue } from '@/lib/certificates-server';
 import BuildersStaff from '@/components/workspace/builders/BuildersStaff';
 import BuildersStudent from '@/components/workspace/builders/BuildersStudent';
 import NotInClass from '../NotInClass';
@@ -32,8 +33,28 @@ export default async function ClassBuildersPage({ params }: { params: Promise<{ 
   const offering = await buildersDb.offering.findUniqueOrThrow({ where: { id }, select: { buildersInviteOpenAt: true } });
 
   if (check.viewer.role === 'staff') {
-    const [projects, opted] = await Promise.all([loadClassProjects(id), optedInRows(id)]);
-    return <BuildersStaff offeringId={id} className={check.offering.name} inviteOpen={!!offering.buildersInviteOpenAt} optedIn={opted.length} projects={projects} />;
+    const [projects, opted, certificates, projectToIssue, learners] = await Promise.all([
+      loadClassProjects(id),
+      optedInRows(id),
+      classCertificates(id),
+      projectCertificatesToIssue(id),
+      buildersDb.enrollment.findMany({ where: { offeringId: id, role: 'LEARNER', user: { deletedAt: null } }, select: { user: { select: { id: true, name: true, email: true } } } }),
+    ]);
+    const students = learners
+      .map(({ user: u }) => ({ id: u.id, name: u.name?.trim() || u.email.split('@')[0] }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return (
+      <BuildersStaff
+        offeringId={id}
+        className={check.offering.name}
+        inviteOpen={!!offering.buildersInviteOpenAt}
+        optedIn={opted.length}
+        projects={projects}
+        students={students}
+        certificates={certificates}
+        projectToIssue={projectToIssue}
+      />
+    );
   }
   if (check.viewer.role !== 'learner') {
     const tx = await getTx();
@@ -46,10 +67,11 @@ export default async function ClassBuildersPage({ params }: { params: Promise<{ 
     );
   }
 
-  const [choices, project, files] = await Promise.all([
+  const [choices, project, files, certs] = await Promise.all([
     loadChoices(check.user.id),
     loadMyProject(id, check.viewer),
     attachableFiles(id, check.viewer, check.viewer.teamId ? 'TEAM' : 'INDIVIDUAL'),
+    myCertificates(check.user.id),
   ]);
   const imageFiles = files.filter((f) => isImageName(f.fileName));
   const sizes = await buildersDb.studentFileVersion.findMany({ where: { id: { in: imageFiles.map((f) => f.versionId) } }, select: { id: true, sizeBytes: true } });
@@ -63,6 +85,7 @@ export default async function ClassBuildersPage({ params }: { params: Promise<{ 
       me={check.user.id}
       images={images}
       inTeam={!!check.viewer.teamId}
+      certificates={certs.filter((c) => c.offeringId === id).length}
     />
   );
 }
