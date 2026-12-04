@@ -6,6 +6,8 @@ import { buildersDb, loadChoices, loadClassProjects, loadMyProject, optedInRows 
 import { BUILDERS_NAME, MAX_IMAGE_BYTES, isImageName } from '@/lib/builders';
 import { getTx } from '@/lib/lang-server';
 import { classCertificates, myCertificates, projectCertificatesToIssue } from '@/lib/certificates-server';
+import { studentRequests } from '@/lib/partners-server';
+import { isPlatformAdmin } from '@/lib/courses';
 import BuildersStaff from '@/components/workspace/builders/BuildersStaff';
 import BuildersStudent from '@/components/workspace/builders/BuildersStudent';
 import NotInClass from '../NotInClass';
@@ -40,6 +42,7 @@ export default async function ClassBuildersPage({ params }: { params: Promise<{ 
       projectCertificatesToIssue(id),
       buildersDb.enrollment.findMany({ where: { offeringId: id, role: 'LEARNER', user: { deletedAt: null } }, select: { user: { select: { id: true, name: true, email: true } } } }),
     ]);
+    const me = await buildersDb.user.findUniqueOrThrow({ where: { id: check.user.id }, select: { email: true, globalRole: true } });
     const students = learners
       .map(({ user: u }) => ({ id: u.id, name: u.name?.trim() || u.email.split('@')[0] }))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -53,6 +56,7 @@ export default async function ClassBuildersPage({ params }: { params: Promise<{ 
         students={students}
         certificates={certificates}
         projectToIssue={projectToIssue}
+        admin={isPlatformAdmin(me)}
       />
     );
   }
@@ -67,11 +71,12 @@ export default async function ClassBuildersPage({ params }: { params: Promise<{ 
     );
   }
 
-  const [choices, project, files, certs] = await Promise.all([
+  const [choices, project, files, certs, meet] = await Promise.all([
     loadChoices(check.user.id),
     loadMyProject(id, check.viewer),
     attachableFiles(id, check.viewer, check.viewer.teamId ? 'TEAM' : 'INDIVIDUAL'),
     myCertificates(check.user.id),
+    studentRequests(check.user.id),
   ]);
   const imageFiles = files.filter((f) => isImageName(f.fileName));
   const sizes = await buildersDb.studentFileVersion.findMany({ where: { id: { in: imageFiles.map((f) => f.versionId) } }, select: { id: true, sizeBytes: true } });
@@ -86,6 +91,7 @@ export default async function ClassBuildersPage({ params }: { params: Promise<{ 
       images={images}
       inTeam={!!check.viewer.teamId}
       certificates={certs.filter((c) => c.offeringId === id).length}
+      meetRequests={meet.filter((r) => r.status === 'asked').length}
     />
   );
 }

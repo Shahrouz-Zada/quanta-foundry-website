@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Award, Download, ExternalLink, EyeOff, MessageSquareWarning, Projector, Rocket, Send, Star } from 'lucide-react';
+import { Award, Download, ExternalLink, EyeOff, Handshake, MessageSquareWarning, Projector, Rocket, Send, Star } from 'lucide-react';
 import { reviewProject, setBuildersInvite, setFeatured, unpublish } from '@/app/workspace-q/classes/builders-actions';
 import { useTranslation, useTx } from '@/lib/i18n';
 import { AWARD_KINDS, awardLabel, type AwardKind } from '@/lib/certificates';
@@ -26,6 +26,7 @@ export default function BuildersStaff({
   students = [],
   certificates = [],
   projectToIssue = 0,
+  admin = false,
 }: {
   offeringId: string;
   className: string;
@@ -37,6 +38,8 @@ export default function BuildersStaff({
   certificates?: CertificateView[];
   /** Members named on published pages who have no project certificate yet */
   projectToIssue?: number;
+  /** Platform administrators also manage partners */
+  admin?: boolean;
 }) {
   const tx = useTx();
   const waiting = projects.filter((p) => p.status === 'submitted');
@@ -55,13 +58,25 @@ export default function BuildersStaff({
               {BUILDERS_NAME}
             </h1>
           </div>
-          <Link
-            href="/builders"
-            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[var(--wq-border)] px-3 py-1.5 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)] sm:self-auto"
-          >
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            {tx('Public page')}
-          </Link>
+          <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+            {admin && (
+              <Link
+                href="/partners/manage"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border)] px-3 py-1.5 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)]"
+                data-testid="partners-link"
+              >
+                <Handshake className="h-4 w-4" aria-hidden="true" />
+                {tx('Partners')}
+              </Link>
+            )}
+            <Link
+              href="/builders"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border)] px-3 py-1.5 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)]"
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              {tx('Public page')}
+            </Link>
+          </div>
         </header>
 
         <InviteCard offeringId={offeringId} open={inviteOpen} optedIn={optedIn} />

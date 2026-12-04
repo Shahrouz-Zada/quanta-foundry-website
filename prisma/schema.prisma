@@ -86,6 +86,8 @@ model User {
   builderConsents     BuilderConsent[]
   showcaseCredits     ShowcaseCredit[]
   certificates        Certificate[]
+  talentProfile       TalentProfile?
+  meetRequests        MeetRequest[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 }
@@ -1209,4 +1211,70 @@ model Certificate {
   @@index([userId])
   @@index([offeringId])
   @@index([projectId])
+}
+
+/// Q Builders Phase 3: a partner company's contact, invited by Quanta Foundry.
+/// They sign in with Google using this email to see the partner view.
+model Partner {
+  id        String         @id @default(cuid())
+  company   String
+  /// Lower case; matched with the email of the Google account they sign in with
+  email     String         @unique
+  addedById String?
+  createdAt DateTime       @default(now())
+  /// Access removed (the history is kept)
+  removedAt DateTime?
+
+  visits    PartnerVisit[]
+  requests  MeetRequest[]
+}
+
+/// Each time a partner opens the partner view.
+model PartnerVisit {
+  id        String   @id @default(cuid())
+  partnerId String
+  createdAt DateTime @default(now())
+
+  partner   Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId, createdAt])
+}
+
+/// What a student open to opportunities shows partners (all optional).
+model TalentProfile {
+  userId       String   @id
+  headline     String   @default("")
+  /// internship | job | freelance | project
+  lookingFor   String[] @default([])
+  availability String   @default("")
+  location     String   @default("")
+  /// onsite | remote | hybrid | "" (not said)
+  workMode     String   @default("")
+  skills       String[] @default([])
+  linkedinUrl  String   @default("")
+  updatedAt    DateTime @updatedAt
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// A partner asks to meet a student. Quanta Foundry asks the student first;
+/// partners never see students' emails.
+model MeetRequest {
+  id         String    @id @default(cuid())
+  partnerId  String
+  studentId  String
+  message    String
+  /// new (waiting for Quanta Foundry) | asked (waiting for the student) | accepted | declined | closed | introduced
+  status     String    @default("new")
+  /// Staff's note when closing a request (not shown to the partner or the student)
+  staffNote  String    @default("")
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  partner    Partner   @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  student    User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId])
+  @@index([studentId, status])
 }

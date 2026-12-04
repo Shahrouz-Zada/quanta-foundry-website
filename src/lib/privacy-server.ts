@@ -91,6 +91,9 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
   await tx.showcaseProject.updateMany({ where: { createdById: userId }, data: { createdById: null } });
   // Their certificates (and so their verification pages) go.
   await tx.certificate.deleteMany({ where: { userId } });
+  // Their profile for partners and partners' requests to meet them go.
+  await tx.talentProfile.deleteMany({ where: { userId } });
+  await tx.meetRequest.deleteMany({ where: { studentId: userId } });
 
   // Individual activity answers, and the conversations about them.
   await tx.activitySubmission.deleteMany({ where: { userId } });
@@ -415,9 +418,12 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       builderConsents: { orderBy: { createdAt: 'asc' }, select: { kind: true, granted: true, source: true, createdAt: true } },
       showcaseCredits: { where: { project: { offeringId } }, select: { named: true, nameStyle: true, linkedinUrl: true, note: true, project: { select: { title: true, slug: true, publishedAt: true } } } },
       certificates: { where: { offeringId }, orderBy: { issuedAt: 'asc' }, select: { kind: true, code: true, name: true, courseName: true, projectTitle: true, awards: true, issuedAt: true, publicLink: true, revokedAt: true } },
+      talentProfile: true,
+      meetRequests: { orderBy: { createdAt: 'asc' }, select: { message: true, status: true, createdAt: true, answeredAt: true, partner: { select: { company: true } } } },
     },
   });
-  if (me.builderConsents.length || me.showcaseCredits.length || me.certificates.length) {
+  if (me.builderConsents.length || me.showcaseCredits.length || me.certificates.length || me.talentProfile || me.meetRequests.length) {
+    const tp = me.talentProfile;
     const yes = (b: boolean) => (b ? 'yes' : 'no');
     const qb = [
       `# Q Builders`,
@@ -442,6 +448,27 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       ...me.certificates.map(
         (c) =>
           `- ${c.kind === 'course' ? `Course certificate: ${c.courseName}` : `Project certificate: ${c.projectTitle} (${c.courseName})`} · name on it: ${c.name}${c.awards.length ? ` · awards: ${c.awards.join(', ')}` : ''} · issued ${c.issuedAt.toISOString().slice(0, 10)} · code ${c.code} · ${c.revokedAt ? 'withdrawn' : c.publicLink ? `public verification page: /certificates/${c.code}` : 'verification page turned off'}`,
+      ),
+      '',
+      '## Your profile for partners',
+      '',
+      ...(tp
+        ? [
+            `- Headline: ${tp.headline || '—'}`,
+            `- Looking for: ${tp.lookingFor.join(', ') || '—'}`,
+            `- Availability: ${tp.availability || '—'}`,
+            `- Location: ${tp.location || '—'}${tp.workMode ? ` (${tp.workMode})` : ''}`,
+            `- Skills: ${tp.skills.join(', ') || '—'}`,
+            `- LinkedIn: ${tp.linkedinUrl || '—'}`,
+            `- Shown to partners: ${me.openToOpportunities ? 'yes (you are open to opportunities)' : 'no'}`,
+          ]
+        : ['- (none)']),
+      '',
+      '## Partners who asked to meet you',
+      '',
+      ...me.meetRequests.map(
+        (r) =>
+          `- ${r.createdAt.toISOString().slice(0, 10)} · ${r.partner.company} · status: ${r.status}${r.answeredAt ? ` (you answered on ${r.answeredAt.toISOString().slice(0, 10)})` : ''} · message: ${r.message.replace(/\s+/g, ' ')}`,
       ),
     ];
     yield { name: 'q-builders.md', data: qb.join('\n'), date: now };

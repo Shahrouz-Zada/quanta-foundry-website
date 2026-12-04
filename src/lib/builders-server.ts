@@ -54,6 +54,10 @@ export async function saveChoices(userId: string, next: BuilderChoices, source: 
     buildersDb.builderConsent.createMany({
       data: changed.map((kind: ConsentKind) => ({ userId, kind, granted: next[kind], source, offeringId })),
     }),
+    // No longer open to opportunities: partners' requests still waiting are closed.
+    ...(before.opportunities && !next.opportunities
+      ? [buildersDb.meetRequest.updateMany({ where: { studentId: userId, status: { in: ['new', 'asked'] } }, data: { status: 'closed', staffNote: 'The student is no longer open to opportunities.' } })]
+      : []),
   ]);
   return loadChoices(userId);
 }

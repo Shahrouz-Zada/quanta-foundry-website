@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { DARK_WQ_VARS } from '@/components/partners/darkVars';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Download } from 'lucide-react';
@@ -15,6 +16,8 @@ import RemoveMyName from '@/components/workspace/builders/RemoveMyName';
 import MyCertificates from '@/components/workspace/builders/MyCertificates';
 import { myCertificates } from '@/lib/certificates-server';
 import { SITE_URL } from '@/lib/constants';
+import { loadProfile, partnerViewer, studentRequests, talent } from '@/lib/partners-server';
+import { MyMeetRequests, MyPartnerProfile } from '@/components/partners/MyPartnerProfile';
 
 const COPY = {
   en: {
@@ -38,6 +41,9 @@ const COPY = {
     pages: 'Your name on public project pages',
     pagesNote: 'You can take your name off a page at any time. The page stays, without your name.',
     certificates: 'Your certificates',
+    partnerProfile: 'Your profile for partners',
+    meetRequests: 'Partners who would like to meet you',
+    partnerView: 'Open the partner view',
   },
   fr: {
     meta: 'Mes données · Workspace Q',
@@ -60,6 +66,9 @@ const COPY = {
     pages: 'Votre nom sur les pages de projets publiques',
     pagesNote: 'Vous pouvez retirer votre nom d’une page à tout moment. La page reste, sans votre nom.',
     certificates: 'Vos certificats',
+    partnerProfile: 'Votre profil pour les partenaires',
+    meetRequests: 'Des partenaires aimeraient vous rencontrer',
+    partnerView: 'Ouvrir l’espace partenaires',
   },
 };
 
@@ -88,13 +97,21 @@ export default async function MyDataPage() {
   });
   if (!user || user.deletedAt) redirect(`/workspace-q/signin?callbackUrl=${encodeURIComponent('/workspace-q/account')}`);
   const staff = isPlatformAdmin(user) || user.enrollments.some((e) => e.role === 'INSTRUCTOR');
-  const [choices, credits, certificates] = await Promise.all([loadChoices(session.user.id), myPublicCredits(session.user.id), myCertificates(session.user.id)]);
+  const [choices, credits, certificates, profile, preview, meetRequests, viewer] = await Promise.all([
+    loadChoices(session.user.id),
+    myPublicCredits(session.user.id),
+    myCertificates(session.user.id),
+    loadProfile(session.user.id),
+    talent(session.user.id),
+    studentRequests(session.user.id),
+    partnerViewer(),
+  ]);
   const lang = await getLang();
   const c = COPY[lang];
   const day = (d: Date) => d.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
 
   return (
-    <div className="flex min-h-screen justify-center bg-slate-950 px-4 py-24 text-slate-50">
+    <div className="flex min-h-screen justify-center bg-slate-950 px-4 py-24 text-slate-50" style={DARK_WQ_VARS}>
       <div className="w-full max-w-2xl space-y-8">
         <header className="space-y-1">
           <h1 className="text-2xl font-semibold">{c.title}</h1>
@@ -105,6 +122,14 @@ export default async function MyDataPage() {
             </Link>
           </p>
         </header>
+
+        {(viewer?.partner || viewer?.admin) && (
+          <p>
+            <Link href="/partners" className="inline-flex items-center rounded-md border border-amber-400/40 px-3 py-2 text-sm font-medium text-amber-200 hover:border-amber-300" data-testid="partner-view-link">
+              {c.partnerView}
+            </Link>
+          </p>
+        )}
 
         <section aria-labelledby="classes-heading" className="space-y-3">
           <h2 id="classes-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">
@@ -162,12 +187,43 @@ export default async function MyDataPage() {
           </section>
         )}
 
-        {!staff && (
+        {!staff && !viewer?.partner && (
           <section aria-labelledby="builders-heading" className="space-y-3">
             <h2 id="builders-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">
               {c.builders}
             </h2>
             <ChoicesForm offeringId={null} initial={choices} tone="dark" />
+          </section>
+        )}
+
+        {!staff && !viewer?.partner && (
+          <section aria-labelledby="partner-heading" className="space-y-3">
+            <h2 id="partner-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+              {c.partnerProfile}
+            </h2>
+            <MyPartnerProfile
+              open={choices.opportunities}
+              keepAccount={choices.keepAccount}
+              initial={{
+                headline: profile?.headline ?? '',
+                lookingFor: (profile?.lookingFor ?? []) as ('internship' | 'job' | 'freelance' | 'project')[],
+                availability: profile?.availability ?? '',
+                location: profile?.location ?? '',
+                workMode: (profile?.workMode ?? '') as '' | 'onsite' | 'remote' | 'hybrid',
+                skills: profile?.skills ?? [],
+                linkedinUrl: profile?.linkedinUrl ?? '',
+              }}
+              preview={preview[0] ?? null}
+            />
+          </section>
+        )}
+
+        {meetRequests.length > 0 && (
+          <section aria-labelledby="meet-heading" className="space-y-3">
+            <h2 id="meet-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+              {c.meetRequests}
+            </h2>
+            <MyMeetRequests requests={meetRequests} />
           </section>
         )}
 

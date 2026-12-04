@@ -8,6 +8,7 @@
 import { activitiesFr } from './activities';
 import { boardFr } from './board';
 import { buildersFr } from './builders';
+import { partnersFr } from './partners';
 import { classFr } from './class';
 import { coursesFr } from './courses';
 import { sessionsFr } from './sessions';
@@ -17,6 +18,7 @@ export const UI_FR: Record<string, string> = {
   ...activitiesFr,
   ...boardFr,
   ...buildersFr,
+  ...partnersFr,
   ...classFr,
   ...coursesFr,
   ...sessionsFr,

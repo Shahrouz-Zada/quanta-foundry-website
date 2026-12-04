@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ExternalLink, FileBadge, FolderOpen, ImageIcon, Rocket, Send } from 'lucide-react';
+import { ExternalLink, FileBadge, FolderOpen, Handshake, ImageIcon, Rocket, Send } from 'lucide-react';
 import { saveProjectDraft, setMyCredit, submitProject, type BuildersResult } from '@/app/workspace-q/classes/builders-actions';
 import { useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -29,6 +29,7 @@ export default function BuildersStudent({
   images,
   inTeam,
   certificates = 0,
+  meetRequests = 0,
 }: {
   offeringId: string;
   className: string;
@@ -39,6 +40,8 @@ export default function BuildersStudent({
   inTeam: boolean;
   /** How many valid certificates the student has from this class */
   certificates?: number;
+  /** Partners' requests waiting for the student's answer */
+  meetRequests?: number;
 }) {
   const tx = useTx();
   return (
@@ -54,6 +57,20 @@ export default function BuildersStudent({
             {tx('The course ends, the building goes on. Stay in touch with the Quanta Foundry builders community, and show what your team built.')}
           </p>
         </header>
+
+        {meetRequests > 0 && (
+          <Link
+            href="/workspace-q/account"
+            className="flex items-center gap-3 rounded-xl border-2 border-blue-300 bg-blue-50 p-4 text-sm text-blue-900 hover:border-blue-400"
+            data-testid="meet-notice"
+          >
+            <Handshake className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>
+              <strong>{meetRequests === 1 ? tx('A partner company would like to meet you.') : tx('{n} partner companies would like to meet you.', { n: meetRequests })}</strong>{' '}
+              {tx('Answer in My data.')}
+            </span>
+          </Link>
+        )}
 
         {certificates > 0 && (
           <Link
