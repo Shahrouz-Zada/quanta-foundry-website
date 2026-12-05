@@ -26,10 +26,11 @@ import {
   FAILED_JOIN_WINDOW_MS,
 } from '@/lib/workspace-classes';
 import type { PrismaClient } from '@prisma/client';
+import { copyCourseContent, type CopyReport } from '@/lib/class-copy-server';
 
 const db = prisma as PrismaClient;
 
-export type ClassActionResult = { ok: true; offeringId?: string } | { ok: false; error: string };
+export type ClassActionResult = { ok: true; offeringId?: string; copied?: CopyReport } | { ok: false; error: string };
 
 class UserError extends Error {}
 
@@ -149,8 +150,9 @@ export async function setJoinCodeExpiry(input: { offeringId: string; date: strin
 
 /**
  * A class is one run of a course for one cohort. The new class gets a pass
- * code at once. If `copyFromOfferingId` is given, its sessions are copied
- * (without dates), so the instructor does not rebuild the course each time.
+ * code at once. If `copyFromOfferingId` is given, its course is copied:
+ * sessions, tools, materials (with their files) and activities (as drafts),
+ * all without dates, so the instructor does not rebuild the course each time.
  */
 export async function createClass(input: { name: string; copyFromOfferingId?: string | null }): Promise<ClassActionResult> {
   try {
@@ -170,7 +172,7 @@ export async function createClass(input: { name: string; copyFromOfferingId?: st
             trackId: true,
             offeringSessions: { select: { sessionVersionId: true, order: true } },
             classSessions: {
-              select: { number: true, titleEn: true, titleFr: true, room: true, offeringSession: { select: { sessionVersionId: true } } },
+              select: { id: true, number: true, titleEn: true, titleFr: true, room: true, offeringSession: { select: { sessionVersionId: true } } },
             },
             tools: { select: { label: true, url: true, order: true } },
           },
@@ -179,6 +181,7 @@ export async function createClass(input: { name: string; copyFromOfferingId?: st
     if (data.copyFromOfferingId && !source) throw new UserError('The class to copy from no longer exists.');
 
     for (let attempt = 0; attempt < 6; attempt++) {
+      const sessionMap = new Map<string, string>();
       const slug = `${slugify(data.name)}-${randomInt(1000, 10000)}`;
       try {
         const offering = await db.$transaction(async (tx) => {
@@ -207,16 +210,20 @@ export async function createClass(input: { name: string; copyFromOfferingId?: st
             // interactive session follows the copied interactive session.
             const copied = await tx.offeringSession.findMany({ where: { offeringId: created.id }, select: { id: true, sessionVersionId: true } });
             const byVersion = new Map(copied.map((o) => [o.sessionVersionId, o.id]));
-            await tx.classSession.createMany({
-              data: source.classSessions.map((cs) => ({
-                offeringId: created.id,
-                number: cs.number,
-                titleEn: cs.titleEn,
-                titleFr: cs.titleFr,
-                room: cs.room,
-                offeringSessionId: cs.offeringSession ? byVersion.get(cs.offeringSession.sessionVersionId) ?? null : null,
-              })),
-            });
+            for (const cs of source.classSessions) {
+              const copy = await tx.classSession.create({
+                data: {
+                  offeringId: created.id,
+                  number: cs.number,
+                  titleEn: cs.titleEn,
+                  titleFr: cs.titleFr,
+                  room: cs.room,
+                  offeringSessionId: cs.offeringSession ? byVersion.get(cs.offeringSession.sessionVersionId) ?? null : null,
+                },
+                select: { id: true },
+              });
+              sessionMap.set(cs.id, copy.id);
+            }
           }
           if (source && source.tools.length > 0) {
             await tx.classTool.createMany({ data: source.tools.map((t) => ({ offeringId: created.id, label: t.label, url: t.url, order: t.order })) });
@@ -227,8 +234,25 @@ export async function createClass(input: { name: string; copyFromOfferingId?: st
           });
           return created;
         });
+        // Materials (with their files) and activities, once the class exists.
+        let copied: CopyReport | undefined;
+        if (source) {
+          try {
+            copied = await copyCourseContent(data.copyFromOfferingId!, offering.id, sessionMap, admin.user.id);
+          } catch (error) {
+            // The class exists: say what is missing rather than fail (a retry would make a second class).
+            console.error('Class copy stopped part way:', error);
+            copied = { materials: 0, files: 0, activities: 0, failed: [], incomplete: true };
+          }
+        }
+        if (copied) {
+          await audit(db, {
+            offeringId: offering.id, actorId: admin.user.id, action: 'class.copy_content', entity: 'Offering', entityId: offering.id,
+            details: { materials: copied.materials, files: copied.files, activities: copied.activities, failed: copied.failed.length },
+          });
+        }
         revalidatePath('/workspace-q');
-        return { ok: true, offeringId: offering.id };
+        return { ok: true, offeringId: offering.id, copied };
       } catch (error) {
         // slug or join code collided: try again with new random parts
         if (!isUniqueViolation(error)) throw error;

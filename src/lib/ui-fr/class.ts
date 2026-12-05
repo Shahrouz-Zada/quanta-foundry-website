@@ -183,8 +183,18 @@ export const classFr: Record<string, string> = {
     'Nom de la classe',
   'e.g. DSML · MSc 2027 · Group A':
     'par exemple DSML · MSc 2027 · Groupe A',
-  'Copy the sessions from':
-    'Copier les séances de',
+  'Copy the course from':
+    'Copier le cours de',
+  'Copied: sessions, tools, materials with their files, and activities (as drafts, to publish when you are ready). Not copied: dates, students, teams and their work.':
+    'Copiés : les séances, les outils, les documents avec leurs fichiers, et les activités (en brouillon, à publier quand vous êtes prêt). Non copiés : les dates, les étudiants, les équipes et leur travail.',
+  'The class was created, but not everything could be copied.':
+    'La classe a été créée, mais tout n’a pas pu être copié.',
+  'These files were not copied (file storage not connected, or a copy failed): {files}. Upload them again in the new class.':
+    'Ces fichiers n’ont pas été copiés (stockage de fichiers non connecté, ou échec de la copie) : {files}. Déposez-les à nouveau dans la nouvelle classe.',
+  'The copy stopped part way: check the materials and activities of the new class.':
+    'La copie s’est arrêtée en cours de route : vérifiez les documents et les activités de la nouvelle classe.',
+  'Open the new class':
+    'Ouvrir la nouvelle classe',
   'Start empty':
     'Partir de zéro',
   'Creating…':
