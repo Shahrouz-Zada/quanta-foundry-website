@@ -20,11 +20,12 @@ import {
 import { deleteMaterial, moveMaterial, updateMaterial } from '@/app/workspace-q/classes/materials-actions';
 import { fileTypeLabel, formatBytes } from '@/lib/course-files';
 import { useTranslation, useTx } from '@/lib/i18n';
-import { txKey } from '@/lib/ui-fr';
 import { cn } from '@/lib/utils';
 import { FILE_KINDS, formatClassDate, pickTitle, type MaterialKind } from '@/lib/workspace-materials';
 import type { MaterialView } from '@/lib/workspace-materials-server';
 import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace/files/ui';
+import ExternalToolLink from '@/components/workspace/studio/ExternalToolLink';
+import { txKey } from '@/lib/ui-fr';
 import { uploadMaterial } from './uploadMaterial';
 
 export interface SessionOption {
@@ -45,11 +46,17 @@ export default function MaterialItem({
   material,
   offeringId,
   staff,
+  canManage = staff,
+  deboxed = true,
   sessionOptions,
 }: {
   material: MaterialView;
   offeringId: string;
   staff: boolean;
+  /** Whether authoring controls (reorder, edit, replace, delete) are shown right now */
+  canManage?: boolean;
+  /** De-boxed hairline row inside a session container (Scientific Studio V3.1) */
+  deboxed?: boolean;
   sessionOptions: SessionOption[];
 }) {
   const { t, lang } = useTranslation();
@@ -66,6 +73,7 @@ export default function MaterialItem({
   const fileUrl = (extra?: string) => `/api/workspace-q/materials/${material.id}/file${extra ? `?${extra}` : ''}`;
   const title = pickTitle(material, lang);
   const isLink = material.kind === 'LINK';
+  const showAuthoring = staff && canManage;
 
   async function copyDataLink() {
     if (!material.dataPath) return;
@@ -90,53 +98,65 @@ export default function MaterialItem({
     });
     if (versionInput.current) versionInput.current.value = '';
     setVersionState(null);
-    if (error) action.setError(tx(error));
+    if (error) action.setError(error);
     else router.refresh();
   }
 
-  const pill = 'inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border)] px-2.5 py-1.5 text-xs font-medium text-[var(--wq-text)] hover:border-[var(--wq-border-hover)]';
+  const pill =
+    'inline-flex items-center gap-1.5 rounded-lg border border-[var(--wq-border-hover)] bg-[var(--wq-card)] px-2.5 py-1.5 text-xs font-semibold text-[var(--wq-text)] transition hover:bg-[var(--wq-accent-soft)] hover:text-[var(--wq-accent-ink)]';
 
   return (
-    <li className="rounded-xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-3" data-testid="material">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <li
+      className={cn(
+        deboxed
+          ? 'py-[var(--wq-space)] first:pt-1 last:pb-1'
+          : 'rounded-xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-3',
+      )}
+      data-testid="material"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span
             aria-hidden="true"
-            className="mt-0.5 flex h-9 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--wq-canvas-alt)] text-[10px] font-bold tracking-wide text-[var(--wq-text-muted)]"
+            className="wq-mono mt-0.5 flex h-9 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--wq-accent-soft)] text-[10px] font-bold tracking-wider text-[var(--wq-accent-ink)]"
           >
             {isLink ? tx('LINK') : fileTypeLabel(material.current?.fileName ?? '')}
           </span>
           <div className="min-w-0">
-            <p className="break-words font-semibold text-[var(--wq-text)]">{title}</p>
+            <p className="break-words text-[15px] font-semibold leading-snug text-[var(--wq-text)]">{title}</p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="rounded-full bg-[var(--wq-canvas-alt)] px-2 py-0.5 font-semibold text-[var(--wq-text-muted)]">
+              <span className="rounded-md bg-[var(--wq-accent-soft)] px-2 py-0.5 font-semibold text-[var(--wq-accent-ink)]">
                 {t(`class.kind.${material.kind}`)}
               </span>
-              <span className="rounded-full bg-[var(--wq-canvas-alt)] px-2 py-0.5 text-[var(--wq-text-muted)]">
+              <span className="rounded-md bg-[var(--wq-canvas-alt)] px-2 py-0.5 text-[var(--wq-text-muted)]">
                 {t(`class.lang.${material.language}`)}
               </span>
               {material.updatedAt && (
-                <span className="rounded-full bg-[var(--wq-gold-muted)] px-2 py-0.5 font-semibold text-[#9A7B1C]">
+                <span className="rounded-md bg-[var(--wq-gold-muted)] px-2 py-0.5 font-semibold text-[#9A7B1C]">
                   {t('class.updated', { date: formatClassDate(material.updatedAt, lang, false) })}
                 </span>
               )}
               {!material.canDownload && !isLink && (
-                <span className="rounded-full bg-[var(--wq-canvas-alt)] px-2 py-0.5 text-[var(--wq-text-muted)]">{t('class.viewOnly')}</span>
+                <span className="rounded-md bg-[var(--wq-canvas-alt)] px-2 py-0.5 text-[var(--wq-text-muted)]">
+                  {t('class.viewOnly')}
+                </span>
               )}
               {staff && material.audience === 'STAFF' && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">
+                <span className="inline-flex items-center gap-1 rounded-md bg-red-500/12 px-2 py-0.5 font-semibold text-red-600">
                   <Lock className="h-3 w-3" aria-hidden="true" /> {tx('Staff only')}
                 </span>
               )}
               {staff && material.audience === 'STUDENTS' && !material.released && material.releaseAt && (
-                <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">
+                <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-700">
                   {tx('Students from {date}', { date: formatClassDate(material.releaseAt, lang) })}
                 </span>
               )}
             </div>
             {material.current && (
               <p className="mt-1 text-xs text-[var(--wq-text-muted)]">
-                <span className="break-all">{material.current.fileName}</span> · {formatBytes(material.current.sizeBytes)}
+                <span className="break-all">{material.current.fileName}</span>
+                {' · '}
+                <span className="wq-mono">{formatBytes(material.current.sizeBytes)}</span>
               </p>
             )}
             {material.kind === 'NOTEBOOK' && !material.colabUrl && material.canDownload && (
@@ -145,12 +165,12 @@ export default function MaterialItem({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap gap-1.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           {isLink && material.externalUrl && (
-            <a href={material.externalUrl} target="_blank" rel="noopener noreferrer" className={pill}>
+            <ExternalToolLink href={material.externalUrl} className={pill}>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               {t('class.openLink')}
-            </a>
+            </ExternalToolLink>
           )}
           {material.canOpen && (
             <Link href={`/workspace-q/${offeringId}/materials/${material.id}`} className={pill}>
@@ -159,10 +179,10 @@ export default function MaterialItem({
             </Link>
           )}
           {material.colabUrl && (
-            <a href={material.colabUrl} target="_blank" rel="noopener noreferrer" className={pill}>
+            <ExternalToolLink href={material.colabUrl} className={pill}>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               {t('class.colab')}
-            </a>
+            </ExternalToolLink>
           )}
           {material.dataPath && (
             <button type="button" onClick={copyDataLink} className={pill}>
@@ -173,34 +193,67 @@ export default function MaterialItem({
           {material.canDownload && (
             <a
               href={fileUrl('download=1')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--wq-accent)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--wq-accent-hover)]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--wq-accent)] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--wq-accent-hover)]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               {t('class.download')}
             </a>
           )}
-          {staff && (
+          {showAuthoring && (
             <>
               {!isLink && (
                 <>
-                  <Button size="sm" variant="ghost" onClick={() => versionInput.current?.click()} pending={versionState !== null} aria-label={tx('Upload a new version')}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => versionInput.current?.click()}
+                    pending={versionState !== null}
+                    aria-label={tx('Upload a new version')}
+                  >
                     {versionState === null && <Upload className="h-3.5 w-3.5" aria-hidden="true" />}
                     {versionState ?? tx('New version')}
                   </Button>
-                  <input ref={versionInput} type="file" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => onNewVersion(e.target.files)} />
+                  <input
+                    ref={versionInput}
+                    type="file"
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onChange={(e) => onNewVersion(e.target.files)}
+                  />
                 </>
               )}
-              <Button size="sm" variant="ghost" onClick={() => setEditing((v) => !v)} aria-label={tx('Edit {title}', { title })}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setEditing((v) => !v)}
+                aria-label={tx('Edit {title}', { title: material.titleEn })}
+              >
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => action.run(() => moveMaterial({ materialId: material.id, direction: 'up' }), () => router.refresh())} aria-label={tx('Move up')}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => action.run(() => moveMaterial({ materialId: material.id, direction: 'up' }), () => router.refresh())}
+                aria-label={tx('Move up')}
+              >
                 <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => action.run(() => moveMaterial({ materialId: material.id, direction: 'down' }), () => router.refresh())} aria-label={tx('Move down')}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => action.run(() => moveMaterial({ materialId: material.id, direction: 'down' }), () => router.refresh())}
+                aria-label={tx('Move down')}
+              >
                 <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
               {!confirmDelete && (
-                <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)} aria-label={tx('Delete {title}', { title })}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setConfirmDelete(true)}
+                  aria-label={tx('Delete {title}', { title: material.titleEn })}
+                >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
               )}
@@ -209,10 +262,15 @@ export default function MaterialItem({
         </div>
       </div>
 
-      {confirmDelete && (
+      {confirmDelete && showAuthoring && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
           <span>{tx('Delete this material and all its versions? Students lose access at once.')}</span>
-          <Button size="sm" variant="danger" pending={action.pending} onClick={() => action.run(() => deleteMaterial({ materialId: material.id }), () => router.refresh())}>
+          <Button
+            size="sm"
+            variant="danger"
+            pending={action.pending}
+            onClick={() => action.run(() => deleteMaterial({ materialId: material.id }), () => router.refresh())}
+          >
             {tx('Delete')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
@@ -224,11 +282,11 @@ export default function MaterialItem({
         <ErrorText>{action.error}</ErrorText>
       </div>
 
-      {staff && editing && (
+      {showAuthoring && editing && (
         <MaterialEditor material={material} sessionOptions={sessionOptions} onDone={() => setEditing(false)} />
       )}
 
-      {staff && material.older.length > 0 && (
+      {showAuthoring && material.older.length > 0 && (
         <div className="mt-2">
           <button
             type="button"
@@ -237,14 +295,18 @@ export default function MaterialItem({
             className="inline-flex items-center gap-1 text-xs font-medium text-[var(--wq-text-muted)] hover:text-[var(--wq-text)]"
           >
             <History className="h-3.5 w-3.5" aria-hidden="true" />
-            {showVersions ? tx('Hide earlier versions') : material.older.length === 1 ? tx('1 earlier version') : tx('{n} earlier versions', { n: material.older.length })}
+            {showVersions
+              ? tx('Hide earlier versions')
+              : material.older.length === 1
+                ? tx('1 earlier version')
+                : tx('{n} earlier versions', { n: material.older.length })}
             <ChevronDown className={cn('h-3.5 w-3.5 transition', showVersions && 'rotate-180')} aria-hidden="true" />
           </button>
           {showVersions && (
             <ul className="mt-2 space-y-1 border-l-2 border-[var(--wq-border)] pl-3">
               {material.older.map((v) => (
                 <li key={v.id} className="flex flex-wrap gap-x-2 text-xs text-[var(--wq-text-muted)]">
-                  <a href={fileUrl(`version=${v.id}&download=1`)} className="font-medium text-[var(--wq-accent)] hover:underline">
+                  <a href={fileUrl(`version=${v.id}&download=1`)} className="font-medium text-[var(--wq-accent-ink)] hover:underline">
                     {v.fileName}
                   </a>
                   <span>

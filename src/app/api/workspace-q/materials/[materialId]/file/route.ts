@@ -3,6 +3,7 @@ import { get } from '@vercel/blob';
 import { auth } from '@/auth';
 import { getClassViewer, studentFilesToken } from '@/lib/workspace-files-server';
 import { contentDisposition, inlineContentType, isHtmlFile } from '@/lib/workspace-files';
+import { isNotebookFile } from '@/lib/notebook';
 import { loadMaterial } from '@/lib/workspace-materials-server';
 import { canDownloadMaterial, canSeeMaterial } from '@/lib/workspace-materials';
 
@@ -39,7 +40,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const wantsDownload = request.nextUrl.searchParams.get('download') === '1';
   const inlineType = wantsDownload ? null : inlineContentType(version.fileName);
-  if (!inlineType && !canDownloadMaterial(role, material)) {
+  const notebookView = !wantsDownload && isNotebookFile(version.fileName);
+  if (!inlineType && !notebookView && !canDownloadMaterial(role, material)) {
     return new NextResponse('This material can only be viewed in the workspace.', { status: 403 });
   }
 

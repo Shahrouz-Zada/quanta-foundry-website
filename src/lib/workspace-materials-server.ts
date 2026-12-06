@@ -9,6 +9,7 @@ import 'server-only';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { inlineContentType } from '@/lib/workspace-files';
+import { isNotebookFile } from '@/lib/notebook';
 import {
   canDownloadMaterial,
   canSeeMaterial,
@@ -109,7 +110,7 @@ export function toMaterialView(role: ClassRole, m: LoadedMaterial, now = new Dat
     released: isReleased(release, now),
     downloadable: m.downloadable,
     canDownload: !isLink && canDownloadMaterial(role, m),
-    canOpen: !isLink && current !== undefined && inlineContentType(current.fileName) !== null,
+    canOpen: !isLink && current !== undefined && (inlineContentType(current.fileName) !== null || isNotebookFile(current.fileName)),
     externalUrl: isLink ? m.externalUrl : null,
     colabUrl: m.kind === 'NOTEBOOK' ? colabUrlFromGithub(m.githubUrl) : null,
     dataPath: m.kind === 'DATASET' && (staff || m.audience === 'STUDENTS') ? dataPathFor(m) : null,

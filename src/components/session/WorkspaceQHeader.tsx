@@ -1,11 +1,9 @@
 'use client';
 // =============================================================================
-// WorkspaceQHeader — compact 56 px fixed application header
-// Replaces the public Quanta Foundry Navbar on Learning Session routes.
-//
-// Left:   QF logo → quantafoundry.com  |  "Workspace Q" → /workspace-q
-// Centre: Track › Session 01 › Stage breadcrumb (from BreadcrumbContext)
-// Right:  Language selector (EN/FR) | Theme toggle | Profile avatar menu
+// WorkspaceQHeader — compact 56 px fixed application header (Scientific Studio V3.1)
+// Left:   Sidebar toggle (in class) | QF logo | Workspace Q | Class quick links
+// Centre: Search Workspace Q (Ctrl/⌘ K) pill | Session breadcrumb
+// Right:  EN/FR switch | Theme cycle (3 themes) | Display & reading settings | Profile
 // =============================================================================
 
 import {
@@ -14,16 +12,15 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
-import { Sun, Moon, ChevronDown, User, FolderOpen, BookOpen, MessagesSquare, Trophy } from 'lucide-react';
+import {
+  Sun, Moon, Sunset, ChevronDown, User, FolderOpen, BookOpen,
+  MessagesSquare, Trophy, PanelLeft, Search, SlidersHorizontal,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation, useTx, type Lang, type MessageKey } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { useBreadcrumb } from '@/lib/breadcrumb-context';
 import ReportProblemModal from './ReportProblemModal';
-
-// ── Profile menu items — defined once as a module constant ────────────────────
-// Sign Out is excluded until an authentication layer exists.
-// Privacy is active and links to the Quanta Foundry privacy page.
 
 type ProfileMenuItem =
   | { id: string; labelKey: MessageKey; disabled: false; href: string | undefined; isReport?: boolean; internal?: boolean }
@@ -40,16 +37,26 @@ const PROFILE_MENU_ITEMS: ProfileMenuItem[] = [
   { id: 'privacy',     labelKey: 'header.privacy',      disabled: false, href: 'https://www.quantafoundry.com/privacy' },
 ];
 
-// ── Component ─────────────────────────────────────────────────────────────────
-
 export default function WorkspaceQHeader() {
   const { lang, setLang, t } = useTranslation();
   const tx = useTx();
-  const { theme, toggleTheme } = useTheme();
+  const {
+    theme,
+    toggleTheme,
+    sidebarCollapsed,
+    toggleSidebar,
+    openSearch,
+    setSettingsOpen,
+    deepFocus,
+  } = useTheme();
   const { track, sessionLabel, stageLabel } = useBreadcrumb();
-  // Inside a class (/workspace-q/<offeringId>/…), link to that class's Files page.
   const params = useParams<{ offeringId?: string }>();
   const pathname = usePathname();
+
+  const onInteractiveSession = pathname.includes('/session/');
+  const isFullScreenViewer = /\/materials\/[^/]+/.test(pathname) || /\/builders\/invite(\/|$)/.test(pathname);
+  const inStudioClass = Boolean(params?.offeringId) && !onInteractiveSession;
+
   const filesHref = params?.offeringId ? `/workspace-q/${params.offeringId}/files` : null;
   const onFiles = filesHref !== null && pathname === filesHref;
   const discussionHref = params?.offeringId ? `/workspace-q/${params.offeringId}/discussion` : null;
@@ -57,7 +64,11 @@ export default function WorkspaceQHeader() {
   const boardHref = params?.offeringId ? `/workspace-q/${params.offeringId}/board` : null;
   const onBoard = boardHref !== null && pathname === boardHref;
   const classHref = params?.offeringId ? `/workspace-q/${params.offeringId}` : null;
-  const onClass = classHref !== null && (pathname === classHref || pathname.startsWith(`${classHref}/materials/`) || pathname.startsWith(`${classHref}/activities/`));
+  const onClass =
+    classHref !== null &&
+    (pathname === classHref ||
+      pathname.startsWith(`${classHref}/materials/`) ||
+      pathname.startsWith(`${classHref}/activities/`));
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [reportOpen,  setReportOpen]  = useState(false);
@@ -65,7 +76,6 @@ export default function WorkspaceQHeader() {
   const profileBtnRef  = useRef<HTMLButtonElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close profile menu on outside click or Escape
   useEffect(() => {
     if (!profileOpen) return;
     const handleClick = (e: MouseEvent) => {
@@ -88,7 +98,6 @@ export default function WorkspaceQHeader() {
     };
   }, [profileOpen]);
 
-  // Move focus into menu when it opens
   useEffect(() => {
     if (!profileOpen) return;
     const first = profileMenuRef.current?.querySelector<HTMLElement>(
@@ -105,7 +114,10 @@ export default function WorkspaceQHeader() {
     if (e.key === 'Escape') setProfileOpen(false);
   }, []);
 
-  const isDark = theme === 'quanta-dark';
+  if (deepFocus) return null;
+
+  const themeLabel =
+    theme === 'focus-light' ? 'Focus Light' : theme === 'dusk' ? 'Dusk Slate' : 'Quanta Dark';
 
   return (
     <>
@@ -115,12 +127,25 @@ export default function WorkspaceQHeader() {
           'fixed top-0 left-0 right-0 z-[60]',
           'h-[var(--wq-header-h)] flex items-center',
           'bg-[var(--wq-shell)] border-b border-[var(--wq-shell-border)]',
-          'px-4 sm:px-5 gap-3'
+          'px-3 sm:px-5 gap-2.5'
         )}
         aria-label={tx('Workspace Q navigation')}
       >
-        {/* ── Left: Logo + Workspace Q link ────────────────────────── */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* ── Left: Sidebar toggle + Logo + Workspace Q + Class links ── */}
+        <div className="flex items-center gap-2 shrink-0">
+          {inStudioClass && !isFullScreenViewer && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-expanded={!sidebarCollapsed}
+              aria-label={tx('Toggle course sidebar')}
+              title={tx('Toggle course sidebar')}
+              className="hidden lg:inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)]"
+            >
+              <PanelLeft size={15} aria-hidden="true" />
+            </button>
+          )}
+
           {/* QF logo → public homepage */}
           <Link
             href="https://www.quantafoundry.com"
@@ -140,10 +165,8 @@ export default function WorkspaceQHeader() {
             </span>
           </Link>
 
-          {/* Separator */}
           <span className="text-white/15 text-sm select-none" aria-hidden="true">/</span>
 
-          {/* Workspace Q → dashboard (product name, not translated) */}
           <Link
             href="/workspace-q"
             className="text-xs font-semibold text-white/80 hover:text-white transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)] rounded"
@@ -172,99 +195,120 @@ export default function WorkspaceQHeader() {
 
           {filesHref && (
             <>
-              <span className="text-white/15 text-sm select-none" aria-hidden="true">/</span>
+              <span className="hidden xl:inline text-white/15 text-sm select-none" aria-hidden="true">/</span>
               <Link
                 href={filesHref}
                 aria-current={onFiles ? 'page' : undefined}
                 aria-label={t('files.nav')}
                 className={cn(
-                  'flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap rounded',
+                  'hidden xl:flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap rounded',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)]',
                   onFiles ? 'text-white' : 'text-white/55 hover:text-white'
                 )}
               >
                 <FolderOpen size={13} aria-hidden="true" />
-                <span className="hidden sm:inline">{t('files.nav')}</span>
+                <span>{t('files.nav')}</span>
               </Link>
             </>
           )}
 
           {discussionHref && (
             <>
-              <span className="text-white/15 text-sm select-none" aria-hidden="true">/</span>
+              <span className="hidden xl:inline text-white/15 text-sm select-none" aria-hidden="true">/</span>
               <Link
                 href={discussionHref}
                 aria-current={onDiscussion ? 'page' : undefined}
                 aria-label={t('discussion.nav')}
                 className={cn(
-                  'flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap rounded',
+                  'hidden xl:flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap rounded',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)]',
                   onDiscussion ? 'text-white' : 'text-white/55 hover:text-white'
                 )}
               >
                 <MessagesSquare size={13} aria-hidden="true" />
-                <span className="hidden sm:inline">{t('discussion.nav')}</span>
+                <span>{t('discussion.nav')}</span>
               </Link>
             </>
           )}
 
           {boardHref && (
             <>
-              <span className="text-white/15 text-sm select-none" aria-hidden="true">/</span>
+              <span className="hidden xl:inline text-white/15 text-sm select-none" aria-hidden="true">/</span>
               <Link
                 href={boardHref}
                 aria-current={onBoard ? 'page' : undefined}
                 aria-label={tx('Live board')}
                 className={cn(
-                  'flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap rounded',
+                  'hidden xl:flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap rounded',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)]',
                   onBoard ? 'text-white' : 'text-white/55 hover:text-white'
                 )}
               >
                 <Trophy size={13} aria-hidden="true" />
-                <span className="hidden sm:inline">{tx('Live board')}</span>
+                <span>{tx('Live board')}</span>
               </Link>
             </>
           )}
         </div>
 
-        {/* ── Centre: Breadcrumb ───────────────────────────────────── */}
-        <nav
-          className="hidden md:flex flex-1 items-center justify-center min-w-0"
-          aria-label={tx('Session breadcrumb')}
-        >
-          <ol className="flex items-center gap-1.5 text-xs text-white/35 min-w-0">
-            {track && (
-              <>
-                <li className="truncate max-w-[12rem]">
-                  <span className="font-medium text-white/50 whitespace-nowrap">{track}</span>
-                </li>
-                <li aria-hidden="true" className="text-white/20 shrink-0">›</li>
-              </>
-            )}
-            {sessionLabel && (
-              <>
-                <li>
-                  <Link
-                    href="/workspace-q/learning-sessions/session-01?stage=overview"
-                    className="hover:text-white/70 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--wq-accent)] rounded"
-                  >
-                    {sessionLabel}
-                  </Link>
-                </li>
-                <li aria-hidden="true" className="text-white/20 shrink-0">›</li>
-              </>
-            )}
-            {stageLabel && (
-              <li aria-current="page">
-                <span className="text-white/75 font-medium whitespace-nowrap">{stageLabel}</span>
-              </li>
-            )}
-          </ol>
-        </nav>
-
-        {/* Spacer on small screens (breadcrumb is hidden) */}
-        <div className="flex-1 md:hidden" aria-hidden="true" />
+        {/* ── Centre: Search Workspace Q pill (in Studio) or Session Breadcrumb ── */}
+        {inStudioClass ? (
+          <div className="flex flex-1 items-center justify-end md:justify-center min-w-0">
+            <button
+              type="button"
+              onClick={() => openSearch(false)}
+              aria-haspopup="dialog"
+              aria-keyshortcuts="Control+K Meta+K"
+              aria-label={tx('Search Workspace Q')}
+              className="inline-flex items-center justify-between gap-4 rounded-lg border border-white/12 bg-white/6 px-2.5 py-1.5 text-xs text-white/65 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)] md:min-w-[230px] lg:min-w-[280px]"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Search size={13} aria-hidden="true" />
+                <span className="hidden md:inline truncate">{tx('Search Workspace Q')}</span>
+              </span>
+              <kbd className="wq-mono hidden md:inline rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/75">
+                Ctrl K
+              </kbd>
+            </button>
+          </div>
+        ) : (
+          <>
+            <nav
+              className="hidden md:flex flex-1 items-center justify-center min-w-0"
+              aria-label={tx('Session breadcrumb')}
+            >
+              <ol className="flex items-center gap-1.5 text-xs text-white/35 min-w-0">
+                {track && (
+                  <>
+                    <li className="truncate max-w-[12rem]">
+                      <span className="font-medium text-white/50 whitespace-nowrap">{track}</span>
+                    </li>
+                    <li aria-hidden="true" className="text-white/20 shrink-0">›</li>
+                  </>
+                )}
+                {sessionLabel && (
+                  <>
+                    <li>
+                      <Link
+                        href="/workspace-q/learning-sessions/session-01?stage=overview"
+                        className="hover:text-white/70 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--wq-accent)] rounded"
+                      >
+                        {sessionLabel}
+                      </Link>
+                    </li>
+                    <li aria-hidden="true" className="text-white/20 shrink-0">›</li>
+                  </>
+                )}
+                {stageLabel && (
+                  <li aria-current="page">
+                    <span className="text-white/75 font-medium whitespace-nowrap">{stageLabel}</span>
+                  </li>
+                )}
+              </ol>
+            </nav>
+            <div className="flex-1 md:hidden" aria-hidden="true" />
+          </>
+        )}
 
         {/* ── Right: Controls ──────────────────────────────────────── */}
         <div className="flex items-center gap-1.5 shrink-0">
@@ -294,25 +338,43 @@ export default function WorkspaceQHeader() {
             ))}
           </div>
 
-          {/* Theme toggle */}
+          {/* Theme cycle (Focus Light → Dusk Slate → Quanta Dark) */}
           <button
+            type="button"
             onClick={toggleTheme}
-            aria-label={`${t('header.switchTheme')}: ${isDark ? t('header.focusLight') : t('header.quantaDark')}`}
-            title={isDark ? t('header.focusLight') : t('header.quantaDark')}
+            aria-label={`${t('header.switchTheme')}: ${themeLabel}`}
+            title={`${t('header.switchTheme')}: ${themeLabel}`}
             className={cn(
-              'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-white/45',
+              'flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-white/55',
               'hover:text-white hover:bg-white/8 transition-colors duration-150',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)]',
             )}
           >
-            {isDark
-              ? <Sun  size={14} aria-hidden="true" />
-              : <Moon size={14} aria-hidden="true" />
-            }
+            {theme === 'focus-light' ? (
+              <Sun size={14} aria-hidden="true" />
+            ) : theme === 'dusk' ? (
+              <Sunset size={14} aria-hidden="true" />
+            ) : (
+              <Moon size={14} aria-hidden="true" />
+            )}
             <span className="hidden lg:block text-[11px] font-medium whitespace-nowrap">
-              {isDark ? t('header.focusLight') : t('header.quantaDark')}
+              {themeLabel}
             </span>
           </button>
+
+          {/* Display & Reading Settings button (in Studio classes) */}
+          {inStudioClass && (
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={tx('Display & reading settings')}
+              title={tx('Display & reading settings')}
+              className="inline-flex items-center justify-center rounded-lg px-2 py-1.5 text-white/55 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)]"
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" />
+            </button>
+          )}
 
           {/* Profile avatar */}
           <div className="relative">
@@ -345,7 +407,6 @@ export default function WorkspaceQHeader() {
               />
             </button>
 
-            {/* Profile dropdown */}
             {profileOpen && (
               <div
                 ref={profileMenuRef}
@@ -358,7 +419,6 @@ export default function WorkspaceQHeader() {
                 )}
               >
                 {PROFILE_MENU_ITEMS.map((item) => {
-                  // Divider
                   if (item.labelKey === null) {
                     return (
                       <div key={item.id} className="h-px mx-2 my-1 bg-white/8" role="separator" />
@@ -367,7 +427,6 @@ export default function WorkspaceQHeader() {
 
                   const label = t(item.labelKey as MessageKey);
 
-                  // Disabled future feature
                   if (item.disabled) {
                     return (
                       <div
@@ -384,7 +443,6 @@ export default function WorkspaceQHeader() {
                     );
                   }
 
-                  // External / internal link (Privacy)
                   if (item.href) {
                     return (
                       <a
@@ -405,7 +463,6 @@ export default function WorkspaceQHeader() {
                     );
                   }
 
-                  // Active action (Report a Problem)
                   return (
                     <button
                       key={item.id}
@@ -430,7 +487,6 @@ export default function WorkspaceQHeader() {
         </div>
       </header>
 
-      {/* ── Report a Problem modal ────────────────────────────────────── */}
       <ReportProblemModal
         isOpen={reportOpen}
         onClose={() => setReportOpen(false)}

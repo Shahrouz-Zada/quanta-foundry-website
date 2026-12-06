@@ -3,18 +3,22 @@ import { notFound, redirect } from 'next/navigation';
 import MaterialViewer from '@/components/workspace/class/MaterialViewer';
 import { getClassViewer, offeringIdForSlug } from '@/lib/workspace-files-server';
 import { inlineContentType, isHtmlFile } from '@/lib/workspace-files';
+import { isNotebookFile } from '@/lib/notebook';
 import { loadMaterial } from '@/lib/workspace-materials-server';
 import { canDownloadMaterial, canSeeMaterial } from '@/lib/workspace-materials';
 import { getTx } from '@/lib/lang-server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const tx = await getTx();
-  return { title: `${tx('Material')} · Workspace Q`, robots: { index: false, follow: false } };
+  return {
+    title: `${tx('Material')} · Workspace Q`,
+    robots: { index: false, follow: false },
+  };
 }
 
 export const dynamic = 'force-dynamic';
 
-/** Full-screen view of one material (F4.3): HTML decks in a sandbox, PDFs, images. */
+/** Full-screen view of one material (F4.3): HTML decks in a sandbox, PDFs, images, text, and read-only Jupyter notebooks. */
 export default async function MaterialPage({ params }: { params: Promise<{ offeringId: string; materialId: string }> }) {
   const { offeringId, materialId } = await params;
   const check = await getClassViewer(offeringId);
@@ -33,8 +37,9 @@ export default async function MaterialPage({ params }: { params: Promise<{ offer
   if (!canSeeMaterial(check.viewer.role, material, material.session)) notFound();
   const current = material.versions[0];
   if (!current) notFound();
+  const notebook = isNotebookFile(current.fileName);
   const type = inlineContentType(current.fileName);
-  if (!type) notFound();
+  if (!type && !notebook) notFound();
 
   return (
     <MaterialViewer
@@ -42,7 +47,17 @@ export default async function MaterialPage({ params }: { params: Promise<{ offer
       materialId={material.id}
       titleEn={material.titleEn}
       titleFr={material.titleFr}
-      mode={isHtmlFile(current.fileName) ? 'html' : type === 'application/pdf' ? 'pdf' : type.startsWith('image/') ? 'image' : 'text'}
+      mode={
+        notebook
+          ? 'notebook'
+          : isHtmlFile(current.fileName)
+            ? 'html'
+            : type === 'application/pdf'
+              ? 'pdf'
+              : type?.startsWith('image/')
+                ? 'image'
+                : 'text'
+      }
       canDownload={canDownloadMaterial(check.viewer.role, material)}
     />
   );

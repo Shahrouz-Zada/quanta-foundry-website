@@ -1,0 +1,564 @@
+'use client';
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  FolderOpen,
+  Menu,
+  MessagesSquare,
+  Plus,
+  Rocket,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  Trophy,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { BUILDERS_NAME } from '@/lib/builders';
+import { useTranslation, useTx } from '@/lib/i18n';
+import { useTheme } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
+import type { StudioShellData } from '@/lib/studio-shell-server';
+import ExternalToolLink, { toolHostname } from './ExternalToolLink';
+import SearchPaletteDialog from './SearchPaletteDialog';
+import StudioSettingsDialog from './StudioSettingsDialog';
+
+const MAX_RAIL_TOOLS = 5;
+
+export default function ClassStudioShell({
+  studio,
+  children,
+}: {
+  studio: StudioShellData | null;
+  children: ReactNode;
+}) {
+  const { t, lang } = useTranslation();
+  const tx = useTx();
+  const pathname = usePathname();
+  const router = useRouter();
+  const {
+    sidebarCollapsed,
+    showOutline,
+    searchOpen,
+    searchToolsOnly,
+    openSearch,
+    closeSearch,
+    settingsOpen,
+    setSettingsOpen,
+    deepFocus,
+    expandedView,
+  } = useTheme();
+
+  const [outlineOpen, setOutlineOpen] = useState(true);
+  const [openSessions, setOpenSessions] = useState<Record<string, boolean>>(() => {
+    const init: Record<string, boolean> = {};
+    for (const s of studio?.sessions ?? []) {
+      if (s.isNext) init[s.id] = true;
+    }
+    return init;
+  });
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const mobileDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dlg = mobileDialogRef.current;
+    if (!dlg) return;
+    if (mobileMoreOpen && !dlg.open) dlg.showModal();
+    else if (!mobileMoreOpen && dlg.open) dlg.close();
+  }, [mobileMoreOpen]);
+
+  // Global Ctrl/⌘ + K shortcut for "Search Workspace Q" (tools-only when in Deep Focus)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openSearch(deepFocus);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openSearch, deepFocus]);
+
+  // Full-screen routes (material viewer, projector QR invite) or signed-out / non-enrolled states suppress the Studio rail
+  const isFullScreenRoute =
+    /\/materials\/[^/]+/.test(pathname) || /\/builders\/invite(\/|$)/.test(pathname);
+  const showChrome = Boolean(studio) && !isFullScreenRoute && !deepFocus;
+  const showDesktopRail = showChrome && !sidebarCollapsed && !expandedView;
+
+  const offeringId = studio?.offering.id ?? '';
+  const baseHref = `/workspace-q/${offeringId}`;
+  const onHome =
+    pathname === baseHref || pathname.startsWith(`${baseHref}/activities/`);
+  const onFiles = pathname.startsWith(`${baseHref}/files`);
+  const onDiscussion = pathname.startsWith(`${baseHref}/discussion`);
+  const onBoard = pathname.startsWith(`${baseHref}/board`);
+  const onBuilders = pathname.startsWith(`${baseHref}/builders`);
+  const onManage = pathname.startsWith(`${baseHref}/manage`);
+
+  const navItems = studio
+    ? [
+        { key: 'home', href: baseHref, label: t('class.home'), short: t('class.home'), active: onHome, icon: BookOpen },
+        { key: 'files', href: `${baseHref}/files`, label: t('files.nav'), short: t('files.nav'), active: onFiles, icon: FolderOpen },
+        { key: 'discussion', href: `${baseHref}/discussion`, label: t('discussion.nav'), short: t('discussion.nav'), active: onDiscussion, icon: MessagesSquare },
+        { key: 'board', href: `${baseHref}/board`, label: tx('Live board'), short: tx('Board'), active: onBoard, icon: Trophy },
+        ...(studio.buildersShow
+          ? [{ key: 'builders', href: `${baseHref}/builders`, label: BUILDERS_NAME, short: BUILDERS_NAME, active: onBuilders, icon: Rocket }]
+          : []),
+        ...(studio.role === 'staff'
+          ? [{ key: 'manage', href: `${baseHref}/manage`, label: tx('Pass code & students'), short: tx('Settings'), active: onManage, icon: Settings }]
+          : []),
+      ]
+    : [];
+
+  const shownTools = (studio?.tools ?? []).slice(0, MAX_RAIL_TOOLS);
+  const extraToolsCount = Math.max(0, (studio?.tools.length ?? 0) - shownTools.length);
+
+  const jumpToSession = (num: number) => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('wq:open-session', { detail: num }));
+    }
+    router.push(`${baseHref}#session-${num}`);
+  };
+
+  return (
+    <>
+      <div className={cn('flex flex-1 flex-col', !deepFocus && 'pt-[var(--wq-header-h)]')}>
+        <div className="flex flex-1">
+          {/* ── Desktop Collapsible Course Sidebar (≥1024px) ──────────────── */}
+          {showDesktopRail && studio && (
+            <aside
+              aria-label={tx('Course navigation')}
+              className="hidden lg:flex lg:w-[var(--wq-rail-w)] lg:shrink-0 lg:flex-col border-r border-[var(--wq-rail-border)] bg-[var(--wq-rail)] text-[var(--wq-rail-text)]"
+            >
+              <div className="sticky top-[var(--wq-header-h)] flex max-h-[calc(100vh-var(--wq-header-h))] flex-col overflow-y-auto px-3.5 py-5">
+                {/* Course Title Eyebrow */}
+                <div className="px-2.5 pb-3">
+                  <p className="wq-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--wq-rail-muted)] opacity-80">
+                    {tx('Current course')}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-[var(--wq-rail-text)]">
+                    {studio.offering.name}
+                  </p>
+                </div>
+
+                {/* Primary Course Navigation */}
+                <nav aria-label={tx('Course pages')} className="space-y-1">
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.key}
+                        href={item.href}
+                        aria-current={item.active ? 'page' : undefined}
+                        className={cn(
+                          'flex min-h-[40px] items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]',
+                          item.active
+                            ? 'bg-[var(--wq-rail-hover)] font-semibold text-[var(--wq-rail-active)]'
+                            : 'text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]',
+                        )}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.label}</span>
+                        {item.active && (
+                          <span
+                            aria-hidden="true"
+                            className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+                          />
+                        )}
+                      </Link>
+                    );
+                  })}
+                </nav>
+
+                {/* Pinned Lab Tools (V3.1: directly under course menu, above session outline) */}
+                {(shownTools.length > 0 || studio.role === 'staff') && (
+                  <section aria-labelledby="studio-tools-head" className="mt-5 border-t border-[var(--wq-rail-border)] pt-4">
+                    <div className="flex items-center justify-between px-2.5 pb-1.5">
+                      <h2
+                        id="studio-tools-head"
+                        className="wq-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-rail-muted)]"
+                      >
+                        {tx('Pinned Lab Tools')}
+                      </h2>
+                      {(studio.tools.length > 0) && (
+                        <button
+                          type="button"
+                          onClick={() => openSearch(true)}
+                          aria-haspopup="dialog"
+                          aria-label={tx('Open a lab tool')}
+                          title={tx('Open a lab tool')}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                        >
+                          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+
+                    {shownTools.length === 0 ? (
+                      <p className="px-2.5 py-1 text-xs text-[var(--wq-rail-muted)] opacity-75">
+                        {tx('No pinned tools yet.')}
+                      </p>
+                    ) : (
+                      <ul className="space-y-0.5">
+                        {shownTools.map((tool) => {
+                          const domain = toolHostname(tool.url);
+                          return (
+                            <li key={tool.id}>
+                              <ExternalToolLink
+                                href={tool.url}
+                                title={domain ? `${tool.label} · ${domain}` : tool.label}
+                                className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[var(--wq-rail-muted)] transition-colors hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]"
+                              >
+                                <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span className="min-w-0 flex-1 leading-tight">
+                                  <span className="block truncate text-[13px] font-semibold">
+                                    {tool.label}
+                                  </span>
+                                  <span className="block truncate text-[11px] opacity-75">
+                                    {tx('Recommended')}
+                                    {domain ? ` · ${domain}` : ''}
+                                  </span>
+                                </span>
+                                <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                              </ExternalToolLink>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+
+                    {extraToolsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => openSearch(true)}
+                        aria-haspopup="dialog"
+                        className="mt-1 flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--wq-rail-active)] hover:bg-[var(--wq-rail-hover)]"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        {tx('More tools ({n})', { n: extraToolsCount })}
+                      </button>
+                    )}
+                  </section>
+                )}
+
+                {/* Optional Collapsible Session Outline (V3.1) */}
+                {showOutline && studio.sessions.length > 0 && (
+                  <section className="mt-4 border-t border-[var(--wq-rail-border)] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setOutlineOpen((v) => !v)}
+                      aria-expanded={outlineOpen}
+                      aria-controls="studio-outline-list"
+                      className="flex min-h-[38px] w-full items-center justify-between rounded-lg px-2.5 py-1 text-left wq-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                    >
+                      <span>{tx('Session outline')}</span>
+                      {outlineOpen ? (
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                    </button>
+
+                    {outlineOpen && (
+                      <ol id="studio-outline-list" className="mt-1 space-y-0.5">
+                        {studio.sessions.map((s) => {
+                          const hasChildren = s.materials.length > 0 || s.activities.length > 0;
+                          const isExpanded = Boolean(openSessions[s.id]);
+                          const title = pickTitle(s, lang);
+                          return (
+                            <li key={s.id}>
+                              <div className="flex items-center min-w-0">
+                                {hasChildren ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setOpenSessions((prev) => ({ ...prev, [s.id]: !prev[s.id] }))
+                                    }
+                                    aria-expanded={isExpanded}
+                                    aria-controls={`studio-ol-${s.id}`}
+                                    aria-label={`${tx('Contents of')} ${t('class.session', { n: s.number })}`}
+                                    className="inline-flex h-8 w-7 shrink-0 items-center justify-center rounded text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                                  >
+                                    {isExpanded ? (
+                                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                    ) : (
+                                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                    )}
+                                  </button>
+                                ) : (
+                                  <span className="w-7 shrink-0" aria-hidden="true" />
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => jumpToSession(s.number)}
+                                  title={title}
+                                  className={cn(
+                                    'flex min-h-[36px] min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-1 text-left text-[13px] transition-colors hover:bg-[var(--wq-rail-hover)]',
+                                    s.isNext
+                                      ? 'font-semibold text-[var(--wq-rail-active)]'
+                                      : 'font-medium text-[var(--wq-rail-muted)] hover:text-[var(--wq-rail-active)]',
+                                  )}
+                                >
+                                  <span className="wq-mono mt-0.5 shrink-0 text-[11px] font-semibold">
+                                    {String(s.number).padStart(2, '0')}
+                                  </span>
+                                  <span className="line-clamp-2 flex-1 leading-snug">{title}</span>
+                                  {s.isNext ? (
+                                    <span className="wq-mono mt-0.5 shrink-0 text-[10px] font-semibold uppercase">
+                                      {t('class.next')}
+                                    </span>
+                                  ) : s.isPast ? (
+                                    <span className="mt-0.5 shrink-0 text-[var(--wq-rail-active)]">
+                                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <span className="sr-only">{t('action.done')}</span>
+                                    </span>
+                                  ) : s.startsAt ? (
+                                    <span className="sr-only">{formatClassDate(s.startsAt, lang)}</span>
+                                  ) : null}
+                                </button>
+                              </div>
+
+                              {hasChildren && isExpanded && (
+                                <ul
+                                  id={`studio-ol-${s.id}`}
+                                  className="ml-6 mt-0.5 mb-1 space-y-0.5 border-l border-[var(--wq-rail-border)] pl-2"
+                                >
+                                  {s.materials.map((m) => {
+                                    const mTitle = pickTitle(m, lang);
+                                    if (m.kind === 'LINK' && m.externalUrl) {
+                                      return (
+                                        <li key={`m-${m.id}`}>
+                                          <ExternalToolLink
+                                            href={m.externalUrl}
+                                            className="flex min-h-[32px] items-center justify-between gap-1.5 rounded px-2 py-1 text-xs text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                                          >
+                                            <span className="truncate">{mTitle}</span>
+                                            <ExternalLink className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                                          </ExternalToolLink>
+                                        </li>
+                                      );
+                                    }
+                                    return (
+                                      <li key={`m-${m.id}`}>
+                                        <Link
+                                          href={
+                                            m.canOpen
+                                              ? `${baseHref}/materials/${m.id}`
+                                              : `${baseHref}#session-${s.number}`
+                                          }
+                                          className="block min-h-[32px] truncate rounded px-2 py-1 text-xs text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                                        >
+                                          {mTitle}
+                                        </Link>
+                                      </li>
+                                    );
+                                  })}
+                                  {s.activities.map((a) => (
+                                    <li key={`a-${a.id}`}>
+                                      <Link
+                                        href={`${baseHref}/activities/${a.id}`}
+                                        className="block min-h-[32px] truncate rounded px-2 py-1 text-xs font-medium text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                                      >
+                                        {pickTitle(a, lang)}
+                                      </Link>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </section>
+                )}
+
+                {/* Bottom Quick Preferences Link */}
+                <div className="mt-auto pt-6">
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen(true)}
+                    aria-haspopup="dialog"
+                    className="flex min-h-[38px] w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{tx('Display & reading settings')}</span>
+                  </button>
+                </div>
+              </div>
+            </aside>
+          )}
+
+          {/* ── Main Content Slot ──────────────────────────────────────────── */}
+          <div className={cn('flex min-w-0 flex-1 flex-col', showChrome && 'pb-20 lg:pb-0')}>
+            {children}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Mobile Bottom Navigation Bar (<1024px) ───────────────────────── */}
+      {showChrome && studio && (
+        <nav
+          aria-label={tx('Course navigation')}
+          className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-[var(--wq-border)] bg-[var(--wq-card)] px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom,0px))] lg:hidden"
+        >
+          {navItems.slice(0, 4).map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors',
+                  item.active
+                    ? 'bg-[var(--wq-accent-soft)] text-[var(--wq-accent-ink)]'
+                    : 'text-[var(--wq-text-muted)] hover:text-[var(--wq-text)]',
+                )}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <span className="max-w-full truncate">{item.short}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileMoreOpen(true)}
+            aria-haspopup="dialog"
+            className="flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-semibold text-[var(--wq-text-muted)] hover:text-[var(--wq-text)]"
+          >
+            <Menu className="h-4 w-4" aria-hidden="true" />
+            <span>{tx('More')}</span>
+          </button>
+        </nav>
+      )}
+
+      {/* ── Mobile "More" Drawer Dialog (Pages + Pinned Lab Tools + Settings) ── */}
+      <dialog
+        ref={mobileDialogRef}
+        onClose={() => setMobileMoreOpen(false)}
+        onClick={(e) => {
+          if (e.target === mobileDialogRef.current) setMobileMoreOpen(false);
+        }}
+        aria-labelledby="studio-mobile-more-title"
+        className="wq-dialog m-auto w-[min(440px,94vw)] max-h-[85dvh] rounded-2xl border border-[var(--wq-border-hover)] bg-[var(--wq-card)] p-5 text-[var(--wq-text)] shadow-2xl"
+      >
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 id="studio-mobile-more-title" className="wq-serif text-lg font-semibold">
+            Workspace Q
+          </h2>
+          <button
+            type="button"
+            onClick={() => setMobileMoreOpen(false)}
+            aria-label={tx('Close')}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--wq-text-muted)] hover:bg-[var(--wq-accent-soft)]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="space-y-4 text-sm">
+          <div className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  onClick={() => setMobileMoreOpen(false)}
+                  aria-current={item.active ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 font-medium',
+                    item.active
+                      ? 'bg-[var(--wq-accent-soft)] text-[var(--wq-accent-ink)]'
+                      : 'text-[var(--wq-text)] hover:bg-[var(--wq-accent-soft)]',
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+
+          {studio && studio.tools.length > 0 && (
+            <div className="border-t border-[var(--wq-border)] pt-3">
+              <h3 className="wq-mono px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-accent-ink)]">
+                {tx('Pinned Lab Tools')}
+              </h3>
+              <div className="space-y-1">
+                {studio.tools.map((tool) => (
+                  <ExternalToolLink
+                    key={tool.id}
+                    href={tool.url}
+                    onClick={() => setMobileMoreOpen(false)}
+                    className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-[var(--wq-text)] hover:bg-[var(--wq-accent-soft)]"
+                  >
+                    <Wrench className="h-4 w-4 shrink-0 text-[var(--wq-accent-ink)]" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{tool.label}</span>
+                      <span className="block truncate text-xs text-[var(--wq-text-muted)]">
+                        {toolHostname(tool.url)}
+                      </span>
+                    </span>
+                    <ExternalLink className="h-4 w-4 shrink-0 text-[var(--wq-text-muted)]" aria-hidden="true" />
+                  </ExternalToolLink>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-2 border-t border-[var(--wq-border)] pt-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMoreOpen(false);
+                openSearch(false);
+              }}
+              aria-haspopup="dialog"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--wq-border-hover)] px-3 py-2 text-xs font-semibold text-[var(--wq-text)] hover:bg-[var(--wq-accent-soft)]"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              {tx('Search Workspace Q')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMoreOpen(false);
+                setSettingsOpen(true);
+              }}
+              aria-haspopup="dialog"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--wq-border-hover)] px-3 py-2 text-xs font-semibold text-[var(--wq-text)] hover:bg-[var(--wq-accent-soft)]"
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              {tx('Settings')}
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      {/* ── Shared Studio Dialogs ────────────────────────────────────────── */}
+      <SearchPaletteDialog
+        open={searchOpen}
+        toolsOnly={searchToolsOnly}
+        onClose={closeSearch}
+        studio={studio}
+      />
+      <StudioSettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        inClass={Boolean(studio)}
+      />
+    </>
+  );
+}

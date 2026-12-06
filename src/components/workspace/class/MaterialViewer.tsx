@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { ArrowLeft, Download, Maximize2 } from 'lucide-react';
 import { useTranslation, useTx } from '@/lib/i18n';
 import { pickTitle } from '@/lib/workspace-materials';
+import NotebookViewer from '@/components/workspace/notebook/NotebookViewer';
+import { NotebookReadOnlyNote } from '@/components/workspace/notebook/NotebookLabels';
 
 /**
  * Full-screen material. HTML decks run in a sandboxed frame (their own
  * navigation and EN/FR switch keep working; they can't touch this site or the
- * account). Keyboard focus goes to the deck so arrow keys move the slides.
+ * account). Jupyter notebooks render read-only via NotebookViewer.
  */
 export default function MaterialViewer({
   offeringId,
@@ -23,7 +25,7 @@ export default function MaterialViewer({
   materialId: string;
   titleEn: string;
   titleFr: string | null;
-  mode: 'html' | 'pdf' | 'image' | 'text';
+  mode: 'html' | 'pdf' | 'image' | 'text' | 'notebook';
   canDownload: boolean;
 }) {
   const { t, lang } = useTranslation();
@@ -46,7 +48,7 @@ export default function MaterialViewer({
           <h1 className="truncate text-sm font-semibold text-[var(--wq-text)]">{title}</h1>
         </div>
         <div className="flex shrink-0 gap-1.5">
-          {mode !== 'image' && (
+          {mode !== 'image' && mode !== 'notebook' && (
             <button
               type="button"
               onClick={() => frame.current?.requestFullscreen?.()}
@@ -67,7 +69,14 @@ export default function MaterialViewer({
           )}
         </div>
       </div>
-      {mode === 'image' ? (
+      {mode === 'notebook' ? (
+        <div className="flex-1 overflow-y-auto px-4 py-6">
+          <div className="mx-auto max-w-5xl">
+            <NotebookReadOnlyNote />
+            <NotebookViewer src={src} />
+          </div>
+        </div>
+      ) : mode === 'image' ? (
         <div className="flex flex-1 items-center justify-center overflow-auto p-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt={title} className="max-h-full max-w-full" />
@@ -80,7 +89,6 @@ export default function MaterialViewer({
           className="w-full flex-1 border-0 bg-white"
           allow="fullscreen"
           allowFullScreen
-          // PDFs need the browser's own viewer, which a sandbox would block; decks and text are sandboxed.
           sandbox={mode === 'pdf' ? undefined : 'allow-scripts allow-popups allow-modals allow-downloads'}
           onLoad={() => mode === 'html' && frame.current?.focus()}
         />

@@ -154,6 +154,7 @@ html {
 /* ── Shared layout constant ─────────────────────────────────────────────────── */
 :root {
   --wq-header-h: 3.5rem; /* 56 px — used for fixed header offset and sticky sidebar top */
+  --wq-rail-w: 14.5rem;  /* 232 px — Studio left rail width on desktop */
 }
 
 /* ── Focus Light (default — emerald shell, warm cream canvas) ──────────────── */
@@ -170,28 +171,85 @@ html {
   --wq-canvas-alt:   #EAE7DC;
   --wq-card:         #FFFFFF;
   --wq-card-surface: #FAF8F2;
-  --wq-border:       rgba(24, 36, 43, 0.10);
-  --wq-border-hover: rgba(24, 36, 43, 0.18);
+  --wq-border:       rgba(24, 36, 43, 0.11);
+  --wq-border-hover: rgba(24, 36, 43, 0.22);
 
   /* Typography */
   --wq-text:         #18242B;
-  --wq-text-muted:   #5F6B70;
-  --wq-text-subtle:  rgba(24, 36, 43, 0.45);
+  --wq-text-muted:   #4B6062;
+  --wq-text-subtle:  rgba(24, 36, 43, 0.50);
 
   /* Interactive */
-  --wq-accent:       #2F8174;
-  --wq-accent-hover: #266B62;
+  --wq-accent:       #266B62;
+  --wq-accent-hover: #1E574F;
+  --wq-accent-ink:   #1F5E55;
+  --wq-accent-soft:  rgba(47, 129, 116, 0.10);
   --wq-accent-glow:  rgba(47, 129, 116, 0.40);
+  --wq-hero-hl:      #AAEDD6;
+  --wq-hero-muted:   #CEE0DD;
   --wq-quanta-blue:  #4A90E2;
   --wq-gold:         #D4AF37;
   --wq-gold-muted:   rgba(212, 175, 55, 0.12);
+
+  /* Default dark shell sidebar */
+  --wq-rail:         #08212C;
+  --wq-rail-text:    #FFFFFF;
+  --wq-rail-muted:   #CEE0DD;
+  --wq-rail-active:  #AAEDD6;
+  --wq-rail-hover:   rgba(170, 237, 214, 0.13);
+  --wq-rail-border:  rgba(255, 255, 255, 0.09);
+}
+
+/* ── Dusk Slate (low-glare evening research theme — Scientific Studio V3.1) ── */
+[data-wq-theme="dusk"] {
+  color-scheme: dark;
+  /* Shell */
+  --wq-shell:        #1B212C;
+  --wq-shell-alt:    #344256;
+  --wq-shell-border: rgba(255, 255, 255, 0.10);
+  --wq-shell-text:   rgba(246, 242, 237, 0.72);
+  --wq-shell-label:  rgba(246, 242, 237, 0.40);
+
+  /* Canvas */
+  --wq-canvas:       #232935;
+  --wq-canvas-alt:   #333C49;
+  --wq-card:         #2D3441;
+  --wq-card-surface: #333C49;
+  --wq-border:       rgba(255, 255, 255, 0.12);
+  --wq-border-hover: #6E7C8F;
+
+  /* Typography */
+  --wq-text:         #F6F2ED;
+  --wq-text-muted:   #C6CFDA;
+  --wq-text-subtle:  rgba(246, 242, 237, 0.56);
+
+  /* Interactive (WCAG AA ≥4.5:1 with white button text & soft mint ink on dark cards) */
+  --wq-accent:       #2A7A6C;
+  --wq-accent-hover: #338E7E;
+  --wq-accent-ink:   #A5DECF;
+  --wq-accent-soft:  rgba(165, 222, 207, 0.13);
+  --wq-accent-glow:  rgba(165, 222, 207, 0.32);
+  --wq-hero-hl:      #B9E9DC;
+  --wq-hero-muted:   #E4E8EF;
+  --wq-quanta-blue:  #6BA4E8;
+  --wq-gold:         #E0C35C;
+  --wq-gold-muted:   rgba(224, 195, 92, 0.14);
+
+  /* Default dark shell sidebar */
+  --wq-rail:         #1B212C;
+  --wq-rail-text:    #F6F2ED;
+  --wq-rail-muted:   #D5DCE5;
+  --wq-rail-active:  #B9E9DC;
+  --wq-rail-hover:   rgba(185, 233, 220, 0.13);
+  --wq-rail-border:  rgba(255, 255, 255, 0.10);
 }
 
 /* ── Quanta Dark (navy blue shell + canvas — full Quanta design language) ──── */
 [data-wq-theme="quanta-dark"] {
+  color-scheme: dark;
   /* Shell (header + sidebar) — slightly darker than canvas for depth */
   --wq-shell:        #071320;
-  --wq-shell-alt:    #0A1929;
+  --wq-shell-alt:    #133856;
   --wq-shell-border: rgba(255, 255, 255, 0.08);
   --wq-shell-text:   rgba(255, 255, 255, 0.60);
   --wq-shell-label:  rgba(255, 255, 255, 0.28);
@@ -201,20 +259,106 @@ html {
   --wq-canvas-alt:   #0D2035;
   --wq-card:         #0D2035;
   --wq-card-surface: #102840;
-  --wq-border:       rgba(255, 255, 255, 0.08);
-  --wq-border-hover: rgba(255, 255, 255, 0.14);
+  --wq-border:       rgba(255, 255, 255, 0.10);
+  --wq-border-hover: rgba(255, 255, 255, 0.22);
 
   /* Typography */
   --wq-text:         #D4E6F5;
-  --wq-text-muted:   #7A9BB5;
-  --wq-text-subtle:  rgba(212, 230, 245, 0.40);
+  --wq-text-muted:   #97B4CC;
+  --wq-text-subtle:  rgba(212, 230, 245, 0.48);
 
   /* Interactive — Quanta blue palette */
-  --wq-accent:       #4A90E2;
-  --wq-accent-hover: #6BA4E8;
+  --wq-accent:       #2F6FBD;
+  --wq-accent-hover: #3B7FD0;
+  --wq-accent-ink:   #9ECAFF;
+  --wq-accent-soft:  rgba(74, 144, 226, 0.15);
   --wq-accent-glow:  rgba(74, 144, 226, 0.35);
+  --wq-hero-hl:      #A9D2FF;
+  --wq-hero-muted:   #CAD9EF;
   --wq-quanta-blue:  #4A90E2;
   --wq-gold:         #D4AF37;
   --wq-gold-muted:   rgba(212, 175, 55, 0.10);
+
+  /* Default dark shell sidebar */
+  --wq-rail:         #071320;
+  --wq-rail-text:    #FFFFFF;
+  --wq-rail-muted:   #CAD9EF;
+  --wq-rail-active:  #A9D2FF;
+  --wq-rail-hover:   rgba(169, 210, 255, 0.13);
+  --wq-rail-border:  rgba(255, 255, 255, 0.08);
+}
+
+/* ── Optional Light Sidebar (V3.1: warm parchment in Focus Light; page-toned in dark modes to avoid glare) ── */
+[data-wq-theme="focus-light"][data-wq-sidebar="light"] {
+  --wq-rail:         #ECE8DD;
+  --wq-rail-text:    #18242B;
+  --wq-rail-muted:   #3F5053;
+  --wq-rail-active:  #1D5A51;
+  --wq-rail-hover:   rgba(29, 90, 81, 0.10);
+  --wq-rail-border:  rgba(24, 36, 43, 0.12);
+}
+
+[data-wq-theme="dusk"][data-wq-sidebar="light"] {
+  --wq-rail:         #2D3441;
+  --wq-rail-text:    #F6F2ED;
+  --wq-rail-muted:   #D5DCE5;
+  --wq-rail-active:  #B9E9DC;
+  --wq-rail-hover:   rgba(185, 233, 220, 0.12);
+  --wq-rail-border:  rgba(255, 255, 255, 0.12);
+}
+
+[data-wq-theme="quanta-dark"][data-wq-sidebar="light"] {
+  --wq-rail:         #0F2439;
+  --wq-rail-text:    #D4E6F5;
+  --wq-rail-muted:   #B9CDDD;
+  --wq-rail-active:  #A9D2FF;
+  --wq-rail-hover:   rgba(169, 210, 255, 0.12);
+  --wq-rail-border:  rgba(255, 255, 255, 0.10);
+}
+
+/* ── Studio Reading Preferences, Density & Form Controls ───────────────────── */
+[data-wq-theme] {
+  --wq-font-serif:   var(--font-serif), Georgia, 'Times New Roman', serif;
+  --wq-font-mono:    var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --wq-read-size:    16px;
+  --wq-read-leading: 1.65;
+  --wq-read-font:    inherit;
+  --wq-space:        0.875rem;
+}
+
+[data-wq-theme][data-wq-density="compact"] {
+  --wq-space: 0.55rem;
+}
+
+[data-wq-theme][data-wq-density="spacious"] {
+  --wq-space: 1.25rem;
+}
+
+[data-wq-theme] input[type="range"],
+[data-wq-theme] input[type="checkbox"],
+[data-wq-theme] input[type="radio"],
+[data-wq-theme] progress {
+  accent-color: var(--wq-accent);
+}
+
+.wq-serif {
+  font-family: var(--wq-font-serif);
+  letter-spacing: -0.02em;
+}
+
+.wq-prose {
+  font-family: var(--wq-read-font);
+  font-size: var(--wq-read-size);
+  line-height: var(--wq-read-leading);
+}
+
+.wq-mono {
+  font-family: var(--wq-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.wq-dialog::backdrop {
+  background: rgba(6, 25, 39, 0.62);
+  backdrop-filter: blur(2px);
 }
 
