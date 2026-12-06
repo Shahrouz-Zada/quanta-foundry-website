@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { SubmissionStatus } from '@/lib/workspace-activities';
 import type { ActivityInfo } from '@/lib/workspace-activities-server';
 import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
+import ScientificText from '@/components/workspace/studio/ScientificText';
 
 export function StatusPill({ status }: { status: SubmissionStatus }) {
   const { t } = useTranslation();
@@ -27,7 +28,15 @@ export function StatusPill({ status }: { status: SubmissionStatus }) {
 }
 
 /** Title, timing and instructions, shared by the student and staff pages. */
-export function ActivityHeader({ activity, children }: { activity: ActivityInfo; children?: ReactNode }) {
+export function ActivityHeader({
+  activity,
+  hideInstructions = false,
+  children,
+}: {
+  activity: ActivityInfo;
+  hideInstructions?: boolean;
+  children?: ReactNode;
+}) {
   const { t, lang } = useTranslation();
   const instructions = (lang === 'fr' && activity.instructionsFr) || activity.instructionsEn;
   return (
@@ -37,8 +46,8 @@ export function ActivityHeader({ activity, children }: { activity: ActivityInfo;
         {t('class.back')}
       </Link>
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--wq-accent)]">{t(`activity.kind.${activity.kind}`)}</p>
-        <h1 className="mt-1 text-2xl font-bold text-[var(--wq-text)] sm:text-3xl">{pickTitle(activity, lang)}</h1>
+        <p className="wq-mono text-xs font-semibold uppercase tracking-wider text-[var(--wq-accent-ink)]">{t(`activity.kind.${activity.kind}`)}</p>
+        <h1 className="wq-serif mt-1 text-2xl font-normal text-[var(--wq-text)] sm:text-3xl">{pickTitle(activity, lang)}</h1>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--wq-text-muted)]">
         {activity.dueAt && (
@@ -52,9 +61,9 @@ export function ActivityHeader({ activity, children }: { activity: ActivityInfo;
         {activity.window === 'closed' && <span className="font-medium text-red-700">{t('activity.window.closed')}</span>}
       </div>
       {children}
-      {instructions && (
-        <div className="whitespace-pre-line rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4 text-sm leading-relaxed text-[var(--wq-text)]">
-          {instructions}
+      {!hideInstructions && instructions && (
+        <div className="rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4">
+          <ScientificText source={instructions} />
         </div>
       )}
     </header>

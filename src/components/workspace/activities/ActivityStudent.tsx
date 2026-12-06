@@ -6,12 +6,15 @@ import Link from 'next/link';
 import { Award, BookOpenCheck, CheckCircle2, Loader2 } from 'lucide-react';
 import { attachFile, detachFile, getMySubmission, saveAnswers, submitActivity, type AnswerResult } from '@/app/workspace-q/classes/activity-actions';
 import { useTranslation } from '@/lib/i18n';
+import { useTheme } from '@/lib/theme';
 import { SCORED_KINDS, canWork, filesOfField, scoreAnswers, type Answers, type SubmitProblem } from '@/lib/workspace-activities';
 import type { ActivityInfo, AttachableFile, SubmissionView } from '@/lib/workspace-activities-server';
 import CommentsToggle from '@/components/workspace/discussion/CommentsToggle';
-import { formatClassDate } from '@/lib/workspace-materials';
+import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
 import { Button } from '@/components/workspace/files/ui';
 import { uploadOne } from '@/components/workspace/files/FileUploader';
+import ReferencePane, { type WorkbenchReferences } from '@/components/workspace/studio/ReferencePane';
+import SplitWorkbench from '@/components/workspace/studio/SplitWorkbench';
 import AnswerFields from './AnswerFields';
 import AttachBox from './AttachBox';
 import { ActivityHeader, StatusPill } from './ActivityHeader';
@@ -35,6 +38,7 @@ export default function ActivityStudent({
   model,
   discussion = null,
   grade = null,
+  references,
 }: {
   activity: ActivityInfo;
   initial: SubmissionView;
@@ -47,8 +51,11 @@ export default function ActivityStudent({
   model: { id: string; title: string; canOpen: boolean } | null;
   /** This student's mark and feedback, once the instructor releases the marks */
   grade?: MyGradeData | null;
+  /** Split-workbench reference sources (session materials, peer notebooks, rubric) */
+  references?: WorkbenchReferences;
 }) {
   const { t, lang } = useTranslation();
+  const { deepFocus } = useTheme();
   const router = useRouter();
   const scored = SCORED_KINDS.includes(activity.kind);
   // Once results are shown, the answer is final (the right answers are on screen).
@@ -142,10 +149,15 @@ export default function ActivityStudent({
         e.preventDefault();
       }
     };
+    const onFlushDraft = () => {
+      if (dirty.current.size > 0) void flush();
+    };
     window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('wq:flush-draft', onFlushDraft);
     return () => {
       clearInterval(poll);
       window.removeEventListener('beforeunload', beforeUnload);
+      window.removeEventListener('wq:flush-draft', onFlushDraft);
     };
   }, [editable, activity.id, absorb, flush]);
 
@@ -229,117 +241,148 @@ export default function ActivityStudent({
     />
   );
 
+  const hasInstructions = Boolean((lang === 'fr' && activity.instructionsFr) || activity.instructionsEn);
+  const safeRefs: WorkbenchReferences = references ?? { materials: [], peerNotebooks: [], rubricCriteria: [] };
+  const refCount =
+    (hasInstructions ? 1 : 0) +
+    (safeRefs.rubricCriteria.length > 0 ? 1 : 0) +
+    safeRefs.materials.length +
+    safeRefs.peerNotebooks.length;
+
   return (
-    <div className="flex-1 bg-[var(--wq-canvas)] pb-24">
-      <div className="mx-auto max-w-3xl space-y-6 px-4 pt-8 sm:px-6">
-        <ActivityHeader activity={activity}>
-          <p className="text-sm text-[var(--wq-text-muted)]">
-            {activity.submitter === 'TEAM' ? (teamName ? t('activity.team', { team: teamName }) : t('activity.noTeam')) : t('activity.individual')}
-          </p>
-        </ActivityHeader>
+    <SplitWorkbench
+      activityTitle={pickTitle(activity, lang)}
+      defaultLayout={refCount > 0 ? 'split' : 'write'}
+      referenceCount={refCount}
+      headerSlot={
+        <div className="space-y-4">
+          <ActivityHeader activity={activity} hideInstructions>
+            <p className="text-sm text-[var(--wq-text-muted)]">
+              {activity.submitter === 'TEAM'
+                ? teamName
+                  ? t('activity.team', { team: teamName })
+                  : t('activity.noTeam')
+                : t('activity.individual')}
+            </p>
+          </ActivityHeader>
 
-        {grade && <MyGrade grade={grade} />}
+          {grade && <MyGrade grade={grade} />}
 
-        {score && (
-          <div className="flex items-center gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900" data-testid="score">
-            <Award className="h-6 w-6 shrink-0" aria-hidden="true" />
-            <p className="text-lg font-semibold">{t('activity.result.score', { score: score.score, max: score.max })}</p>
-          </div>
-        )}
-        {model && (
-          <Link
-            href={model.canOpen ? `/workspace-q/${activity.offeringId}/materials/${model.id}` : `/api/workspace-q/materials/${model.id}/file?download=1`}
-            className="flex items-center gap-3 rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-accent)]"
-          >
-            <BookOpenCheck className="h-5 w-5 shrink-0 text-[var(--wq-accent)]" aria-hidden="true" />
-            <span>
-              {t('activity.model')} · <span className="text-[var(--wq-accent)]">{t('activity.modelOpen')}</span>
-              <span className="block text-xs font-normal text-[var(--wq-text-muted)]">{model.title}</span>
-            </span>
-          </Link>
-        )}
-
-        {noTeam ? (
-          <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{t('activity.noTeam')}</p>
-        ) : (
-          <section className="space-y-5 rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-5">
-            <AnswerFields
-              kind={activity.kind}
-              config={activity.config}
-              answers={answers}
-              editable={editable}
-              problems={problems}
-              onChange={onChange}
-              onFocusField={(id) => (focused.current = id)}
-              score={score}
-              offeringId={activity.offeringId}
-              fileField={(f, name) => fileBox(f.id, f.maxFiles, name)}
-            />
-
-            {activity.kind === 'FILE' && fileBox(undefined, activity.config.maxFiles)}
-          </section>
-        )}
-
-        {!noTeam && (
-          <div className="flex flex-col gap-3 rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1 text-sm">
-              <div className="flex items-center gap-2">
-                <StatusPill status={meta.status} />
-                <span aria-live="polite" className="text-xs text-[var(--wq-text-muted)]">
-                  {saving === 'saving' ? (
-                    <span className="inline-flex items-center gap-1">
-                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> {t('activity.saving')}
-                    </span>
-                  ) : saving === 'error' ? (
-                    <span className="text-red-600">{t('activity.saveFailed')}</span>
-                  ) : meta.lastSavedAt ? (
-                    t('activity.saved', {
-                      time: new Date(meta.lastSavedAt).toLocaleTimeString(lang === 'fr' ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }),
-                      name: meta.lastSavedBy ?? '—',
-                    })
-                  ) : null}
-                </span>
-              </div>
-              {meta.submittedAt && (
-                <p className="text-xs text-[var(--wq-text-muted)]">
-                  <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-                  {t('activity.submittedAt', { date: formatClassDate(meta.submittedAt, lang) })}
-                  {editable && ` · ${t('activity.editable')}`}
-                </p>
-              )}
-              {!editable && <p className="text-xs text-[var(--wq-text-muted)]">{t('activity.readOnly')}</p>}
-              {editable && revealNote && <p className="text-xs text-[var(--wq-text-muted)]">{revealNote}</p>}
+          {score && (
+            <div className="flex items-center gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900" data-testid="score">
+              <Award className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <p className="text-lg font-semibold">{t('activity.result.score', { score: score.score, max: score.max })}</p>
             </div>
-            {editable && (
-              <Button variant="primary" onClick={onSubmit} pending={submitting} className="sm:min-w-32">
-                {scored && activity.config.reveal === 'submit'
-                  ? t('activity.submitFinal')
-                  : meta.submittedAt
-                    ? t('activity.resubmit')
-                    : t('activity.submit')}
-              </Button>
-            )}
-          </div>
-        )}
-        {error && (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-            {error}
-          </p>
-        )}
-        {discussion && (
-          <section className="rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4">
-            <CommentsToggle
-              id="discussion"
-              threadKey={discussion.key}
-              total={discussion.total}
-              unread={discussion.unread}
-              label={t('discussion.activityTitle')}
-              help={activity.submitter === 'TEAM' ? t('discussion.activityHelpTeam') : t('discussion.activityHelpUser')}
-              defaultOpen={discussion.total > 0}
-            />
-          </section>
-        )}
-      </div>
-    </div>
+          )}
+          {model && (
+            <Link
+              href={model.canOpen ? `/workspace-q/${activity.offeringId}/materials/${model.id}` : `/api/workspace-q/materials/${model.id}/file?download=1`}
+              className="flex items-center gap-3 rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4 text-sm font-medium text-[var(--wq-text)] hover:border-[var(--wq-accent)]"
+            >
+              <BookOpenCheck className="h-5 w-5 shrink-0 text-[var(--wq-accent)]" aria-hidden="true" />
+              <span>
+                {t('activity.model')} · <span className="text-[var(--wq-accent)]">{t('activity.modelOpen')}</span>
+                <span className="block text-xs font-normal text-[var(--wq-text-muted)]">{model.title}</span>
+              </span>
+            </Link>
+          )}
+        </div>
+      }
+      referencePane={
+        <ReferencePane
+          offeringId={activity.offeringId}
+          activity={activity}
+          references={safeRefs}
+        />
+      }
+      answerPane={
+        <div className="space-y-4">
+          {noTeam ? (
+            <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{t('activity.noTeam')}</p>
+          ) : (
+            <section className="space-y-5 rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-5">
+              <AnswerFields
+                kind={activity.kind}
+                config={activity.config}
+                answers={answers}
+                editable={editable}
+                problems={problems}
+                onChange={onChange}
+                onFocusField={(id) => (focused.current = id)}
+                score={score}
+                offeringId={activity.offeringId}
+                fileField={(f, name) => fileBox(f.id, f.maxFiles, name)}
+              />
+
+              {activity.kind === 'FILE' && fileBox(undefined, activity.config.maxFiles)}
+            </section>
+          )}
+
+          {!noTeam && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1 text-sm">
+                <div className="flex items-center gap-2">
+                  <StatusPill status={meta.status} />
+                  <span aria-live="polite" className="text-xs text-[var(--wq-text-muted)]">
+                    {saving === 'saving' ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> {t('activity.saving')}
+                      </span>
+                    ) : saving === 'error' ? (
+                      <span className="text-red-600">{t('activity.saveFailed')}</span>
+                    ) : meta.lastSavedAt ? (
+                      t('activity.saved', {
+                        time: new Date(meta.lastSavedAt).toLocaleTimeString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: 'Europe/Paris',
+                        }),
+                        name: meta.lastSavedBy ?? '—',
+                      })
+                    ) : null}
+                  </span>
+                </div>
+                {meta.submittedAt && (
+                  <p className="text-xs text-[var(--wq-text-muted)]">
+                    <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                    {t('activity.submittedAt', { date: formatClassDate(meta.submittedAt, lang) })}
+                    {editable && ` · ${t('activity.editable')}`}
+                  </p>
+                )}
+                {!editable && <p className="text-xs text-[var(--wq-text-muted)]">{t('activity.readOnly')}</p>}
+                {editable && revealNote && <p className="text-xs text-[var(--wq-text-muted)]">{revealNote}</p>}
+              </div>
+              {editable && !deepFocus && (
+                <Button variant="primary" onClick={onSubmit} pending={submitting} className="sm:min-w-32">
+                  {scored && activity.config.reveal === 'submit'
+                    ? t('activity.submitFinal')
+                    : meta.submittedAt
+                      ? t('activity.resubmit')
+                      : t('activity.submit')}
+                </Button>
+              )}
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+              {error}
+            </p>
+          )}
+          {!deepFocus && discussion && (
+            <section className="rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4">
+              <CommentsToggle
+                id="discussion"
+                threadKey={discussion.key}
+                total={discussion.total}
+                unread={discussion.unread}
+                label={t('discussion.activityTitle')}
+                help={activity.submitter === 'TEAM' ? t('discussion.activityHelpTeam') : t('discussion.activityHelpUser')}
+                defaultOpen={discussion.total > 0}
+              />
+            </section>
+          )}
+        </div>
+      }
+    />
   );
 }

@@ -42,7 +42,12 @@ export default function ExternalToolLink({
       target="_blank"
       rel="noopener noreferrer"
       referrerPolicy="no-referrer"
-      onClick={onClick}
+      onClick={() => {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('wq:flush-draft'));
+        }
+        onClick?.();
+      }}
       className={className}
     >
       {children}

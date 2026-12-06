@@ -1,12 +1,22 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { useTranslation } from '@/lib/i18n';
+import { useState, type ReactNode } from 'react';
+import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { filesOfField, type ActivityConfig, type ActivityKind, type Answers, type AttachedFile, type FormField, type Score, type SubmitProblem } from '@/lib/workspace-activities';
+import {
+  filesOfField,
+  type ActivityConfig,
+  type ActivityKind,
+  type Answers,
+  type AttachedFile,
+  type FormField,
+  type Score,
+  type SubmitProblem,
+} from '@/lib/workspace-activities';
 import { CardSortBoard, QuizFields } from './ScoredFields';
 import { fieldClass } from '@/components/workspace/files/ui';
 import NotebookPreviewLink from '@/components/workspace/notebook/NotebookPreviewLink';
+import ScientificText from '@/components/workspace/studio/ScientificText';
 
 const unit: Partial<Record<FormField['type'], string>> = { euro: '€', percent: '%' };
 
@@ -19,10 +29,15 @@ function FileList({ files, offeringId, empty }: { files: AttachedFile[]; offerin
       ) : (
         files.map((f) => (
           <li key={f.versionId} className="flex flex-wrap items-center gap-x-3">
-            <a href={`/api/workspace-q/files/${f.fileId}/download?version=${f.versionId}`} className="text-sm font-medium text-[var(--wq-accent)] hover:underline">
+            <a
+              href={`/api/workspace-q/files/${f.fileId}/download?version=${f.versionId}`}
+              className="text-sm font-medium text-[var(--wq-accent-ink)] hover:underline"
+            >
               {f.fileName}
             </a>
-            {offeringId && <NotebookPreviewLink offeringId={offeringId} fileId={f.fileId} versionId={f.versionId} fileName={f.fileName} plain />}
+            {offeringId && (
+              <NotebookPreviewLink offeringId={offeringId} fileId={f.fileId} versionId={f.versionId} fileName={f.fileName} plain />
+            )}
           </li>
         ))
       )}
@@ -36,13 +51,96 @@ function LinkValue({ url }: { url: string }) {
   return (
     <p className="mt-1 break-all text-sm">
       {/^https?:\/\//i.test(url) ? (
-        <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-[var(--wq-accent)] hover:underline">
+        <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-[var(--wq-accent-ink)] hover:underline">
           {url}
         </a>
       ) : (
         url
       )}
     </p>
+  );
+}
+
+/**
+ * Editable long-text field with Write / Formatted preview tabs (Scientific Studio V3.1).
+ * Keeps <textarea> mounted when previewing so caret selection and scroll position survive.
+ */
+function ScientificLongField({
+  id,
+  rows = 5,
+  value,
+  hasError,
+  onChange,
+  onFocus,
+  onBlur,
+}: {
+  id: string;
+  rows?: number;
+  value: string;
+  hasError: boolean;
+  onChange?: (val: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+}) {
+  const tx = useTx();
+  const [mode, setMode] = useState<'write' | 'preview'>('write');
+
+  return (
+    <div className="mt-1.5 space-y-1.5">
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          aria-pressed={mode === 'write'}
+          onClick={() => setMode('write')}
+          className={cn(
+            'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+            mode === 'write'
+              ? 'bg-[var(--wq-accent-soft)] text-[var(--wq-accent-ink)] shadow-[inset_0_-2px_0_var(--wq-accent)]'
+              : 'text-[var(--wq-text-muted)] hover:text-[var(--wq-text)]',
+          )}
+        >
+          {tx('Write')}
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === 'preview'}
+          onClick={() => setMode('preview')}
+          className={cn(
+            'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+            mode === 'preview'
+              ? 'bg-[var(--wq-accent-soft)] text-[var(--wq-accent-ink)] shadow-[inset_0_-2px_0_var(--wq-accent)]'
+              : 'text-[var(--wq-text-muted)] hover:text-[var(--wq-text)]',
+          )}
+        >
+          {tx('Formatted preview')}
+        </button>
+      </div>
+
+      <textarea
+        id={id}
+        rows={rows}
+        className={cn(fieldClass, 'wq-prose w-full', hasError && 'border-red-500', mode !== 'write' && 'hidden')}
+        value={value}
+        onChange={(e) => onChange?.(e.target.value)}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        aria-invalid={hasError}
+      />
+
+      {mode === 'write' ? (
+        <p className="text-xs text-[var(--wq-text-muted)]">
+          {tx('Try **bold**, `code` or a formula like $C = 5 FP + 40 FN$.')}
+        </p>
+      ) : (
+        <div className="min-h-[6rem] rounded-xl bg-[var(--wq-accent-soft)] p-3.5">
+          {value.trim() ? (
+            <ScientificText source={value} />
+          ) : (
+            <p className="text-sm text-[var(--wq-text-muted)]">{tx('Nothing written yet.')}</p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -86,7 +184,9 @@ export default function AnswerFields({
   const { t, lang } = useTranslation();
   const problemFor = (id: string) => problems?.find((p) => p.id === id);
   const problemText = (p: SubmitProblem, f?: FormField) =>
-    p.message === 'range' && f ? t('activity.problem.range', { range: rangeText(f) }) : t(`activity.problem.${p.message}` as 'activity.problem.required');
+    p.message === 'range' && f
+      ? t('activity.problem.range', { range: rangeText(f) })
+      : t(`activity.problem.${p.message}` as 'activity.problem.required');
   const label = 'block text-sm font-medium text-[var(--wq-text)]';
 
   if (kind === 'QUIZ') {
@@ -111,15 +211,14 @@ export default function AnswerFields({
               </label>
               {editable ? (
                 q.long ? (
-                  <textarea
+                  <ScientificLongField
                     id={`a-${q.id}`}
                     rows={5}
-                    className={cn(fieldClass, 'mt-1.5 w-full', p && 'border-red-500')}
                     value={value}
-                    onChange={(e) => onChange?.(q.id, e.target.value)}
+                    hasError={!!p}
+                    onChange={(v) => onChange?.(q.id, v)}
                     onFocus={() => onFocusField?.(q.id)}
                     onBlur={() => onFocusField?.(null)}
-                    aria-invalid={!!p}
                   />
                 ) : (
                   <input
@@ -133,7 +232,9 @@ export default function AnswerFields({
                   />
                 )
               ) : (
-                <p className="mt-1 whitespace-pre-wrap rounded-lg bg-[var(--wq-canvas-alt)] px-3 py-2 text-sm text-[var(--wq-text)]">{value || '—'}</p>
+                <div className="mt-1 rounded-lg bg-[var(--wq-canvas-alt)] px-3 py-2 text-sm text-[var(--wq-text)]">
+                  {value.trim() ? <ScientificText source={value} /> : '—'}
+                </div>
               )}
               {p && <p role="alert" className="mt-1 text-xs text-red-600">{problemText(p)}</p>}
             </div>
@@ -160,7 +261,11 @@ export default function AnswerFields({
                   {!f.required && <span className="ml-1 font-normal text-[var(--wq-text-muted)]">({t('activity.optional')})</span>}
                 </p>
                 <div className="mt-1.5">
-                  {fileField ? fileField(f, name) : <FileList files={filesOfField(answers, f.id)} offeringId={offeringId} empty={t('activity.noFiles')} />}
+                  {fileField ? (
+                    fileField(f, name)
+                  ) : (
+                    <FileList files={filesOfField(answers, f.id)} offeringId={offeringId} empty={t('activity.noFiles')} />
+                  )}
                 </div>
               </div>
             );
@@ -181,7 +286,11 @@ export default function AnswerFields({
               </label>
               {editable ? (
                 f.type === 'choice' ? (
-                  <select {...common} className={cn(fieldClass, 'mt-1.5 w-full', p && 'border-red-500')} onChange={(e) => onChange?.(f.id, e.target.value)}>
+                  <select
+                    {...common}
+                    className={cn(fieldClass, 'mt-1.5 w-full', p && 'border-red-500')}
+                    onChange={(e) => onChange?.(f.id, e.target.value)}
+                  >
                     <option value="">{t('activity.choose')}</option>
                     {f.options.map((o) => (
                       <option key={o} value={o}>
@@ -190,29 +299,48 @@ export default function AnswerFields({
                     ))}
                   </select>
                 ) : f.type === 'link' ? (
-                  <input {...common} type="url" placeholder="https://" className={cn(fieldClass, 'mt-1.5 w-full', p && 'border-red-500')} onChange={(e) => onChange?.(f.id, e.target.value)} />
+                  <input
+                    {...common}
+                    type="url"
+                    placeholder="https://"
+                    className={cn(fieldClass, 'mt-1.5 w-full', p && 'border-red-500')}
+                    onChange={(e) => onChange?.(f.id, e.target.value)}
+                  />
                 ) : f.type === 'longtext' ? (
-                  <textarea {...common} rows={4} className={cn(fieldClass, 'mt-1.5 w-full', p && 'border-red-500')} onChange={(e) => onChange?.(f.id, e.target.value)} />
+                  <ScientificLongField
+                    id={`a-${f.id}`}
+                    rows={4}
+                    value={value}
+                    hasError={!!p}
+                    onChange={(v) => onChange?.(f.id, v)}
+                    onFocus={() => onFocusField?.(f.id)}
+                    onBlur={() => onFocusField?.(null)}
+                  />
                 ) : (
                   <input
                     {...common}
                     inputMode={f.type === 'text' ? undefined : 'decimal'}
-                    className={cn(fieldClass, 'mt-1.5 w-full', p && 'border-red-500')}
+                    className={cn(fieldClass, 'wq-mono mt-1.5 w-full', p && 'border-red-500')}
                     onChange={(e) => onChange?.(f.id, e.target.value)}
                   />
                 )
               ) : f.type === 'link' ? (
                 <LinkValue url={value} />
+              ) : f.type === 'longtext' ? (
+                <div className="mt-1 rounded-lg bg-[var(--wq-canvas-alt)] px-3 py-2 text-sm text-[var(--wq-text)]">
+                  {value.trim() ? <ScientificText source={value} /> : '—'}
+                </div>
               ) : (
-                <p className="mt-1 whitespace-pre-wrap rounded-lg bg-[var(--wq-canvas-alt)] px-3 py-2 text-sm text-[var(--wq-text)]">{value || '—'}</p>
+                <p className="wq-mono mt-1 whitespace-pre-wrap rounded-lg bg-[var(--wq-canvas-alt)] px-3 py-2 text-sm text-[var(--wq-text)]">
+                  {value || '—'}
+                </p>
               )}
-              {editable && range && !p && <p className="mt-1 text-xs text-[var(--wq-text-muted)]">{range}</p>}
+              {editable && range && !p && <p className="wq-mono mt-1 text-xs text-[var(--wq-text-muted)]">{range}</p>}
               {p && <p role="alert" className="mt-1 text-xs text-red-600">{problemText(p, f)}</p>}
             </div>
           );
         })}
         {(() => {
-          // Files from a field that was removed since: still listed, so nothing handed in disappears.
           const fileFields = new Set(config.fields.filter((f) => f.type === 'file').map((f) => f.id));
           const orphans = (answers.files ?? []).filter((f) => !f.fieldId || !fileFields.has(f.fieldId));
           return orphans.length > 0 ? (
@@ -254,6 +382,5 @@ export default function AnswerFields({
     );
   }
 
-  // FILE: shown by the caller (attach / upload controls), read-only list here.
   return <FileList files={answers.files ?? []} offeringId={offeringId} empty={t('activity.noFiles')} />;
 }

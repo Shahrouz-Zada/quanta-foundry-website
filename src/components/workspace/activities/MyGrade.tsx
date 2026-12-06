@@ -5,6 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { formatMark } from '@/lib/grading';
 import type { MyGrade as MyGradeData } from '@/lib/grading-server';
+import ScientificText from '@/components/workspace/studio/ScientificText';
 
 /** A student's released mark on an activity: the mark, the rubric levels picked, and the comment. */
 export default function MyGrade({ grade }: { grade: MyGradeData }) {
@@ -72,7 +73,7 @@ export default function MyGrade({ grade }: { grade: MyGradeData }) {
       {grade.comment.trim() && (
         <div className="space-y-1">
           {hasMark && <p className="text-xs font-semibold uppercase tracking-wide text-[var(--wq-text-muted)]">{t('grade.feedback')}</p>}
-          <p className="whitespace-pre-wrap text-sm text-[var(--wq-text)]">{grade.comment}</p>
+          <ScientificText source={grade.comment} />
         </div>
       )}
     </section>

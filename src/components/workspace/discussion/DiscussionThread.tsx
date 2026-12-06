@@ -5,7 +5,8 @@ import { ArrowDown, Loader2, Send, Trash2, WifiOff } from 'lucide-react';
 import { deleteDiscussionMessage, markDiscussionRead, postDiscussionMessage } from '@/app/workspace-q/classes/discussion-actions';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { MAX_MESSAGE_CHARS, linkify, mergeMessages, nextPollDelay, type MessageView } from '@/lib/discussions';
+import { MAX_MESSAGE_CHARS, mergeMessages, nextPollDelay, type MessageView } from '@/lib/discussions';
+import ScientificText from '@/components/workspace/studio/ScientificText';
 
 // One conversation: the messages, a box to write, and live updates. The
 // thread asks the server for changes every few seconds while it is open and
@@ -349,23 +350,17 @@ function Message({
           pending && 'opacity-60',
         )}
       >
-        {message.deleted
-          ? t('discussion.deleted')
-          : linkify(message.body).map((piece, i) =>
-              'url' in piece ? (
-                <a
-                  key={i}
-                  href={piece.url}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow ugc"
-                  className={cn('underline break-all', mine ? 'text-white' : 'text-[var(--wq-accent)]')}
-                >
-                  {piece.text}
-                </a>
-              ) : (
-                <span key={i}>{piece.text}</span>
-              ),
+        {message.deleted ? (
+          t('discussion.deleted')
+        ) : (
+          <ScientificText
+            source={message.body}
+            className={cn(
+              'text-sm leading-relaxed',
+              mine ? 'text-white [&_a]:text-white [&_code]:text-[var(--wq-text)]' : 'text-[var(--wq-text)] [&_a]:text-[var(--wq-accent-ink)]',
             )}
+          />
+        )}
       </div>
       {confirm && (
         <div className="mt-1 flex items-center gap-2 text-xs">

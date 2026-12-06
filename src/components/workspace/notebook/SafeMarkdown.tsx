@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, type ReactNode } from 'react';
+import katex from 'katex';
 import { imageDataUrl } from '@/lib/notebook';
 
 // A small Markdown renderer for notebook text cells. It builds React elements
@@ -18,6 +19,42 @@ const DATA_IMAGE = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/=\s
 type Attachments = Record<string, string>;
 
 const MAX_MARKED_UP_CHARS = 4000;
+const MAX_MATH_CHARS = 600;
+
+/**
+ * Renders LaTeX to pure native MathML (no external CSS or fonts, untrusted commands
+ * disabled, macro expansion bounded). Falls back to literal <code> on syntax errors.
+ */
+function MathFormula({ latex, display }: { latex: string; display: boolean }): ReactNode {
+  const src = latex.trim();
+  if (!src) return null;
+  if (src.length > MAX_MATH_CHARS) {
+    return <code className="rounded bg-[var(--wq-canvas-alt)] px-1 py-0.5 font-mono text-[0.9em]">{latex}</code>;
+  }
+  try {
+    const mathml = katex.renderToString(src, {
+      output: 'mathml',
+      trust: false,
+      strict: 'ignore',
+      maxSize: 5,
+      maxExpand: 250,
+      displayMode: display,
+      throwOnError: true,
+    });
+    return (
+      <span
+        className={
+          display
+            ? 'my-2 block max-w-full overflow-x-auto py-1 text-center'
+            : 'inline-block max-w-full overflow-x-auto align-middle px-0.5'
+        }
+        dangerouslySetInnerHTML={{ __html: mathml }}
+      />
+    );
+  } catch {
+    return <code className="rounded bg-[var(--wq-canvas-alt)] px-1 py-0.5 font-mono text-[0.9em]">{latex}</code>;
+  }
+}
 
 /** A picture address that may be loaded, or null. */
 function safeImageSrc(src: string, attachments: Attachments): string | null {
@@ -68,11 +105,42 @@ function Inline({ text, attachments, imageLabel }: { text: string; attachments: 
     if (code) {
       flush();
       out.push(
-        <code key={key++} className="rounded bg-[var(--wq-canvas-alt)] px-1 py-0.5 font-mono text-[0.9em]">
+        <code key={key++} className="rounded bg-[var(--wq-canvas-alt)] px-1 py-0.5 font-mono text-[0.9em] text-[var(--wq-text)]">
           {code[2].trim()}
         </code>,
       );
       i += code[0].length;
+      continue;
+    }
+
+    // Inline display math $$...$$ or inline math $...$ (avoiding "$50 and $100" currency pairs)
+    const dispMath = /^\$\$([^\n]+?)\$\$/.exec(rest);
+    if (dispMath) {
+      flush();
+      out.push(<MathFormula key={key++} latex={dispMath[1]} display />);
+      i += dispMath[0].length;
+      continue;
+    }
+    const inlMath = /^\$(?!\s)((?:\\\$|[^$\n])*?[^\s\\])\$(?!\d)/.exec(rest);
+    if (inlMath && !/^\d+(?:[.,]\d+)?\s/.test(inlMath[1])) {
+      flush();
+      out.push(<MathFormula key={key++} latex={inlMath[1]} display={false} />);
+      i += inlMath[0].length;
+      continue;
+    }
+
+    // Bare https:// or http:// links in plain text
+    const bareUrl = /^https?:\/\/[^\s<>()]+/i.exec(rest);
+    if (bareUrl && (!buffer || /[\s([{]$/.test(buffer))) {
+      let url = bareUrl[0];
+      while (/[.,;:!?]$/.test(url)) url = url.slice(0, -1);
+      flush();
+      out.push(
+        <a key={key++} href={url} target="_blank" rel="noopener noreferrer nofollow ugc" className="break-all underline">
+          {url}
+        </a>,
+      );
+      i += url.length;
       continue;
     }
 
@@ -320,9 +388,9 @@ function Blocks({ source, attachments, imageLabel, depth }: { source: string; at
             );
           case 'math':
             return (
-              <pre key={n} className="my-2 overflow-x-auto rounded-lg border border-dashed border-[var(--wq-border-hover)] p-3 font-mono text-[13px]">
-                {b.text}
-              </pre>
+              <div key={n} className="my-2 rounded-lg bg-[var(--wq-accent-soft)] px-3 py-2">
+                <MathFormula latex={b.text} display />
+              </div>
             );
           case 'quote':
             return (
@@ -386,9 +454,19 @@ function Blocks({ source, attachments, imageLabel, depth }: { source: string; at
   );
 }
 
-export function SafeMarkdown({ source, attachments = {}, imageLabel }: { source: string; attachments?: Attachments; imageLabel: string }) {
+export function SafeMarkdown({
+  source,
+  attachments = {},
+  imageLabel,
+  className,
+}: {
+  source: string;
+  attachments?: Attachments;
+  imageLabel: string;
+  className?: string;
+}) {
   return (
-    <div className="text-sm leading-relaxed text-[var(--wq-text)] [&>*:first-child]:mt-0">
+    <div className={className ?? 'text-sm leading-relaxed text-[var(--wq-text)] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0'}>
       <Blocks source={source} attachments={attachments} imageLabel={imageLabel} depth={0} />
     </div>
   );
