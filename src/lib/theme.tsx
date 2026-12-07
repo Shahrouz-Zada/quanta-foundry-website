@@ -28,6 +28,7 @@ export interface StudioPrefs {
   sidebarStyle: WQSidebarStyle;
   sidebarCollapsed: boolean;
   showOutline: boolean;
+  maxToolsShown: 4 | 5 | 6;
   readingSize: number;
   readingFont: WQReadingFont;
   lineSpacing: number;
@@ -39,6 +40,7 @@ const DEFAULT_PREFS: StudioPrefs = {
   sidebarStyle: 'shell',
   sidebarCollapsed: false,
   showOutline: true,
+  maxToolsShown: 5,
   readingSize: 16,
   readingFont: 'sans',
   lineSpacing: 1.65,
@@ -57,6 +59,8 @@ interface ThemeContextValue extends StudioPrefs {
   closeSearch: () => void;
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
+  labToolsOpen: boolean;
+  setLabToolsOpen: (open: boolean) => void;
   deepFocus: boolean;
   setDeepFocus: (on: boolean) => void;
   expandedView: boolean;
@@ -75,6 +79,8 @@ const ThemeContext = createContext<ThemeContextValue>({
   closeSearch: () => {},
   settingsOpen: false,
   setSettingsOpen: () => {},
+  labToolsOpen: false,
+  setLabToolsOpen: () => {},
   deepFocus: false,
   setDeepFocus: () => {},
   expandedView: false,
@@ -99,6 +105,7 @@ export function ThemeProvider({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchToolsOnly, setSearchToolsOnly] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [labToolsOpen, setLabToolsOpen] = useState(false);
   const [deepFocus, setDeepFocus] = useState(false);
   const [expandedView, setExpandedView] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -115,6 +122,7 @@ export function ThemeProvider({
           sidebarStyle: parsed.sidebarStyle === 'light' ? 'light' : 'shell',
           sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
           showOutline: parsed.showOutline !== false,
+          maxToolsShown: parsed.maxToolsShown === 4 || parsed.maxToolsShown === 6 ? parsed.maxToolsShown : 5,
           readingSize: typeof parsed.readingSize === 'number' ? Math.min(22, Math.max(15, parsed.readingSize)) : 16,
           readingFont: parsed.readingFont === 'serif' ? 'serif' : 'sans',
           lineSpacing: parsed.lineSpacing === 1.5 || parsed.lineSpacing === 1.7 || parsed.lineSpacing === 2 ? parsed.lineSpacing : 1.65,
@@ -212,6 +220,8 @@ export function ThemeProvider({
         closeSearch,
         settingsOpen,
         setSettingsOpen,
+        labToolsOpen,
+        setLabToolsOpen,
         deepFocus,
         setDeepFocus,
         expandedView,

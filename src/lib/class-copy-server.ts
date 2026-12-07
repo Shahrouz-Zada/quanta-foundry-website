@@ -114,5 +114,24 @@ export async function copyCourseContent(sourceId: string, targetId: string, sess
     });
     report.activities++;
   }
+
+  // Course tools (Lab Tool recommendations), following their session. Nobody's pins are copied.
+  const tools = await db.labTool.findMany({ where: { offeringId: sourceId, scope: 'COURSE' }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] });
+  if (tools.length > 0) {
+    await db.labTool.createMany({
+      data: tools.map((t) => ({
+        scope: 'COURSE' as const,
+        kind: t.kind,
+        name: t.name,
+        url: t.url,
+        note: t.note,
+        suggestPin: t.suggestPin,
+        position: t.position,
+        offeringId: targetId,
+        sessionId: t.sessionId ? sessionMap.get(t.sessionId) ?? null : null,
+        createdById: actorId,
+      })),
+    });
+  }
   return report;
 }

@@ -95,6 +95,13 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
   await tx.talentProfile.deleteMany({ where: { userId } });
   await tx.meetRequest.deleteMany({ where: { studentId: userId } });
 
+  // Pinned Lab Tools: their personal shortcuts, pins and hidden recommendations go;
+  // course recommendations they created stay with the class, without their name.
+  await tx.labToolPin.deleteMany({ where: { userId } });
+  await tx.labToolHidden.deleteMany({ where: { userId } });
+  await tx.labTool.deleteMany({ where: { ownerId: userId } });
+  await tx.labTool.updateMany({ where: { createdById: userId }, data: { createdById: null } });
+
   // Individual activity answers, and the conversations about them.
   await tx.activitySubmission.deleteMany({ where: { userId } });
   await tx.discussionThread.deleteMany({ where: { ownerKey: `user:${userId}` } });
@@ -186,6 +193,10 @@ export async function purgeClassData(offeringId: string, actorId: string | null,
     await tx.teamMember.deleteMany({ where: { offeringId } });
     const teams = await tx.team.deleteMany({ where: { offeringId } });
     await tx.pendingUpload.deleteMany({ where: { offeringId } });
+    // Pinned Lab Tools: the course's recommendations are teaching content and stay (like materials);
+    // everyone's pins and hidden entries pointing at them go.
+    await tx.labToolPin.deleteMany({ where: { tool: { offeringId } } });
+    await tx.labToolHidden.deleteMany({ where: { tool: { offeringId } } });
 
     // Older Workspace Q session data of this class's students.
     const ofClass = { offeringSession: { offeringId }, userId: { in: learners } };
@@ -290,6 +301,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       'marks.md          your released marks and feedback (if any)',
       'live-board.md     your attendance, roles and points on the live board (if any)',
       'q-builders.md     your Q Builders choices, project pages and certificates (if any)',
+      'lab-tools.md      your personal lab tool shortcuts, pins and hidden recommendations (if any)',
       'messages.md       the messages you wrote',
       '',
       offering.dataDeleteAfter ? `This class's student data is deleted on ${offering.dataDeleteAfter.toISOString().slice(0, 10)}.` : '',
@@ -472,6 +484,38 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       ),
     ];
     yield { name: 'q-builders.md', data: qb.join('\n'), date: now };
+  }
+
+  // Pinned Lab Tools: personal shortcuts, and the tools pinned or hidden in this class
+  const [myTools, myPins, myHidden] = await Promise.all([
+    privacyDb.labTool.findMany({ where: { ownerId: userId }, orderBy: { position: 'asc' }, select: { name: true, url: true, kind: true, scope: true, createdAt: true } }),
+    privacyDb.labToolPin.findMany({
+      where: { userId, tool: { OR: [{ offeringId }, { ownerId: userId }] } },
+      orderBy: { position: 'asc' },
+      select: { pinned: true, position: true, tool: { select: { name: true, url: true, scope: true } } },
+    }),
+    privacyDb.labToolHidden.findMany({ where: { userId, tool: { offeringId } }, select: { createdAt: true, tool: { select: { name: true, url: true } } } }),
+  ]);
+  if (myTools.length || myPins.length || myHidden.length) {
+    const lt = [
+      '# Lab tools',
+      '',
+      '## Your shortcuts',
+      '',
+      ...(myTools.length ? myTools.map((t) => `- ${t.name} · ${t.url} · ${t.kind.toLowerCase()} · added ${t.createdAt.toISOString().slice(0, 10)}`) : ['- (none)']),
+      '',
+      '## Pinned in this class',
+      '',
+      ...(myPins.some((p) => p.pinned)
+        ? myPins.filter((p) => p.pinned).map((p, i) => `${i + 1}. ${p.tool.name} · ${p.tool.url} (${p.tool.scope === 'COURSE' ? 'recommended by the class' : 'yours'})`)
+        : ['- (none)']),
+      ...(myPins.some((p) => !p.pinned) ? ['', 'Recommendations you unpinned:', ...myPins.filter((p) => !p.pinned).map((p) => `- ${p.tool.name}`)] : []),
+      '',
+      '## Recommendations you hid',
+      '',
+      ...(myHidden.length ? myHidden.map((h) => `- ${h.tool.name} · ${h.tool.url} · hidden ${h.createdAt.toISOString().slice(0, 10)}`) : ['- (none)']),
+    ];
+    yield { name: 'lab-tools.md', data: lt.join('\n'), date: now };
   }
 
   // Messages they wrote

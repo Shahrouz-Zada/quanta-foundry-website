@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { buildersDb, projectOwnerKey } from '@/lib/builders-server';
+import { loadLabTools, type LabToolsData } from '@/lib/lab-tools-server';
+import type { LabToolKind, LabToolScope } from '@/lib/lab-tools';
 import { privacyDb } from '@/lib/privacy-server';
 import { loadActivitySummaries } from '@/lib/workspace-activities-server';
 import { getClassViewer } from '@/lib/workspace-files-server';
@@ -43,29 +45,38 @@ export interface StudioToolItem {
   id: string;
   label: string;
   url: string;
+  scope: LabToolScope;
+  kind: LabToolKind;
+  pinned: boolean;
+  sessionNumber: number | null;
+  note: string | null;
 }
 
 export interface StudioShellData {
   offering: { id: string; name: string };
   role: 'staff' | 'learner' | 'observer';
   buildersShow: boolean;
+  /** Visible tools (pinned ones first, in pinned order, followed by unpinned visible tools) */
   tools: StudioToolItem[];
+  /** Full Pinned Lab Tools dataset for the Lab Tools management drawer */
+  labTools: LabToolsData;
   sessions: StudioOutlineSession[];
   generalMaterials: StudioOutlineMaterial[];
   generalActivities: StudioOutlineActivity[];
 }
 
 /**
- * Loads permission-filtered navigation, session outline, and search items for
- * the Scientific Studio V3.1 shell. Returns null for signed-out or non-member
- * visitors so zero class metadata is ever leaked outside enrolled accounts.
+ * Loads permission-filtered navigation, session outline, lab tools, and search
+ * items for the Scientific Studio V3.1 shell. Returns null for signed-out or
+ * non-member visitors so zero class metadata is ever leaked outside enrolled accounts.
  */
 export async function loadStudioShell(offeringId: string): Promise<StudioShellData | null> {
   const check = await getClassViewer(offeringId);
   if (check.status !== 'ok') return null;
 
   const now = new Date();
-  const [home, activities, offeringMeta, myProject] = await Promise.all([
+  const staff = check.viewer.role === 'staff';
+  const [home, activities, offeringMeta, myProject, labTools] = await Promise.all([
     loadClassHome(offeringId, check.viewer.role, now),
     loadActivitySummaries(offeringId, check.viewer, now),
     privacyDb.offering.findUnique({
@@ -78,10 +89,11 @@ export async function loadStudioShell(offeringId: string): Promise<StudioShellDa
           select: { id: true },
         })
       : null,
+    loadLabTools(offeringId, check.user.id, staff),
   ]);
 
   const buildersOpen = Boolean(offeringMeta?.buildersInviteOpenAt);
-  const buildersShow = check.viewer.role === 'staff' || buildersOpen || Boolean(myProject);
+  const buildersShow = staff || buildersOpen || Boolean(myProject);
   const nextSession = home.sessions.find(
     (s) => s.startsAt && new Date(s.startsAt).getTime() + SESSION_LENGTH_MS > now.getTime(),
   );
@@ -120,11 +132,45 @@ export async function loadStudioShell(offeringId: string): Promise<StudioShellDa
     };
   });
 
+  const byId = new Map(labTools.tools.map((t) => [t.id, t]));
+  const pinnedSet = new Set(labTools.pinnedIds);
+  const orderedTools: StudioToolItem[] = [];
+  for (const id of labTools.pinnedIds) {
+    const t = byId.get(id);
+    if (t) {
+      orderedTools.push({
+        id: t.id,
+        label: t.name,
+        url: t.url,
+        scope: t.scope,
+        kind: t.kind,
+        pinned: true,
+        sessionNumber: t.sessionNumber,
+        note: t.note,
+      });
+    }
+  }
+  for (const t of labTools.tools) {
+    if (!pinnedSet.has(t.id)) {
+      orderedTools.push({
+        id: t.id,
+        label: t.name,
+        url: t.url,
+        scope: t.scope,
+        kind: t.kind,
+        pinned: false,
+        sessionNumber: t.sessionNumber,
+        note: t.note,
+      });
+    }
+  }
+
   return {
     offering: check.offering,
     role: check.viewer.role,
     buildersShow,
-    tools: home.tools.map((t) => ({ id: t.id, label: t.label, url: t.url })),
+    tools: orderedTools,
+    labTools,
     sessions,
     generalMaterials: home.general.map(toMat),
     generalActivities: activities.filter((a) => a.sessionId === null).map(toAct),

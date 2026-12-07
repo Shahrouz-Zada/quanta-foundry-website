@@ -16,7 +16,6 @@ import {
   Settings,
   SlidersHorizontal,
   Trophy,
-  Wrench,
   X,
 } from 'lucide-react';
 import { BUILDERS_NAME } from '@/lib/builders';
@@ -24,7 +23,7 @@ import { useTranslation, useTx } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { pickTitle } from '@/lib/workspace-materials';
 import type { StudioShellData } from '@/lib/studio-shell-server';
-import ExternalToolLink, { toolHostname } from './ExternalToolLink';
+import ExternalToolLink, { LabToolIcon, toolHostname } from './ExternalToolLink';
 
 function normalizeSearch(s: string): string {
   return s
@@ -47,7 +46,7 @@ export default function SearchPaletteDialog({
   const { t, lang } = useTranslation();
   const tx = useTx();
   const router = useRouter();
-  const { setSettingsOpen, toggleSidebar } = useTheme();
+  const { setSettingsOpen, setLabToolsOpen, toggleSidebar } = useTheme();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -82,8 +81,11 @@ export default function SearchPaletteDialog({
   const staff = studio?.role === 'staff';
 
   const toolItems = (studio?.tools ?? []).filter((tool) =>
-    hit(`${tool.label} ${toolHostname(tool.url)}`),
+    hit(`${tool.label} ${toolHostname(tool.url)} ${tool.note ?? ''}`),
   );
+
+  const scopeText = (scope: 'COURSE' | 'PROJECT' | 'PERSONAL') =>
+    scope === 'COURSE' ? tx('Recommended') : scope === 'PROJECT' ? tx('Project') : tx('Mine');
 
   const pageItems = useMemo(() => {
     if (toolsOnly) return [];
@@ -207,18 +209,29 @@ export default function SearchPaletteDialog({
       },
     ];
     if (offeringId) {
-      list.push({
-        id: 'act-rail',
-        label: tx('Toggle course sidebar'),
-        sub: tx('Show or hide the left navigation'),
-        run: () => {
-          onClose();
-          toggleSidebar();
+      list.push(
+        {
+          id: 'act-tools',
+          label: tx('Manage lab tools'),
+          sub: tx('Add, pin, reorder or recommend shortcuts'),
+          run: () => {
+            onClose();
+            setLabToolsOpen(true);
+          },
         },
-      });
+        {
+          id: 'act-rail',
+          label: tx('Toggle course sidebar'),
+          sub: tx('Show or hide the left navigation'),
+          run: () => {
+            onClose();
+            toggleSidebar();
+          },
+        },
+      );
     }
     return list.filter((a) => hit(`${a.label} ${a.sub}`));
-  }, [toolsOnly, offeringId, tx, onClose, setSettingsOpen, toggleSidebar, hit]);
+  }, [toolsOnly, offeringId, tx, onClose, setSettingsOpen, setLabToolsOpen, toggleSidebar, hit]);
 
   const focusItems = () =>
     Array.from(resultsRef.current?.querySelectorAll<HTMLElement>('button, a') ?? []);
@@ -338,12 +351,12 @@ export default function SearchPaletteDialog({
                     className={rowClass}
                   >
                     <span className={iconBox}>
-                      <Wrench className="h-4 w-4" aria-hidden="true" />
+                      <LabToolIcon kind={tool.kind} className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{tool.label}</span>
                       <span className="block truncate text-xs text-[var(--wq-text-muted)]">
-                        {tx('Recommended')} · {toolHostname(tool.url)}
+                        {scopeText(tool.scope)} · {toolHostname(tool.url)}
                       </span>
                     </span>
                     <ExternalLink className="h-4 w-4 shrink-0 text-[var(--wq-text-muted)]" aria-hidden="true" />

@@ -26,6 +26,7 @@ import {
   materialTitleFromFileName,
   zonedLocalToUtc,
 } from '@/lib/workspace-materials';
+import { LAB_TOOL_NAME_MAX, normalizeLabToolUrl } from '@/lib/lab-tools';
 
 export type MaterialActionResult = { ok: true } | { ok: false; error: string };
 
@@ -425,22 +426,25 @@ export async function moveMaterial(input: { materialId: string; direction: 'up' 
 }
 
 // -----------------------------------------------------------------------------
-// Tools panel (F5.3)
+// Tools panel (F5.3). Since Scientific Studio V3.1 these are course-scope
+// Lab Tools (recommendations), stored in LabTool; see lab-tools-actions.ts.
 // -----------------------------------------------------------------------------
 
 export async function addTool(input: { offeringId: string; label: string; url: string }): Promise<MaterialActionResult> {
   try {
     const data = z
-      .object({ offeringId: id, label: z.string().trim().min(1, 'Please enter a name.').max(80, 'That name is too long.'), url: z.string().max(2000) })
+      .object({ offeringId: id, label: z.string().trim().min(1, 'Please enter a name.').max(LAB_TOOL_NAME_MAX, 'That name is too long.'), url: z.string().max(4000) })
       .parse(input);
     const { user } = await requireStaff(data.offeringId);
-    const url = cleanHttpUrl(data.url);
-    if (!url) throw new UserError('Please enter a web address starting with https://');
-    const count = await db.classTool.count({ where: { offeringId: data.offeringId } });
+    const checked = normalizeLabToolUrl(data.url);
+    if (!checked.ok) throw new UserError(checked.error);
+    const count = await db.labTool.count({ where: { offeringId: data.offeringId, scope: 'COURSE' } });
     if (count >= 30) throw new UserError('A class can list up to 30 tools.');
-    const tool = await db.classTool.create({ data: { offeringId: data.offeringId, label: data.label, url, order: count + 1 } });
-    await audit(db, { offeringId: data.offeringId, actorId: user.id, action: 'tool.add', entity: 'ClassTool', entityId: tool.id });
-    refresh(data.offeringId);
+    const tool = await db.labTool.create({
+      data: { scope: 'COURSE', kind: 'TOOL', offeringId: data.offeringId, name: data.label, url: checked.url, position: count, createdById: user.id },
+    });
+    await audit(db, { offeringId: data.offeringId, actorId: user.id, action: 'tool.add', entity: 'LabTool', entityId: tool.id });
+    revalidatePath(`/workspace-q/${data.offeringId}`, 'layout');
     return { ok: true };
   } catch (error) {
     return fail(error);
@@ -450,12 +454,12 @@ export async function addTool(input: { offeringId: string; label: string; url: s
 export async function deleteTool(input: { toolId: string }): Promise<MaterialActionResult> {
   try {
     const data = z.object({ toolId: id }).parse(input);
-    const tool = await db.classTool.findUnique({ where: { id: data.toolId } });
-    if (!tool) throw new UserError('This tool no longer exists. Refresh the page.');
+    const tool = await db.labTool.findUnique({ where: { id: data.toolId } });
+    if (!tool || tool.scope !== 'COURSE' || !tool.offeringId) throw new UserError('This tool no longer exists. Refresh the page.');
     const { user } = await requireStaff(tool.offeringId);
-    await db.classTool.delete({ where: { id: tool.id } });
-    await audit(db, { offeringId: tool.offeringId, actorId: user.id, action: 'tool.delete', entity: 'ClassTool', entityId: tool.id });
-    refresh(tool.offeringId);
+    await db.labTool.delete({ where: { id: tool.id } });
+    await audit(db, { offeringId: tool.offeringId, actorId: user.id, action: 'tool.delete', entity: 'LabTool', entityId: tool.id });
+    revalidatePath(`/workspace-q/${tool.offeringId}`, 'layout');
     return { ok: true };
   } catch (error) {
     return fail(error);

@@ -26,13 +26,11 @@ export default function ToolsPanel({
   const { t } = useTranslation();
   const tx = useTx();
   const router = useRouter();
-  const { openSearch } = useTheme();
+  const { openSearch, setLabToolsOpen } = useTheme();
   const [label, setLabel] = useState('');
   const [url, setUrl] = useState('');
   const add = useAction();
   const remove = useAction();
-
-  if (!editing && tools.length === 0) return null;
 
   // Calm mobile/tablet chip bar when not in staff Edit mode (desktop already shows Pinned Lab Tools in the left rail)
   if (!editing) {
@@ -48,39 +46,63 @@ export default function ToolsPanel({
           >
             {tx('Pinned Lab Tools')}
           </h2>
-          {tools.length > 3 && (
+          <div className="flex items-center gap-3">
+            {tools.length > 3 && (
+              <button
+                type="button"
+                onClick={() => openSearch(true)}
+                aria-haspopup="dialog"
+                className="text-xs font-semibold text-[var(--wq-accent-ink)] hover:underline"
+              >
+                {tx('All tools')}
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => openSearch(true)}
+              onClick={() => setLabToolsOpen(true)}
               aria-haspopup="dialog"
               className="text-xs font-semibold text-[var(--wq-accent-ink)] hover:underline"
             >
-              {tx('All tools')}
+              {tx('Manage lab tools')}
             </button>
-          )}
+          </div>
         </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {tools.map((tool) => (
-            <ExternalToolLink
-              key={tool.id}
-              href={tool.url}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--wq-border-hover)] bg-[var(--wq-card-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--wq-text)] transition hover:bg-[var(--wq-accent-soft)] hover:text-[var(--wq-accent-ink)]"
-            >
-              <Wrench className="h-3.5 w-3.5 text-[var(--wq-accent-ink)]" aria-hidden="true" />
-              <span>{tool.label}</span>
-              <ExternalLink className="h-3 w-3 text-[var(--wq-text-muted)]" aria-hidden="true" />
-            </ExternalToolLink>
-          ))}
-        </div>
+        {tools.length === 0 ? (
+          <p className="mt-1.5 text-xs text-[var(--wq-text-muted)]">{tx('No pinned tools yet.')}</p>
+        ) : (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {tools.map((tool) => (
+              <ExternalToolLink
+                key={tool.id}
+                href={tool.url}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--wq-border-hover)] bg-[var(--wq-card-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--wq-text)] transition hover:bg-[var(--wq-accent-soft)] hover:text-[var(--wq-accent-ink)]"
+              >
+                <Wrench className="h-3.5 w-3.5 text-[var(--wq-accent-ink)]" aria-hidden="true" />
+                <span>{tool.label}</span>
+                <ExternalLink className="h-3 w-3 text-[var(--wq-text-muted)]" aria-hidden="true" />
+              </ExternalToolLink>
+            ))}
+          </div>
+        )}
       </section>
     );
   }
 
   return (
     <section aria-labelledby="tools-title" className="rounded-2xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4">
-      <h2 id="tools-title" className="wq-mono mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--wq-text-muted)]">
-        {t('class.tools')}
-      </h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="tools-title" className="wq-mono text-xs font-semibold uppercase tracking-wider text-[var(--wq-text-muted)]">
+          {t('class.tools')}
+        </h2>
+        <button
+          type="button"
+          onClick={() => setLabToolsOpen(true)}
+          aria-haspopup="dialog"
+          className="text-xs font-semibold text-[var(--wq-accent-ink)] hover:underline"
+        >
+          {tx('Manage lab tools')}
+        </button>
+      </div>
       {tools.length === 0 ? (
         <p className="text-sm text-[var(--wq-text-muted)]">{t('class.noTools')}</p>
       ) : (
@@ -129,7 +151,7 @@ export default function ToolsPanel({
             onChange={(e) => setLabel(e.target.value)}
             placeholder={tx('Name, e.g. Google Colab')}
             aria-label={tx('Tool name')}
-            maxLength={80}
+            maxLength={40}
           />
           <input
             className={cn(fieldClass, 'min-w-0 flex-1')}

@@ -27,11 +27,10 @@ import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
 import type { StudioShellData } from '@/lib/studio-shell-server';
-import ExternalToolLink, { toolHostname } from './ExternalToolLink';
+import ExternalToolLink, { LabToolIcon, toolHostname } from './ExternalToolLink';
+import LabToolsDialog from './LabToolsDialog';
 import SearchPaletteDialog from './SearchPaletteDialog';
 import StudioSettingsDialog from './StudioSettingsDialog';
-
-const MAX_RAIL_TOOLS = 5;
 
 export default function ClassStudioShell({
   studio,
@@ -47,12 +46,15 @@ export default function ClassStudioShell({
   const {
     sidebarCollapsed,
     showOutline,
+    maxToolsShown,
     searchOpen,
     searchToolsOnly,
     openSearch,
     closeSearch,
     settingsOpen,
     setSettingsOpen,
+    labToolsOpen,
+    setLabToolsOpen,
     deepFocus,
     expandedView,
   } = useTheme();
@@ -118,8 +120,12 @@ export default function ClassStudioShell({
       ]
     : [];
 
-  const shownTools = (studio?.tools ?? []).slice(0, MAX_RAIL_TOOLS);
+  const pinnedTools = (studio?.tools ?? []).filter((tool) => tool.pinned);
+  const shownTools = pinnedTools.slice(0, maxToolsShown);
   const extraToolsCount = Math.max(0, (studio?.tools.length ?? 0) - shownTools.length);
+
+  const scopeText = (scope: 'COURSE' | 'PROJECT' | 'PERSONAL') =>
+    scope === 'COURSE' ? tx('Recommended') : scope === 'PROJECT' ? tx('Project') : tx('Mine');
 
   const jumpToSession = (num: number) => {
     if (typeof window !== 'undefined') {
@@ -180,75 +186,83 @@ export default function ClassStudioShell({
                 </nav>
 
                 {/* Pinned Lab Tools (V3.1: directly under course menu, above session outline) */}
-                {(shownTools.length > 0 || studio.role === 'staff') && (
-                  <section aria-labelledby="studio-tools-head" className="mt-5 border-t border-[var(--wq-rail-border)] pt-4">
-                    <div className="flex items-center justify-between px-2.5 pb-1.5">
-                      <h2
-                        id="studio-tools-head"
-                        className="wq-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-rail-muted)]"
-                      >
-                        {tx('Pinned Lab Tools')}
-                      </h2>
-                      {(studio.tools.length > 0) && (
-                        <button
-                          type="button"
-                          onClick={() => openSearch(true)}
-                          aria-haspopup="dialog"
-                          aria-label={tx('Open a lab tool')}
-                          title={tx('Open a lab tool')}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
-                        >
-                          <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
+                <section aria-labelledby="studio-tools-head" className="mt-5 border-t border-[var(--wq-rail-border)] pt-4">
+                  <div className="flex items-center justify-between px-2.5 pb-1.5">
+                    <h2
+                      id="studio-tools-head"
+                      className="wq-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-rail-muted)]"
+                    >
+                      {tx('Pinned Lab Tools')}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setLabToolsOpen(true)}
+                      aria-haspopup="dialog"
+                      aria-label={tx('Manage lab tools')}
+                      title={tx('Manage lab tools')}
+                      className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]"
+                    >
+                      <Wrench className="h-3 w-3" aria-hidden="true" />
+                      <span>{tx('Tools')}</span>
+                    </button>
+                  </div>
 
-                    {shownTools.length === 0 ? (
-                      <p className="px-2.5 py-1 text-xs text-[var(--wq-rail-muted)] opacity-75">
+                  {shownTools.length === 0 ? (
+                    <div className="px-2.5 py-1">
+                      <p className="text-xs text-[var(--wq-rail-muted)] opacity-75">
                         {tx('No pinned tools yet.')}
                       </p>
-                    ) : (
-                      <ul className="space-y-0.5">
-                        {shownTools.map((tool) => {
-                          const domain = toolHostname(tool.url);
-                          return (
-                            <li key={tool.id}>
-                              <ExternalToolLink
-                                href={tool.url}
-                                title={domain ? `${tool.label} · ${domain}` : tool.label}
-                                className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[var(--wq-rail-muted)] transition-colors hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]"
-                              >
-                                <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span className="min-w-0 flex-1 leading-tight">
-                                  <span className="block truncate text-[13px] font-semibold">
-                                    {tool.label}
-                                  </span>
-                                  <span className="block truncate text-[11px] opacity-75">
-                                    {tx('Recommended')}
-                                    {domain ? ` · ${domain}` : ''}
-                                  </span>
-                                </span>
-                                <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
-                              </ExternalToolLink>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-
-                    {extraToolsCount > 0 && (
                       <button
                         type="button"
-                        onClick={() => openSearch(true)}
+                        onClick={() => setLabToolsOpen(true)}
                         aria-haspopup="dialog"
-                        className="mt-1 flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--wq-rail-active)] hover:bg-[var(--wq-rail-hover)]"
+                        className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--wq-rail-active)] hover:underline"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        {tx('More tools ({n})', { n: extraToolsCount })}
+                        <span>{tx('Add or pin tools')}</span>
                       </button>
-                    )}
-                  </section>
-                )}
+                    </div>
+                  ) : (
+                    <ul className="space-y-0.5">
+                      {shownTools.map((tool) => {
+                        const domain = toolHostname(tool.url);
+                        return (
+                          <li key={tool.id}>
+                            <ExternalToolLink
+                              href={tool.url}
+                              title={domain ? `${tool.label} · ${domain}` : tool.label}
+                              className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[var(--wq-rail-muted)] transition-colors hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]"
+                            >
+                              <LabToolIcon kind={tool.kind} className="h-4 w-4 shrink-0" />
+                              <span className="min-w-0 flex-1 leading-tight">
+                                <span className="block truncate text-[13px] font-semibold">
+                                  {tool.label}
+                                </span>
+                                <span className="block truncate text-[11px] opacity-75">
+                                  {scopeText(tool.scope)}
+                                  {domain ? ` · ${domain}` : ''}
+                                </span>
+                              </span>
+                              <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                            </ExternalToolLink>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+
+                  {extraToolsCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setLabToolsOpen(true)}
+                      aria-haspopup="dialog"
+                      className="mt-1 flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--wq-rail-active)] hover:bg-[var(--wq-rail-hover)]"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      {tx('More tools ({n})', { n: extraToolsCount })}
+                    </button>
+                  )}
+                </section>
 
                 {/* Optional Collapsible Session Outline (V3.1) */}
                 {showOutline && studio.sessions.length > 0 && (
@@ -491,30 +505,49 @@ export default function ClassStudioShell({
             })}
           </div>
 
-          {studio && studio.tools.length > 0 && (
+          {studio && (
             <div className="border-t border-[var(--wq-border)] pt-3">
-              <h3 className="wq-mono px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-accent-ink)]">
-                {tx('Pinned Lab Tools')}
-              </h3>
-              <div className="space-y-1">
-                {studio.tools.map((tool) => (
-                  <ExternalToolLink
-                    key={tool.id}
-                    href={tool.url}
-                    onClick={() => setMobileMoreOpen(false)}
-                    className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-[var(--wq-text)] hover:bg-[var(--wq-accent-soft)]"
-                  >
-                    <Wrench className="h-4 w-4 shrink-0 text-[var(--wq-accent-ink)]" aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{tool.label}</span>
-                      <span className="block truncate text-xs text-[var(--wq-text-muted)]">
-                        {toolHostname(tool.url)}
-                      </span>
-                    </span>
-                    <ExternalLink className="h-4 w-4 shrink-0 text-[var(--wq-text-muted)]" aria-hidden="true" />
-                  </ExternalToolLink>
-                ))}
+              <div className="flex items-center justify-between px-2 pb-1.5">
+                <h3 className="wq-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-accent-ink)]">
+                  {tx('Pinned Lab Tools')}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMoreOpen(false);
+                    setLabToolsOpen(true);
+                  }}
+                  aria-haspopup="dialog"
+                  className="text-xs font-semibold text-[var(--wq-accent-ink)] hover:underline"
+                >
+                  {tx('Manage lab tools')}
+                </button>
               </div>
+              {shownTools.length === 0 ? (
+                <p className="px-2 py-1 text-xs text-[var(--wq-text-muted)]">
+                  {tx('No pinned tools yet.')}
+                </p>
+              ) : (
+                <div className="space-y-1">
+                  {shownTools.map((tool) => (
+                    <ExternalToolLink
+                      key={tool.id}
+                      href={tool.url}
+                      onClick={() => setMobileMoreOpen(false)}
+                      className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-[var(--wq-text)] hover:bg-[var(--wq-accent-soft)]"
+                    >
+                      <LabToolIcon kind={tool.kind} className="h-4 w-4 shrink-0 text-[var(--wq-accent-ink)]" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{tool.label}</span>
+                        <span className="block truncate text-xs text-[var(--wq-text-muted)]">
+                          {scopeText(tool.scope)} · {toolHostname(tool.url)}
+                        </span>
+                      </span>
+                      <ExternalLink className="h-4 w-4 shrink-0 text-[var(--wq-text-muted)]" aria-hidden="true" />
+                    </ExternalToolLink>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -559,6 +592,16 @@ export default function ClassStudioShell({
         onClose={() => setSettingsOpen(false)}
         inClass={Boolean(studio)}
       />
+      {studio && (
+        <LabToolsDialog
+          open={labToolsOpen}
+          onClose={() => setLabToolsOpen(false)}
+          offeringId={studio.offering.id}
+          staff={studio.role === 'staff'}
+          labTools={studio.labTools}
+          sessions={studio.sessions}
+        />
+      )}
     </>
   );
 }

@@ -88,6 +88,11 @@ model User {
   certificates        Certificate[]
   talentProfile       TalentProfile?
   meetRequests        MeetRequest[]
+  /// Pinned Lab Tools (Scientific Studio V3.1)
+  labToolsOwned       LabTool[]       @relation("LabToolOwner")
+  labToolsCreated     LabTool[]       @relation("LabToolCreator")
+  labToolPins         LabToolPin[]
+  labToolsHidden      LabToolHidden[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 }
@@ -171,6 +176,7 @@ model Offering {
   classSessions    ClassSession[]
   materials        ClassMaterial[]
   tools            ClassTool[]
+  labTools         LabTool[]
   activities       Activity[]
   /// Live session board: point values, exit-quiz bonus, class goal (see lib/live-board.ts)
   boardSettings    Json?
@@ -695,6 +701,7 @@ model ClassSession {
   offeringSession    OfferingSession? @relation(fields: [offeringSessionId], references: [id], onDelete: SetNull)
   materials          ClassMaterial[]
   activities         Activity[]
+  labTools           LabTool[]
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
@@ -751,6 +758,8 @@ model ClassMaterialVersion {
 }
 
 /// Links students need all term (Colab, the course GitHub, a Python primer…).
+/// Superseded by LabTool (COURSE scope); rows were copied there by 20261207120000_lab_tools
+/// and the table is kept untouched as a backup.
 model ClassTool {
   id         String   @id @default(cuid())
   offeringId String
@@ -1277,4 +1286,88 @@ model MeetRequest {
 
   @@index([partnerId])
   @@index([studentId, status])
+}
+
+// =============================================================================
+// Pinned Lab Tools (Scientific Studio V3.1): external shortcuts (Colab, a
+// repository, a dataset…). COURSE tools are recommended by the class's staff
+// (optionally for one session) and seen by every member of the class;
+// PERSONAL tools are seen by their owner only. PROJECT is reserved for later.
+// Nothing is ever fetched from these addresses. See lib/lab-tools.ts.
+// =============================================================================
+
+enum LabToolScope {
+  COURSE
+  PROJECT
+  PERSONAL
+}
+
+enum LabToolKind {
+  TOOL
+  NOTEBOOK
+  REPOSITORY
+  DATASET
+  LINK
+}
+
+model LabTool {
+  id          String       @id @default(cuid())
+  scope       LabToolScope
+  kind        LabToolKind  @default(TOOL)
+  /// At most 40 characters
+  name        String
+  /// Normalised https address
+  url         String
+  /// At most 120 characters (course recommendations only)
+  note        String?
+  /// Course recommendations: pinned for students who still have room
+  suggestPin  Boolean      @default(false)
+  position    Int          @default(0)
+  offeringId  String?
+  sessionId   String?
+  projectId   String?
+  ownerId     String?
+  createdById String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  offering    Offering?     @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  session     ClassSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  owner       User?         @relation("LabToolOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdBy   User?         @relation("LabToolCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  pins        LabToolPin[]
+  hiddenBy    LabToolHidden[]
+
+  @@index([offeringId, scope, position])
+  @@index([ownerId, scope])
+  @@index([sessionId])
+}
+
+/// One person's pin choice for a tool. pinned = false records that they unpinned a
+/// suggested recommendation, so it is not pinned for them again.
+model LabToolPin {
+  userId    String
+  toolId    String
+  position  Int      @default(0)
+  pinned    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool      LabTool  @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@id([userId, toolId])
+  @@index([toolId])
+}
+
+/// A course recommendation someone chose to hide (it can be shown again).
+model LabToolHidden {
+  userId    String
+  toolId    String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool      LabTool  @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@id([userId, toolId])
+  @@index([toolId])
 }

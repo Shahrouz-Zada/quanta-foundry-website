@@ -27,6 +27,7 @@ export default function StudioSettingsDialog({
     theme,
     sidebarStyle,
     showOutline,
+    maxToolsShown,
     readingSize,
     readingFont,
     lineSpacing,
@@ -102,6 +103,22 @@ export default function StudioSettingsDialog({
                 {tx('In dark themes the light sidebar follows the page tone to avoid glare.')}
               </p>
             </div>
+
+            <label className="flex items-center justify-between gap-4 font-medium">
+              <span>{tx('Pinned tools shown in the sidebar')}</span>
+              <select
+                value={String(maxToolsShown)}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  updatePrefs({ maxToolsShown: v === 4 || v === 6 ? v : 5 });
+                }}
+                className={`${fieldClass} w-44`}
+              >
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </label>
 
             <label className="flex min-h-[44px] cursor-pointer items-center gap-3 font-medium">
               <input

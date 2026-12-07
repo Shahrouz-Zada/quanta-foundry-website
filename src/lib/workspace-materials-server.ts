@@ -146,6 +146,9 @@ export interface ToolView {
   id: string;
   label: string;
   url: string;
+  /** Recommended for one session (shown in that session), or null for the whole course */
+  sessionId: string | null;
+  note: string | null;
 }
 
 export interface ClassHomeData {
@@ -170,7 +173,7 @@ export async function loadClassHome(offeringId: string, role: ClassRole, now = n
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
       include: materialInclude,
     }),
-    materialsDb.classTool.findMany({ where: { offeringId }, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] }),
+    materialsDb.labTool.findMany({ where: { offeringId, scope: 'COURSE' }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] }),
     staff
       ? materialsDb.offeringSession.findMany({
           where: { offeringId },
@@ -201,7 +204,7 @@ export async function loadClassHome(offeringId: string, role: ClassRole, now = n
       offeringSessionId: staff ? s.offeringSessionId : null,
     })),
     general: views.filter((v) => v.sessionId === null),
-    tools: tools.map((t) => ({ id: t.id, label: t.label, url: t.url })),
+    tools: tools.map((t) => ({ id: t.id, label: t.name, url: t.url, sessionId: t.sessionId, note: t.note })),
     interactiveOptions: offeringSessions.map((o) => ({
       id: o.id,
       label: `${o.order}. ${o.sessionVersion.session.title}`,

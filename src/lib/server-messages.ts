@@ -107,6 +107,16 @@ export const SERVER_MESSAGES_FR: Record<string, string> = {
   'A class can list up to 30 tools.': 'Une classe peut proposer jusqu’à 30 outils.',
   'This tool no longer exists. Refresh the page.': 'Cet outil n’existe plus. Actualisez la page.',
   'Please enter a web address starting with https://': 'Veuillez saisir une adresse web commençant par https://',
+  'Please enter the tool’s web address.': 'Veuillez saisir l’adresse web de l’outil.',
+  'That address is too long.': 'Cette adresse est trop longue.',
+  'That doesn’t look like a web address.': 'Cela ne ressemble pas à une adresse web.',
+  'Only secure addresses starting with https:// are accepted.': 'Seules les adresses sécurisées commençant par https:// sont acceptées.',
+  'Remove the user name or password from the address.': 'Retirez l’identifiant ou le mot de passe de l’adresse.',
+  'Personal lab tools are switched off for now.': 'Les outils personnels sont désactivés pour le moment.',
+  'Recommendations can only be changed by the class’s instructor.': 'Seul l’enseignant de ce cours peut modifier les recommandations.',
+  'Your pinned tools changed meanwhile. Refresh the page.': 'Vos outils épinglés ont changé entre-temps. Actualisez la page.',
+  'Only course recommendations can be hidden. Remove your own shortcut instead.': 'Seules les recommandations du cours peuvent être masquées. Supprimez plutôt votre propre raccourci.',
+  'The list of tools changed meanwhile. Refresh the page.': 'La liste des outils a changé entre-temps. Actualisez la page.',
   'Paste the notebook’s address on GitHub, like https://github.com/owner/repo/blob/main/notebook.ipynb': 'Collez l’adresse du notebook sur GitHub, par exemple https://github.com/owner/repo/blob/main/notebook.ipynb',
   'That interactive session is not part of this class.': 'Cette séance interactive ne fait pas partie de cette classe.',
 
@@ -255,6 +265,10 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^At most (\d+) levels per criterion\.$/, (m) => `${m[1]} niveaux au maximum par critère.`],
   [/^Question (\d+): tick the right answer\.$/, (m) => `Question ${m[1]} : cochez la bonne réponse.`],
   [/^Question (\d+): two options have the same id\.$/, (m) => `Question ${m[1]} : deux options ont le même identifiant.`],
+  [/^Names can be up to (\d+) characters\.$/, (m) => `Les noms peuvent faire jusqu’à ${m[1]} caractères.`],
+  [/^Notes can be up to (\d+) characters\.$/, (m) => `Les notes peuvent faire jusqu’à ${m[1]} caractères.`],
+  [/^You can keep up to (\d+) personal shortcuts\.$/, (m) => `Vous pouvez enregistrer jusqu’à ${m[1]} raccourcis personnels.`],
+  [/^You can pin up to (\d+) tools\. Unpin one first\.$/, (m) => `Vous pouvez épingler jusqu’à ${m[1]} outils. Détachez-en un d’abord.`],
 ];
 
 /** Labels used in "Please enter a valid …" messages. */

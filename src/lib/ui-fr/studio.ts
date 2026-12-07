@@ -1,4 +1,4 @@
-// French for tx('…') texts in Scientific Studio V3.1 (shell, sidebar, search palette, reading preferences, calm class home).
+// French for tx('…') texts in Scientific Studio V3.1 (shell, sidebar, search palette, reading preferences, split workbench, deep focus, pinned lab tools).
 // Keys match the exact English strings; {placeholders} match in both languages.
 
 export const studioFr: Record<string, string> = {
@@ -8,6 +8,18 @@ export const studioFr: Record<string, string> = {
     'Travail en cours',
   'Activities and resources':
     'Activités et ressources',
+  'Add a personal shortcut':
+    'Ajouter un raccourci personnel',
+  'Add or pin tools':
+    'Ajouter ou épingler des outils',
+  'Add or recommend a tool':
+    'Ajouter ou recommander un outil',
+  'Add shortcut':
+    'Ajouter le raccourci',
+  'Add your own notebooks, repositories or calculators below.':
+    'Ajoutez vos propres notebooks, dépôts ou calculatrices ci-dessous.',
+  'Add, pin, reorder or recommend shortcuts':
+    'Ajouter, épingler, réordonner ou recommander des raccourcis',
   'All classes':
     'Tous les cours',
   'All tools':
@@ -54,6 +66,10 @@ export const studioFr: Record<string, string> = {
     'Téléchargez cette ressource pour la consulter sur votre appareil.',
   'Edit':
     'Modifier',
+  'Edit {name}':
+    'Modifier {name}',
+  'Enter a secure https:// web address without a username or password.':
+    'Saisissez une adresse sécurisée en https:// sans identifiant ni mot de passe.',
   'Esc exits · Exit focus to submit':
     'Échap quitte · Quitter le mode pour remettre',
   'Evaluation criteria':
@@ -74,6 +90,10 @@ export const studioFr: Record<string, string> = {
     'Aperçu mis en forme',
   'Full page':
     'Plein écran',
+  'Hidden recommendations':
+    'Recommandations masquées',
+  'Hide {name}':
+    'Masquer {name}',
   'In dark themes the light sidebar follows the page tone to avoid glare.':
     'En thème sombre, le menu clair suit la teinte de la page pour éviter l’éblouissement.',
   'Lab tools':
@@ -82,10 +102,22 @@ export const studioFr: Record<string, string> = {
     'Clair',
   'Line spacing':
     'Interligne',
+  'Manage lab tools':
+    'Gérer les outils',
+  'Mine':
+    'Personnel',
   'More':
     'Plus',
   'More tools ({n})':
     'Plus d’outils ({n})',
+  'Move {name} down':
+    'Descendre {name}',
+  'Move {name} up':
+    'Monter {name}',
+  'My shortcuts':
+    'Mes raccourcis',
+  'No course recommendations yet.':
+    'Aucune recommandation pour ce cours.',
   'No matches':
     'Aucun résultat',
   'No pinned tools yet.':
@@ -94,6 +126,8 @@ export const studioFr: Record<string, string> = {
     'Aucune consigne séparée pour cette activité.',
   'Nothing written yet.':
     'Rien d’écrit pour l’instant.',
+  'Only for me':
+    'Pour moi seul',
   'Open a lab tool':
     'Ouvrir un outil de labo',
   'Open activity':
@@ -108,18 +142,44 @@ export const studioFr: Record<string, string> = {
     'Pages, séances, activités ou outils',
   'Pause':
     'Pause',
+  'Pin':
+    'Épingler',
+  'Pin to sidebar':
+    'Épingler au menu latéral',
+  'Pin {name}':
+    'Épingler {name}',
+  'Pinned':
+    'Épinglés',
   'Pinned Lab Tools':
     'Outils épinglés',
+  'Pinned tools shown in the sidebar':
+    'Outils épinglés affichés dans le menu',
+  'Please enter a name (up to 40 characters).':
+    'Veuillez saisir un nom (40 caractères maximum).',
+  'Project':
+    'Projet',
   'Reading font':
     'Police de lecture',
   'Reading size':
     'Taille du texte',
+  'Recommend to class':
+    'Recommander au cours',
+  'Recommend tool':
+    'Recommander l’outil',
   'Recommended':
     'Recommandé',
+  'Recommended for this course':
+    'Recommandés pour ce cours',
+  'Recommended tools':
+    'Outils recommandés',
   'Reference only':
     'Supports seuls',
   'Reference sources':
     'Supports de référence',
+  'Remove “{name}”?':
+    'Supprimer « {name} » ?',
+  'Repository':
+    'Dépôt de code',
   'Resize reference and answer panes':
     'Redimensionner les volets de référence et de réponse',
   'Resume':
@@ -132,6 +192,12 @@ export const studioFr: Record<string, string> = {
     'Plan des séances',
   'Sessions':
     'Séances',
+  'Short note (optional)':
+    'Note courte (facultatif)',
+  'Shortcut scope':
+    'Portée du raccourci',
+  'Show again':
+    'Réafficher',
   'Show or hide the left navigation':
     'Afficher ou masquer le menu latéral',
   'Show the session outline in the course sidebar':
@@ -144,6 +210,8 @@ export const studioFr: Record<string, string> = {
     'Aéré',
   'Split':
     'Côte à côte',
+  'Suggest pinning for students':
+    'Suggérer l’épinglage aux étudiants',
   'Teaching view':
     'Vue cours',
   'Theme':
@@ -154,16 +222,30 @@ export const studioFr: Record<string, string> = {
     'Minuteur',
   'Toggle course sidebar':
     'Afficher ou masquer le menu du cours',
+  'Tool':
+    'Outil',
   'Tool name or website':
     'Nom ou site de l’outil',
   'Tools':
     'Outils',
+  'Tools open in a new tab without sharing your Workspace Q page or account. Never paste private links containing passwords or access tokens.':
+    'Les outils s’ouvrent dans un nouvel onglet sans partager votre page ni votre compte Workspace Q. Ne collez jamais de liens privés contenant un mot de passe ou un jeton d’accès.',
   'Tools open in a new tab. Your work here stays open. Arrow keys move through results.':
     'Les outils s’ouvrent dans un nouvel onglet. Votre travail reste ouvert ici. Les flèches parcourent les résultats.',
   'Try **bold**, `code` or a formula like $C = 5 FP + 40 FN$.':
     'Essayez **gras**, `code` ou une formule comme $C = 5 FP + 40 FN$.',
+  'Unpin':
+    'Détacher',
+  'Unpin {name}':
+    'Détacher {name}',
   'View session':
     'Voir la séance',
+  'Web address (https://)':
+    'Adresse web (https://)',
+  'When or why to use it':
+    'Quand ou pourquoi l’utiliser',
+  'Where in the course':
+    'Emplacement dans le cours',
   'Workbench layout':
     'Disposition de l’atelier',
   'Workbench view':
@@ -176,4 +258,20 @@ export const studioFr: Record<string, string> = {
     's’ouvre dans un nouvel onglet',
   '{n} resources':
     'Supports : {n}',
+  '{name} added.':
+    '{name} ajouté.',
+  '{name} hidden.':
+    '{name} masqué.',
+  '{name} moved to position {pos} of {total}.':
+    '{name} déplacé en position {pos} sur {total}.',
+  '{name} pinned.':
+    '{name} épinglé.',
+  '{name} removed.':
+    '{name} supprimé.',
+  '{name} saved.':
+    '{name} enregistré.',
+  '{name} shown again.':
+    '{name} réaffiché.',
+  '{name} unpinned.':
+    '{name} détaché.',
 };

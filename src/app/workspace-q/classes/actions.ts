@@ -174,7 +174,6 @@ export async function createClass(input: { name: string; copyFromOfferingId?: st
             classSessions: {
               select: { id: true, number: true, titleEn: true, titleFr: true, room: true, offeringSession: { select: { sessionVersionId: true } } },
             },
-            tools: { select: { label: true, url: true, order: true } },
           },
         })
       : null;
@@ -225,9 +224,7 @@ export async function createClass(input: { name: string; copyFromOfferingId?: st
               sessionMap.set(cs.id, copy.id);
             }
           }
-          if (source && source.tools.length > 0) {
-            await tx.classTool.createMany({ data: source.tools.map((t) => ({ offeringId: created.id, label: t.label, url: t.url, order: t.order })) });
-          }
+          // Course tools (LabTool recommendations) are copied with the materials, in copyCourseContent.
           await audit(tx, {
             offeringId: created.id, actorId: admin.user.id, action: 'class.create', entity: 'Offering', entityId: created.id,
             details: { copiedFrom: data.copyFromOfferingId ?? null, sessions: source?.offeringSessions.length ?? 0 },

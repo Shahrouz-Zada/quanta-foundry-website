@@ -8,6 +8,7 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronRight,
+  ExternalLink,
   Eye,
   FolderOpen,
   MapPin,
@@ -18,14 +19,16 @@ import {
   Settings,
   Trash2,
   Trophy,
+  Wrench,
 } from 'lucide-react';
 import { BUILDERS_NAME } from '@/lib/builders';
 import { deleteSession } from '@/app/workspace-q/classes/materials-actions';
 import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
-import type { ClassHomeData, MaterialView, SessionView } from '@/lib/workspace-materials-server';
+import type { ClassHomeData, MaterialView, SessionView, ToolView } from '@/lib/workspace-materials-server';
 import { Button, ErrorText, useAction } from '@/components/workspace/files/ui';
+import ExternalToolLink, { toolHostname } from '@/components/workspace/studio/ExternalToolLink';
 import MaterialItem, { type SessionOption } from './MaterialItem';
 import MaterialUploader from './MaterialUploader';
 import SessionForm from './SessionForm';
@@ -135,7 +138,9 @@ export default function ClassHome({
   }));
   const nextNumber = data.sessions.length > 0 ? Math.max(...data.sessions.map((s) => s.number)) + 1 : 1;
   const generalActivities = activities.filter((a) => a.sessionId === null);
-  const showGeneral = canManage || data.general.length > 0 || generalActivities.length > 0;
+  const courseWideTools = data.tools.filter((tool) => tool.sessionId === null);
+  const showGeneral =
+    canManage || data.general.length > 0 || generalActivities.length > 0 || courseWideTools.length > 0;
 
   // Determine active focus item for the Today / Resume Hero Card
   const heroTarget = useMemo(() => {
@@ -434,6 +439,7 @@ export default function ClassHome({
                   interactiveOptions={data.interactiveOptions}
                   storageConnected={storageConnected}
                   activities={activities.filter((a) => a.sessionId === s.id)}
+                  recommendedTools={data.tools.filter((tool) => tool.sessionId === s.id)}
                 />
               ))}
             </ol>
@@ -464,10 +470,47 @@ export default function ClassHome({
                 staff={staff}
                 canManage={canManage}
               />
+              {courseWideTools.length > 0 && <RecommendedToolsList tools={courseWideTools} />}
             </div>
           </section>
         )}
       </div>
+    </div>
+  );
+}
+
+function RecommendedToolsList({ tools }: { tools: ToolView[] }) {
+  const tx = useTx();
+  if (tools.length === 0) return null;
+  return (
+    <div className="space-y-2 pt-2">
+      <h3 className="wq-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-accent-ink)]">
+        {tx('Recommended tools')}
+      </h3>
+      <ul className="divide-y divide-[var(--wq-border)]">
+        {tools.map((tool) => {
+          const domain = toolHostname(tool.url);
+          return (
+            <li key={tool.id} className="py-2 first:pt-0 last:pb-0">
+              <ExternalToolLink
+                href={tool.url}
+                className="flex min-h-[40px] items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-sm text-[var(--wq-text)] transition hover:bg-[var(--wq-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)]"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Wrench className="h-4 w-4 shrink-0 text-[var(--wq-accent-ink)]" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{tool.label}</span>
+                    <span className="block truncate text-xs text-[var(--wq-text-muted)]">
+                      {tool.note ? `${tool.note}${domain ? ` · ${domain}` : ''}` : domain}
+                    </span>
+                  </span>
+                </span>
+                <ExternalLink className="h-4 w-4 shrink-0 text-[var(--wq-text-muted)]" aria-hidden="true" />
+              </ExternalToolLink>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -516,6 +559,7 @@ function SessionBlock({
   interactiveOptions,
   storageConnected,
   activities,
+  recommendedTools = [],
 }: {
   session: SessionView;
   offeringId: string;
@@ -528,6 +572,7 @@ function SessionBlock({
   interactiveOptions: { id: string; label: string }[];
   storageConnected: boolean;
   activities: ActivitySummary[];
+  recommendedTools?: ToolView[];
 }) {
   const { t, lang } = useTranslation();
   const tx = useTx();
@@ -731,6 +776,7 @@ function SessionBlock({
               />
             </div>
           )}
+          {recommendedTools.length > 0 && <RecommendedToolsList tools={recommendedTools} />}
         </div>
       )}
     </li>
