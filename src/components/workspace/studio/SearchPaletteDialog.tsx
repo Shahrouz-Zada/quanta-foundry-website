@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   BookOpen,
+  CalendarCheck,
   CalendarDays,
   ClipboardList,
   ExternalLink,
   FileText,
   FolderOpen,
   MessagesSquare,
+  PlayCircle,
   Rocket,
   Search,
   Settings,
@@ -20,6 +22,7 @@ import {
 } from 'lucide-react';
 import { BUILDERS_NAME } from '@/lib/builders';
 import { useTranslation, useTx } from '@/lib/i18n';
+import { readLastWork } from '@/lib/studio-resume';
 import { useTheme } from '@/lib/theme';
 import { pickTitle } from '@/lib/workspace-materials';
 import type { StudioShellData } from '@/lib/studio-shell-server';
@@ -69,10 +72,16 @@ export default function SearchPaletteDialog({
     return (text: string) => !q || normalizeSearch(text).includes(q);
   }, [query]);
 
-  const navigate = (href: string, sessionNumber?: number) => {
+  const navigate = (href: string, sessionNumber?: number, homeView?: 'today' | 'plan') => {
     onClose();
-    if (sessionNumber !== undefined && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('wq:open-session', { detail: sessionNumber }));
+    if (typeof window !== 'undefined') {
+      if (homeView) {
+        window.dispatchEvent(new CustomEvent('wq:set-home-view', { detail: homeView }));
+      }
+      if (sessionNumber !== undefined) {
+        window.dispatchEvent(new CustomEvent('wq:set-home-view', { detail: 'plan' }));
+        window.dispatchEvent(new CustomEvent('wq:open-session', { detail: sessionNumber }));
+      }
     }
     router.push(href);
   };
@@ -89,10 +98,18 @@ export default function SearchPaletteDialog({
 
   const pageItems = useMemo(() => {
     if (toolsOnly) return [];
-    const list: { id: string; label: string; sub: string; href: string; icon: typeof BookOpen }[] = [];
+    const list: {
+      id: string;
+      label: string;
+      sub: string;
+      href: string;
+      icon: typeof BookOpen;
+      homeView?: 'today' | 'plan';
+    }[] = [];
     if (offeringId) {
       list.push(
-        { id: 'p-home', label: t('class.home'), sub: studio?.offering.name ?? 'Workspace Q', href: `/workspace-q/${offeringId}`, icon: BookOpen },
+        { id: 'p-today', label: tx('Today'), sub: studio?.offering.name ?? 'Workspace Q', href: `/workspace-q/${offeringId}`, icon: CalendarCheck, homeView: 'today' },
+        { id: 'p-plan', label: tx('Course plan'), sub: tx('Page'), href: `/workspace-q/${offeringId}?view=plan`, icon: BookOpen, homeView: 'plan' },
         { id: 'p-files', label: t('files.nav'), sub: tx('Page'), href: `/workspace-q/${offeringId}/files`, icon: FolderOpen },
         { id: 'p-disc', label: t('discussion.nav'), sub: tx('Page'), href: `/workspace-q/${offeringId}/discussion`, icon: MessagesSquare },
         { id: 'p-board', label: tx('Live board'), sub: tx('Page'), href: `/workspace-q/${offeringId}/board`, icon: Trophy },
@@ -197,17 +214,41 @@ export default function SearchPaletteDialog({
 
   const actionItems = useMemo(() => {
     if (toolsOnly) return [];
-    const list: { id: string; label: string; sub: string; run: () => void }[] = [
-      {
-        id: 'act-settings',
-        label: tx('Display & reading settings'),
-        sub: tx('Theme, sidebar, font size and spacing'),
-        run: () => {
-          onClose();
-          setSettingsOpen(true);
-        },
+    const list: { id: string; label: string; sub: string; icon?: typeof SlidersHorizontal; run: () => void }[] = [];
+    if (offeringId) {
+      const localLast = open ? readLastWork(offeringId) : null;
+      const serverResume = studio?.resumeWork ?? null;
+      const resumeHref =
+        serverResume?.inProgress
+          ? serverResume.href
+          : localLast?.href ?? serverResume?.href ?? null;
+      const resumeTitle =
+        serverResume?.inProgress
+          ? pickTitle(serverResume, lang)
+          : localLast
+            ? pickTitle(localLast, lang)
+            : serverResume
+              ? pickTitle(serverResume, lang)
+              : null;
+      if (resumeHref && resumeTitle) {
+        list.push({
+          id: 'act-resume',
+          label: tx('Resume work'),
+          sub: resumeTitle,
+          icon: PlayCircle,
+          run: () => navigate(resumeHref),
+        });
+      }
+    }
+    list.push({
+      id: 'act-settings',
+      label: tx('Display & reading settings'),
+      sub: tx('Theme, sidebar, font size and spacing'),
+      run: () => {
+        onClose();
+        setSettingsOpen(true);
       },
-    ];
+    });
     if (offeringId) {
       list.push(
         {
@@ -231,7 +272,8 @@ export default function SearchPaletteDialog({
       );
     }
     return list.filter((a) => hit(`${a.label} ${a.sub}`));
-  }, [toolsOnly, offeringId, tx, onClose, setSettingsOpen, setLabToolsOpen, toggleSidebar, hit]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toolsOnly, offeringId, open, studio, lang, tx, onClose, setSettingsOpen, setLabToolsOpen, toggleSidebar, hit]);
 
   const focusItems = () =>
     Array.from(resultsRef.current?.querySelectorAll<HTMLElement>('button, a') ?? []);
@@ -374,7 +416,7 @@ export default function SearchPaletteDialog({
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => navigate(p.href)}
+                      onClick={() => navigate(p.href, undefined, p.homeView)}
                       className={rowClass}
                     >
                       <span className={iconBox}>
@@ -398,7 +440,7 @@ export default function SearchPaletteDialog({
                   <button
                     key={s.id}
                     type="button"
-                    onClick={() => navigate(`/workspace-q/${offeringId}#session-${s.number}`, s.number)}
+                    onClick={() => navigate(`/workspace-q/${offeringId}?view=plan#session-${s.number}`, s.number)}
                     className={rowClass}
                   >
                     <span className={`${iconBox} wq-mono text-xs font-bold`}>
@@ -462,17 +504,20 @@ export default function SearchPaletteDialog({
             {actionItems.length > 0 && (
               <div>
                 <h3 className={groupHeading}>{tx('Actions')}</h3>
-                {actionItems.map((a) => (
-                  <button key={a.id} type="button" onClick={a.run} className={rowClass}>
-                    <span className={iconBox}>
-                      <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{a.label}</span>
-                      <span className="block truncate text-xs text-[var(--wq-text-muted)]">{a.sub}</span>
-                    </span>
-                  </button>
-                ))}
+                {actionItems.map((a) => {
+                  const Icon = a.icon ?? SlidersHorizontal;
+                  return (
+                    <button key={a.id} type="button" onClick={a.run} className={rowClass}>
+                      <span className={iconBox}>
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{a.label}</span>
+                        <span className="block truncate text-xs text-[var(--wq-text-muted)]">{a.sub}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </>

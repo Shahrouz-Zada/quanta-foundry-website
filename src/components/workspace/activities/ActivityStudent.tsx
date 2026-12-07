@@ -11,6 +11,7 @@ import { SCORED_KINDS, canWork, filesOfField, scoreAnswers, type Answers, type S
 import type { ActivityInfo, AttachableFile, SubmissionView } from '@/lib/workspace-activities-server';
 import CommentsToggle from '@/components/workspace/discussion/CommentsToggle';
 import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
+import { recordLastWork } from '@/lib/studio-resume';
 import { Button } from '@/components/workspace/files/ui';
 import { uploadOne } from '@/components/workspace/files/FileUploader';
 import ReferencePane, { type WorkbenchReferences } from '@/components/workspace/studio/ReferencePane';
@@ -134,6 +135,18 @@ export default function ActivityStudent({
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
   }
+
+  // Remember this activity for the "Resume work" shortcut on Today & Search Workspace Q.
+  useEffect(() => {
+    recordLastWork(activity.offeringId, {
+      kind: 'activity',
+      id: activity.id,
+      titleEn: activity.titleEn,
+      titleFr: activity.titleFr,
+      href: `/workspace-q/${activity.offeringId}/activities/${activity.id}`,
+      sessionNumber: null,
+    });
+  }, [activity.offeringId, activity.id, activity.titleEn, activity.titleFr]);
 
   // Pick up teammates' changes; save before leaving the page.
   useEffect(() => {

@@ -4,6 +4,7 @@ import { buildersDb, projectOwnerKey } from '@/lib/builders-server';
 import { loadLabTools, type LabToolsData } from '@/lib/lab-tools-server';
 import type { LabToolKind, LabToolScope } from '@/lib/lab-tools';
 import { privacyDb } from '@/lib/privacy-server';
+import { resolveTodaySession } from '@/lib/today-session';
 import { loadActivitySummaries } from '@/lib/workspace-activities-server';
 import { getClassViewer } from '@/lib/workspace-files-server';
 import { loadClassHome } from '@/lib/workspace-materials-server';
@@ -52,10 +53,23 @@ export interface StudioToolItem {
   note: string | null;
 }
 
+export interface StudioResumeItem {
+  id: string;
+  titleEn: string;
+  titleFr: string | null;
+  href: string;
+  sessionNumber: number | null;
+  inProgress: boolean;
+}
+
 export interface StudioShellData {
   offering: { id: string; name: string };
   role: 'staff' | 'learner' | 'observer';
   buildersShow: boolean;
+  /** Active "Today" session id (pinned by staff or auto-detected) */
+  todaySessionId: string | null;
+  /** Best server-side "Resume work" target for learners, if any */
+  resumeWork: StudioResumeItem | null;
   /** Visible tools (pinned ones first, in pinned order, followed by unpinned visible tools) */
   tools: StudioToolItem[];
   /** Full Pinned Lab Tools dataset for the Lab Tools management drawer */
@@ -76,12 +90,12 @@ export async function loadStudioShell(offeringId: string): Promise<StudioShellDa
 
   const now = new Date();
   const staff = check.viewer.role === 'staff';
-  const [home, activities, offeringMeta, myProject, labTools] = await Promise.all([
+  const [home, activities, offeringMeta, myProject, labTools, latestBoard] = await Promise.all([
     loadClassHome(offeringId, check.viewer.role, now),
     loadActivitySummaries(offeringId, check.viewer, now),
     privacyDb.offering.findUnique({
       where: { id: offeringId },
-      select: { buildersInviteOpenAt: true },
+      select: { buildersInviteOpenAt: true, todaySessionId: true },
     }),
     check.viewer.role === 'learner'
       ? buildersDb.showcaseProject.findUnique({
@@ -90,13 +104,23 @@ export async function loadStudioShell(offeringId: string): Promise<StudioShellDa
         })
       : null,
     loadLabTools(offeringId, check.user.id, staff),
+    privacyDb.boardSession.findFirst({
+      where: { offeringId },
+      orderBy: { updatedAt: 'desc' },
+      select: { quizActivity: { select: { sessionId: true } } },
+    }),
   ]);
 
   const buildersOpen = Boolean(offeringMeta?.buildersInviteOpenAt);
   const buildersShow = staff || buildersOpen || Boolean(myProject);
-  const nextSession = home.sessions.find(
-    (s) => s.startsAt && new Date(s.startsAt).getTime() + SESSION_LENGTH_MS > now.getTime(),
+  const todayResolved = resolveTodaySession(
+    home.sessions,
+    activities,
+    offeringMeta?.todaySessionId ?? null,
+    now,
+    latestBoard?.quizActivity?.sessionId ?? null,
   );
+  const todaySession = home.sessions.find((s) => s.id === todayResolved.sessionId) ?? null;
 
   const toMat = (m: (typeof home.general)[number]): StudioOutlineMaterial => ({
     id: m.id,
@@ -117,8 +141,12 @@ export async function loadStudioShell(offeringId: string): Promise<StudioShellDa
 
   const sessions: StudioOutlineSession[] = home.sessions.map((s) => {
     const endMs = s.startsAt ? new Date(s.startsAt).getTime() + SESSION_LENGTH_MS : null;
-    const isNext = nextSession?.id === s.id;
-    const isPast = endMs !== null ? endMs <= now.getTime() : false;
+    const isNext = todaySession?.id === s.id;
+    const isPast =
+      !isNext &&
+      (endMs !== null
+        ? endMs <= now.getTime()
+        : todaySession !== null && s.number < todaySession.number);
     return {
       id: s.id,
       number: s.number,
@@ -131,6 +159,46 @@ export async function loadStudioShell(offeringId: string): Promise<StudioShellDa
       activities: activities.filter((a) => a.sessionId === s.id).map(toAct),
     };
   });
+
+  let resumeWork: StudioResumeItem | null = null;
+  if (check.viewer.role === 'learner') {
+    const inProgress = activities
+      .filter((a) => a.visible && a.window === 'open' && a.myStatus === 'in-progress')
+      .sort((a, b) => {
+        const ta = a.myLastSavedAt ? new Date(a.myLastSavedAt).getTime() : 0;
+        const tb = b.myLastSavedAt ? new Date(b.myLastSavedAt).getTime() : 0;
+        return tb - ta;
+      });
+    const pick =
+      inProgress[0] ??
+      activities.find(
+        (a) =>
+          a.visible &&
+          a.window === 'open' &&
+          a.sessionId === todayResolved.sessionId &&
+          a.myStatus !== 'submitted' &&
+          a.myStatus !== 'late',
+      ) ??
+      activities.find(
+        (a) =>
+          a.visible &&
+          a.window === 'open' &&
+          a.myStatus !== 'submitted' &&
+          a.myStatus !== 'late',
+      ) ??
+      null;
+    if (pick) {
+      const sess = home.sessions.find((s) => s.id === pick.sessionId) ?? null;
+      resumeWork = {
+        id: pick.id,
+        titleEn: pick.titleEn,
+        titleFr: pick.titleFr,
+        href: `/workspace-q/${offeringId}/activities/${pick.id}`,
+        sessionNumber: sess?.number ?? null,
+        inProgress: pick.myStatus === 'in-progress',
+      };
+    }
+  }
 
   const byId = new Map(labTools.tools.map((t) => [t.id, t]));
   const pinnedSet = new Set(labTools.pinnedIds);
@@ -169,6 +237,8 @@ export async function loadStudioShell(offeringId: string): Promise<StudioShellDa
     offering: check.offering,
     role: check.viewer.role,
     buildersShow,
+    todaySessionId: todayResolved.sessionId,
+    resumeWork,
     tools: orderedTools,
     labTools,
     sessions,

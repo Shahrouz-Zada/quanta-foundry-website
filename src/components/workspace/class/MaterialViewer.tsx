@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Download, Maximize2 } from 'lucide-react';
 import { useTranslation, useTx } from '@/lib/i18n';
+import { recordLastWork } from '@/lib/studio-resume';
 import { pickTitle } from '@/lib/workspace-materials';
 import NotebookViewer from '@/components/workspace/notebook/NotebookViewer';
 import { NotebookReadOnlyNote } from '@/components/workspace/notebook/NotebookLabels';
@@ -33,6 +34,17 @@ export default function MaterialViewer({
   const frame = useRef<HTMLIFrameElement>(null);
   const src = `/api/workspace-q/materials/${materialId}/file`;
   const title = pickTitle({ titleEn, titleFr }, lang);
+
+  useEffect(() => {
+    recordLastWork(offeringId, {
+      kind: mode === 'notebook' ? 'notebook' : 'material',
+      id: materialId,
+      titleEn,
+      titleFr,
+      href: `/workspace-q/${offeringId}/materials/${materialId}`,
+      sessionNumber: null,
+    });
+  }, [offeringId, materialId, mode, titleEn, titleFr]);
 
   return (
     <div className="flex h-[calc(100vh-var(--wq-header-h))] flex-col bg-[var(--wq-canvas)]">

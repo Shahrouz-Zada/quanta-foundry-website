@@ -22,8 +22,16 @@ export const studioFr: Record<string, string> = {
     'Ajouter, épingler, réordonner ou recommander des raccourcis',
   'All classes':
     'Tous les cours',
+  'All sessions':
+    'Toutes les séances',
   'All tools':
     'Tous les outils',
+  'Also open from other sessions':
+    'Également ouvertes dans d’autres séances',
+  'Auto-detected':
+    'Détection auto',
+  'Automatic (date & latest activity)':
+    'Automatique (date et dernière activité)',
   'Available sources':
     'Sources disponibles',
   'Board':
@@ -32,6 +40,8 @@ export const studioFr: Record<string, string> = {
     'Énoncé',
   'Clear timer':
     'Effacer le minuteur',
+  'Click to switch back to automatic detection':
+    'Cliquer pour revenir à la détection automatique',
   'Collapse all':
     'Tout replier',
   'Comfortable':
@@ -40,12 +50,20 @@ export const studioFr: Record<string, string> = {
     'Comparez deux seuils et expliquez votre choix.',
   'Contents of':
     'Contenu de la',
+  'Continue reading':
+    'Continuer la lecture',
+  'Continue your work':
+    'Reprendre votre travail',
   'Course mode':
     'Mode d’affichage du cours',
   'Course navigation':
     'Navigation du cours',
   'Course pages':
     'Pages du cours',
+  'Course plan':
+    'Plan du cours',
+  'Course view':
+    'Vue du cours',
   'Current course':
     'Cours actuel',
   'Current focus':
@@ -82,6 +100,8 @@ export const studioFr: Record<string, string> = {
     'Tout déplier',
   'External image':
     'Image externe',
+  'Feedback ready':
+    'Retour disponible',
   'Focus timer':
     'Minuteur de travail',
   'Focus timer finished.':
@@ -116,6 +136,8 @@ export const studioFr: Record<string, string> = {
     'Monter {name}',
   'My shortcuts':
     'Mes raccourcis',
+  'No activities scheduled for today’s session.':
+    'Aucune activité prévue pour la séance d’aujourd’hui.',
   'No course recommendations yet.':
     'Aucune recommandation pour ce cours.',
   'No matches':
@@ -130,8 +152,8 @@ export const studioFr: Record<string, string> = {
     'Pour moi seul',
   'Open a lab tool':
     'Ouvrir un outil de labo',
-  'Open activity':
-    'Ouvrir l’activité',
+  'Open first resource':
+    'Ouvrir le premier support',
   'Optional personal pace timer. It never locks or submits your work.':
     'Minuteur personnel facultatif. Il ne verrouille ni n’envoie jamais votre travail.',
   'Page':
@@ -152,12 +174,16 @@ export const studioFr: Record<string, string> = {
     'Épinglés',
   'Pinned Lab Tools':
     'Outils épinglés',
+  'Pinned as Today':
+    'Épinglée pour Aujourd’hui',
   'Pinned tools shown in the sidebar':
     'Outils épinglés affichés dans le menu',
   'Please enter a name (up to 40 characters).':
     'Veuillez saisir un nom (40 caractères maximum).',
   'Project':
     'Projet',
+  'Read feedback':
+    'Lire le retour',
   'Reading font':
     'Police de lecture',
   'Reading size':
@@ -192,6 +218,8 @@ export const studioFr: Record<string, string> = {
     'Plan des séances',
   'Sessions':
     'Séances',
+  'Set as Today':
+    'Choisir pour Aujourd’hui',
   'Short note (optional)':
     'Note courte (facultatif)',
   'Shortcut scope':
@@ -202,6 +230,8 @@ export const studioFr: Record<string, string> = {
     'Afficher ou masquer le menu latéral',
   'Show the session outline in the course sidebar':
     'Afficher le plan des séances dans le menu du cours',
+  'Show this session on the Today tab for students':
+    'Afficher cette séance dans l’onglet Aujourd’hui des étudiants',
   'Sidebar':
     'Menu latéral',
   'Spacing':
@@ -210,6 +240,8 @@ export const studioFr: Record<string, string> = {
     'Aéré',
   'Split':
     'Côte à côte',
+  'Start activity':
+    'Commencer l’activité',
   'Suggest pinning for students':
     'Suggérer l’épinglage aux étudiants',
   'Teaching view':
@@ -220,6 +252,12 @@ export const studioFr: Record<string, string> = {
     'Thème, menu latéral, taille du texte et espacement',
   'Timer':
     'Minuteur',
+  'Today’s resources':
+    'Supports du jour',
+  'Today’s session':
+    'Séance du jour',
+  'Today’s tasks':
+    'Activités du jour',
   'Toggle course sidebar':
     'Afficher ou masquer le menu du cours',
   'Tool':
@@ -238,8 +276,10 @@ export const studioFr: Record<string, string> = {
     'Détacher',
   'Unpin {name}':
     'Détacher {name}',
-  'View session':
-    'Voir la séance',
+  'View full course plan ({n} sessions)':
+    'Voir le plan complet du cours ({n} séances)',
+  'View in Course plan':
+    'Voir dans le plan du cours',
   'Web address (https://)':
     'Adresse web (https://)',
   'When or why to use it':

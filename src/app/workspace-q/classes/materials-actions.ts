@@ -465,3 +465,45 @@ export async function deleteTool(input: { toolId: string }): Promise<MaterialAct
     return fail(error);
   }
 }
+
+// -----------------------------------------------------------------------------
+// Today's session choice (Scientific Studio V3.1+): null = smart automatic
+// -----------------------------------------------------------------------------
+
+export async function setTodaySession(input: {
+  offeringId: string;
+  sessionId: string | null;
+}): Promise<MaterialActionResult> {
+  try {
+    const data = z
+      .object({
+        offeringId: id,
+        sessionId: id.nullable(),
+      })
+      .parse(input);
+    const { user } = await requireStaff(data.offeringId);
+    if (data.sessionId !== null) {
+      const exists = await db.classSession.findFirst({
+        where: { id: data.sessionId, offeringId: data.offeringId },
+        select: { id: true },
+      });
+      if (!exists) throw new UserError('That session no longer exists. Refresh the page.');
+    }
+    await db.offering.update({
+      where: { id: data.offeringId },
+      data: { todaySessionId: data.sessionId },
+    });
+    await audit(db, {
+      offeringId: data.offeringId,
+      actorId: user.id,
+      action: 'session.set_today',
+      entity: 'Offering',
+      entityId: data.offeringId,
+      details: { todaySessionId: data.sessionId },
+    });
+    revalidatePath(`/workspace-q/${data.offeringId}`, 'layout');
+    return { ok: true };
+  } catch (error) {
+    return fail(error);
+  }
+}

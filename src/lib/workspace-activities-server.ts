@@ -181,10 +181,16 @@ export interface ActivitySummary {
   window: ActivityWindow;
   /** learner: their own/team status */
   myStatus: SubmissionStatus | null;
+  /** learner: when their own/team draft or submission was last saved */
+  myLastSavedAt?: string | null;
   /** staff: how many teams/students submitted, out of how many */
   counts: { submitted: number; total: number } | null;
   /** learner: their released mark out of 20 */
   myMark: number | null;
+  /** When marks were released, if graded */
+  gradesReleasedAt?: string | null;
+  /** Latest activity update timestamp (used for smart ongoing-session detection) */
+  updatedAt?: string;
   /** staff: graded activity, how many have a mark, and whether marks are released */
   grades: { graded: number; released: boolean } | null;
 }
@@ -198,7 +204,7 @@ export async function loadActivitySummaries(offeringId: string, viewer: FileView
   if (activities.length === 0) return [];
   const ids = activities.map((a) => a.id);
 
-  let mine = new Map<string, { submittedAt: Date | null; answers: unknown }>();
+  let mine = new Map<string, { submittedAt: Date | null; lastSavedAt: Date; answers: unknown }>();
   let myMarks = new Map<string, number>();
   let gradedCounts = new Map<string, number>();
   let counts = new Map<string, number>();
@@ -208,7 +214,7 @@ export async function loadActivitySummaries(offeringId: string, viewer: FileView
     const keys = [`user:${viewer.userId}`, ...(viewer.teamId ? [`team:${viewer.teamId}`] : [])];
     const subs = await activitiesDb.activitySubmission.findMany({
       where: { activityId: { in: ids }, ownerKey: { in: keys } },
-      select: { activityId: true, ownerKey: true, submittedAt: true, answers: true },
+      select: { activityId: true, ownerKey: true, submittedAt: true, lastSavedAt: true, answers: true },
     });
     myMarks = await loadMyMarks(offeringId, viewer.userId);
     mine = new Map(
@@ -242,8 +248,11 @@ export async function loadActivitySummaries(offeringId: string, viewer: FileView
     opensAt: a.opensAt?.toISOString() ?? null,
     window: activityWindow(a, now),
     myStatus: viewer.role === 'learner' ? submissionStatus(mine.get(a.id) ?? null, a.dueAt) : null,
+    myLastSavedAt: viewer.role === 'learner' ? mine.get(a.id)?.lastSavedAt?.toISOString() ?? null : null,
     counts: staff ? { submitted: counts.get(a.id) ?? 0, total: a.submitter === 'TEAM' ? teams : learners } : null,
     myMark: viewer.role === 'learner' ? myMarks.get(a.id) ?? null : null,
+    gradesReleasedAt: a.gradesReleasedAt && readGrading(a.grading) ? a.gradesReleasedAt.toISOString() : null,
+    updatedAt: a.updatedAt.toISOString(),
     grades: staff && readGrading(a.grading) ? { graded: gradedCounts.get(a.id) ?? 0, released: a.gradesReleasedAt !== null } : null,
   }));
 }

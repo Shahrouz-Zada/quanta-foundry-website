@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   BookOpen,
+  CalendarCheck,
   Check,
   ChevronDown,
   ChevronRight,
@@ -31,6 +32,19 @@ import ExternalToolLink, { LabToolIcon, toolHostname } from './ExternalToolLink'
 import LabToolsDialog from './LabToolsDialog';
 import SearchPaletteDialog from './SearchPaletteDialog';
 import StudioSettingsDialog from './StudioSettingsDialog';
+
+function HomeViewUrlSync({
+  onSync,
+}: {
+  onSync: (view: 'today' | 'plan') => void;
+}) {
+  const searchParams = useSearchParams();
+  const view = searchParams.get('view') === 'plan' ? 'plan' : 'today';
+  useEffect(() => {
+    onSync(view);
+  }, [view, onSync]);
+  return null;
+}
 
 export default function ClassStudioShell({
   studio,
@@ -59,6 +73,7 @@ export default function ClassStudioShell({
     expandedView,
   } = useTheme();
 
+  const [homeView, setHomeView] = useState<'today' | 'plan'>('today');
   const [outlineOpen, setOutlineOpen] = useState(true);
   const [openSessions, setOpenSessions] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
@@ -69,6 +84,16 @@ export default function ClassStudioShell({
   });
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
+
+  // Keep sidebar active state synchronized with instant client-side Today / Course plan tab switches
+  useEffect(() => {
+    const onViewChanged = (e: Event) => {
+      const next = (e as CustomEvent<'today' | 'plan'>).detail;
+      if (next === 'today' || next === 'plan') setHomeView(next);
+    };
+    window.addEventListener('wq:home-view-changed', onViewChanged);
+    return () => window.removeEventListener('wq:home-view-changed', onViewChanged);
+  }, []);
 
   useEffect(() => {
     const dlg = mobileDialogRef.current;
@@ -97,17 +122,47 @@ export default function ClassStudioShell({
 
   const offeringId = studio?.offering.id ?? '';
   const baseHref = `/workspace-q/${offeringId}`;
-  const onHome =
-    pathname === baseHref || pathname.startsWith(`${baseHref}/activities/`);
+  const onClassRoot = pathname === baseHref;
+  const onToday = onClassRoot && homeView === 'today';
+  const onPlan =
+    (onClassRoot && homeView === 'plan') || pathname.startsWith(`${baseHref}/activities/`);
   const onFiles = pathname.startsWith(`${baseHref}/files`);
   const onDiscussion = pathname.startsWith(`${baseHref}/discussion`);
   const onBoard = pathname.startsWith(`${baseHref}/board`);
   const onBuilders = pathname.startsWith(`${baseHref}/builders`);
   const onManage = pathname.startsWith(`${baseHref}/manage`);
 
+  const switchHomeView = (target: 'today' | 'plan') => {
+    setHomeView(target);
+    const url = target === 'plan' ? `${baseHref}?view=plan` : baseHref;
+    if (onClassRoot && typeof window !== 'undefined') {
+      window.history.replaceState(null, '', url);
+      window.dispatchEvent(new CustomEvent('wq:set-home-view', { detail: target }));
+    } else {
+      router.push(url);
+    }
+  };
+
   const navItems = studio
     ? [
-        { key: 'home', href: baseHref, label: t('class.home'), short: t('class.home'), active: onHome, icon: BookOpen },
+        {
+          key: 'today',
+          href: baseHref,
+          label: tx('Today'),
+          short: tx('Today'),
+          active: onToday,
+          icon: CalendarCheck,
+          onSelect: () => switchHomeView('today'),
+        },
+        {
+          key: 'plan',
+          href: `${baseHref}?view=plan`,
+          label: tx('Course plan'),
+          short: tx('Course plan'),
+          active: onPlan,
+          icon: BookOpen,
+          onSelect: () => switchHomeView('plan'),
+        },
         { key: 'files', href: `${baseHref}/files`, label: t('files.nav'), short: t('files.nav'), active: onFiles, icon: FolderOpen },
         { key: 'discussion', href: `${baseHref}/discussion`, label: t('discussion.nav'), short: t('discussion.nav'), active: onDiscussion, icon: MessagesSquare },
         { key: 'board', href: `${baseHref}/board`, label: tx('Live board'), short: tx('Board'), active: onBoard, icon: Trophy },
@@ -128,14 +183,24 @@ export default function ClassStudioShell({
     scope === 'COURSE' ? tx('Recommended') : scope === 'PROJECT' ? tx('Project') : tx('Mine');
 
   const jumpToSession = (num: number) => {
+    setHomeView('plan');
     if (typeof window !== 'undefined') {
+      if (onClassRoot) {
+        window.history.replaceState(null, '', `${baseHref}?view=plan#session-${num}`);
+        window.dispatchEvent(new CustomEvent('wq:set-home-view', { detail: 'plan' }));
+        window.dispatchEvent(new CustomEvent('wq:open-session', { detail: num }));
+        return;
+      }
       window.dispatchEvent(new CustomEvent('wq:open-session', { detail: num }));
     }
-    router.push(`${baseHref}#session-${num}`);
+    router.push(`${baseHref}?view=plan#session-${num}`);
   };
 
   return (
     <>
+      <Suspense fallback={null}>
+        <HomeViewUrlSync onSync={setHomeView} />
+      </Suspense>
       <div className={cn('flex flex-1 flex-col', !deepFocus && 'pt-[var(--wq-header-h)]')}>
         <div className="flex flex-1">
           {/* ── Desktop Collapsible Course Sidebar (≥1024px) ──────────────── */}
@@ -163,6 +228,16 @@ export default function ClassStudioShell({
                       <Link
                         key={item.key}
                         href={item.href}
+                        onClick={
+                          'onSelect' in item && item.onSelect
+                            ? (e) => {
+                                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+                                  e.preventDefault();
+                                  item.onSelect!();
+                                }
+                              }
+                            : undefined
+                        }
                         aria-current={item.active ? 'page' : undefined}
                         className={cn(
                           'flex min-h-[40px] items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors',
@@ -329,7 +404,7 @@ export default function ClassStudioShell({
                                   <span className="line-clamp-2 flex-1 leading-snug">{title}</span>
                                   {s.isNext ? (
                                     <span className="wq-mono mt-0.5 shrink-0 text-[10px] font-semibold uppercase">
-                                      {t('class.next')}
+                                      {tx('Today')}
                                     </span>
                                   ) : s.isPast ? (
                                     <span className="mt-0.5 shrink-0 text-[var(--wq-rail-active)]">
@@ -368,7 +443,7 @@ export default function ClassStudioShell({
                                           href={
                                             m.canOpen
                                               ? `${baseHref}/materials/${m.id}`
-                                              : `${baseHref}#session-${s.number}`
+                                              : `${baseHref}?view=plan#session-${s.number}`
                                           }
                                           className="block min-h-[32px] truncate rounded px-2 py-1 text-xs text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
                                         >
@@ -432,6 +507,16 @@ export default function ClassStudioShell({
               <Link
                 key={item.key}
                 href={item.href}
+                onClick={
+                  'onSelect' in item && item.onSelect
+                    ? (e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+                          e.preventDefault();
+                          item.onSelect!();
+                        }
+                      }
+                    : undefined
+                }
                 aria-current={item.active ? 'page' : undefined}
                 className={cn(
                   'flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors',
@@ -489,7 +574,13 @@ export default function ClassStudioShell({
                 <Link
                   key={item.key}
                   href={item.href}
-                  onClick={() => setMobileMoreOpen(false)}
+                  onClick={(e) => {
+                    setMobileMoreOpen(false);
+                    if ('onSelect' in item && item.onSelect && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+                      e.preventDefault();
+                      item.onSelect();
+                    }
+                  }}
                   aria-current={item.active ? 'page' : undefined}
                   className={cn(
                     'flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 font-medium',
