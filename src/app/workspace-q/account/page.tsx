@@ -13,6 +13,7 @@ import { BUILDERS_NAME } from '@/lib/builders';
 import { loadChoices, myPublicCredits } from '@/lib/builders-server';
 import ChoicesForm from '@/components/workspace/builders/ChoicesForm';
 import RemoveMyName from '@/components/workspace/builders/RemoveMyName';
+import WorkspaceProjectShare from '@/components/workspace/builders/WorkspaceProjectShare';
 import MyCertificates from '@/components/workspace/builders/MyCertificates';
 import { myCertificates } from '@/lib/certificates-server';
 import { SITE_URL } from '@/lib/constants';
@@ -234,11 +235,14 @@ export default async function MyDataPage() {
             </h2>
             <ul className="space-y-2">
               {credits.map((cr) => (
-                <li key={cr.projectId} data-testid="my-credit" className="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-900/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <li key={cr.projectId} data-testid="my-credit" className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-slate-900/60 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <Link href={`/builders/${cr.slug}`} className="font-semibold text-slate-100 hover:underline">
                     {cr.title}
                   </Link>
-                  <RemoveMyName projectId={cr.projectId} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    {cr.slug && <WorkspaceProjectShare slug={cr.slug} tone="dark" />}
+                    <RemoveMyName projectId={cr.projectId} />
+                  </div>
                 </li>
               ))}
             </ul>

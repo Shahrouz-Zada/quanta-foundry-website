@@ -77,6 +77,8 @@ export const buildersFr: Record<string, string> = {
     'Demander des modifications',
   'See the public page':
     'Voir la page publique',
+  'Share on LinkedIn':
+    'Partager sur LinkedIn',
   'Remove Featured':
     'Retirer de la une',
   'Feature':

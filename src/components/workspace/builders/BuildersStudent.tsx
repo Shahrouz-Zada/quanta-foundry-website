@@ -12,6 +12,7 @@ import type { ProjectView } from '@/lib/builders-server';
 import { Button, ErrorText, fieldClass } from '@/components/workspace/files/ui';
 import ChoicesForm from './ChoicesForm';
 import { StatusChip } from './StatusChip';
+import WorkspaceProjectShare from './WorkspaceProjectShare';
 
 export interface ImageOption {
   fileId: string;
@@ -123,15 +124,18 @@ function ProjectSection({ offeringId, project, me, images, inTeam }: { offeringI
 function StatusBanner({ project: p }: { project: ProjectView }) {
   const tx = useTx();
   return (
-    <div className="space-y-2 rounded-xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4" data-testid="project-status">
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusChip project={p} />
-        {p.publishedAt && p.slug && (
-          <Link href={`/builders/${p.slug}`} className="inline-flex items-center gap-1 text-sm font-medium text-[var(--wq-accent)] hover:underline" data-testid="public-link">
-            {tx('See the public page')}
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        )}
+    <div className="space-y-2.5 rounded-xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4" data-testid="project-status">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <StatusChip project={p} />
+          {p.publishedAt && p.slug && (
+            <Link href={`/builders/${p.slug}`} className="inline-flex items-center gap-1 text-sm font-medium text-[var(--wq-accent)] hover:underline" data-testid="public-link">
+              {tx('See the public page')}
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+        {p.publishedAt && p.slug && <WorkspaceProjectShare slug={p.slug} />}
       </div>
       {p.status === 'changes' && p.reviewNote && (
         <p className="whitespace-pre-wrap rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-testid="review-note">

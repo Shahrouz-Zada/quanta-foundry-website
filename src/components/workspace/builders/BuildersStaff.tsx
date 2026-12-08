@@ -15,6 +15,7 @@ import { BUILDERS_NAME } from '@/lib/builders';
 import type { ProjectView } from '@/lib/builders-server';
 import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace/files/ui';
 import { StatusChip } from './StatusChip';
+import WorkspaceProjectShare from './WorkspaceProjectShare';
 
 /** Staff: the end-of-course invitation and the review of the class's project pages. */
 export default function BuildersStaff({
@@ -264,6 +265,7 @@ function ProjectCard({ project: p, holders }: { project: ProjectView; holders: P
               {tx('See the public page')}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
+            <WorkspaceProjectShare slug={p.slug} />
             <Button size="sm" pending={act.pending} onClick={() => act.run(() => setFeatured({ projectId: p.id!, featured: !p.featured }), done)} data-testid="feature">
               <Star className="h-3.5 w-3.5" aria-hidden="true" />
               {p.featured ? tx('Remove Featured') : tx('Feature')}
