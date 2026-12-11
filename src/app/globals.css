@@ -154,7 +154,7 @@ html {
 /* ── Shared layout constant ─────────────────────────────────────────────────── */
 :root {
   --wq-header-h: 3.5rem; /* 56 px — used for fixed header offset and sticky sidebar top */
-  --wq-rail-w: 14.5rem;  /* 232 px — Studio left rail width on desktop */
+  --wq-rail-w: 12rem;    /* 192 px — compact Studio left rail width on desktop */
 }
 
 /* ── Focus Light (default — emerald shell, warm cream canvas) ──────────────── */

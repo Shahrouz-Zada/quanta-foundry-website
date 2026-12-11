@@ -415,7 +415,7 @@ export default function ClassHome({
 
   return (
     <div className="flex-1 bg-[var(--wq-canvas)] pb-20">
-      <div className="mx-auto max-w-5xl space-y-6 px-4 pt-7 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 pt-7 sm:px-6 lg:px-8">
         {/* ── Header + Today / Course Plan Tabs + Resume Work + Teaching / Edit ── */}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

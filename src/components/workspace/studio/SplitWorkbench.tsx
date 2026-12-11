@@ -224,8 +224,8 @@ export default function SplitWorkbench({
 
       <div
         className={cn(
-          'mx-auto space-y-5 px-4 sm:px-6 transition-[max-width]',
-          deepFocus ? 'pt-4 max-w-[1600px]' : wide ? 'pt-7 max-w-[1440px]' : 'pt-7 max-w-4xl',
+          'mx-auto space-y-5 px-4 sm:px-6 lg:px-8 transition-[max-width]',
+          deepFocus ? 'pt-4 max-w-[1800px]' : wide ? 'pt-6 max-w-[1680px]' : 'pt-6 max-w-5xl',
         )}
       >
         {/* Full Activity Header (hidden in Deep Focus) */}

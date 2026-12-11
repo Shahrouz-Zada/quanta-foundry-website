@@ -41,7 +41,7 @@ export default function DiscussionBoard({
 
   return (
     <div className="flex-1 bg-[var(--wq-canvas)] pb-20">
-      <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <header className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--wq-accent)]">{offering.name}</p>
           <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-[var(--wq-text)] sm:text-3xl">

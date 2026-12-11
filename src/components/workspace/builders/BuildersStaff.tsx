@@ -50,7 +50,7 @@ export default function BuildersStaff({
   const others = projects.filter((p) => p.status !== 'submitted');
   return (
     <div className="flex-1 bg-[var(--wq-canvas)] pb-20">
-      <div className="mx-auto max-w-5xl space-y-8 px-4 pt-8 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-8 px-4 pt-8 sm:px-6 lg:px-8">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--wq-accent)]">{className}</p>

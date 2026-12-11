@@ -87,7 +87,7 @@ export default function FilesWorkspace({
 
   return (
     <div className="flex-1 bg-[var(--wq-canvas)] pb-20">
-      <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <header className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--wq-accent)]">{offering.name}</p>

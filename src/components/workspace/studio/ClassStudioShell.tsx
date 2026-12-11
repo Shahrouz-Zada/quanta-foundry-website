@@ -13,6 +13,7 @@ import {
   FolderOpen,
   Menu,
   MessagesSquare,
+  PanelLeftClose,
   Plus,
   Rocket,
   Search,
@@ -59,6 +60,7 @@ export default function ClassStudioShell({
   const router = useRouter();
   const {
     sidebarCollapsed,
+    toggleSidebar,
     showOutline,
     maxToolsShown,
     searchOpen,
@@ -209,25 +211,40 @@ export default function ClassStudioShell({
               aria-label={tx('Course navigation')}
               className="hidden lg:flex lg:w-[var(--wq-rail-w)] lg:shrink-0 lg:flex-col border-r border-[var(--wq-rail-border)] bg-[var(--wq-rail)] text-[var(--wq-rail-text)]"
             >
-              <div className="sticky top-[var(--wq-header-h)] flex max-h-[calc(100vh-var(--wq-header-h))] flex-col overflow-y-auto px-3.5 py-5">
-                {/* Course Title Eyebrow */}
-                <div className="px-2.5 pb-3">
-                  <p className="wq-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--wq-rail-muted)] opacity-80">
-                    {tx('Current course')}
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-[var(--wq-rail-text)]">
+              <div className="sticky top-[var(--wq-header-h)] flex max-h-[calc(100vh-var(--wq-header-h))] flex-col overflow-y-auto px-2 py-3.5">
+                {/* Course Title Eyebrow + Direct Collapse Toggle */}
+                <div className="px-2 pb-2.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="wq-mono truncate text-[10px] font-semibold uppercase tracking-widest text-[var(--wq-rail-muted)] opacity-80">
+                      {tx('Current course')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={toggleSidebar}
+                      aria-label={tx('Toggle course sidebar')}
+                      title={tx('Toggle course sidebar')}
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]"
+                    >
+                      <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <p
+                    title={studio.offering.name}
+                    className="mt-0.5 line-clamp-2 text-[13px] font-semibold leading-snug text-[var(--wq-rail-text)]"
+                  >
                     {studio.offering.name}
                   </p>
                 </div>
 
                 {/* Primary Course Navigation */}
-                <nav aria-label={tx('Course pages')} className="space-y-1">
+                <nav aria-label={tx('Course pages')} className="space-y-0.5">
                   {navItems.map((item) => {
                     const Icon = item.icon;
                     return (
                       <Link
                         key={item.key}
                         href={item.href}
+                        title={item.label}
                         onClick={
                           'onSelect' in item && item.onSelect
                             ? (e) => {
@@ -240,14 +257,14 @@ export default function ClassStudioShell({
                         }
                         aria-current={item.active ? 'page' : undefined}
                         className={cn(
-                          'flex min-h-[40px] items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors',
+                          'flex min-h-[36px] items-center gap-2 rounded-lg px-2 py-1 text-[13px] font-medium transition-colors',
                           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]',
                           item.active
                             ? 'bg-[var(--wq-rail-hover)] font-semibold text-[var(--wq-rail-active)]'
                             : 'text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]',
                         )}
                       >
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{item.label}</span>
                         {item.active && (
                           <span
@@ -261,11 +278,11 @@ export default function ClassStudioShell({
                 </nav>
 
                 {/* Pinned Lab Tools (V3.1: directly under course menu, above session outline) */}
-                <section aria-labelledby="studio-tools-head" className="mt-5 border-t border-[var(--wq-rail-border)] pt-4">
-                  <div className="flex items-center justify-between px-2.5 pb-1.5">
+                <section aria-labelledby="studio-tools-head" className="mt-4 border-t border-[var(--wq-rail-border)] pt-3">
+                  <div className="flex items-center justify-between gap-1 px-2 pb-1">
                     <h2
                       id="studio-tools-head"
-                      className="wq-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-rail-muted)]"
+                      className="wq-mono truncate text-[10.5px] font-semibold uppercase tracking-wider text-[var(--wq-rail-muted)]"
                     >
                       {tx('Pinned Lab Tools')}
                     </h2>
@@ -275,15 +292,14 @@ export default function ClassStudioShell({
                       aria-haspopup="dialog"
                       aria-label={tx('Manage lab tools')}
                       title={tx('Manage lab tools')}
-                      className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]"
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]"
                     >
-                      <Wrench className="h-3 w-3" aria-hidden="true" />
-                      <span>{tx('Tools')}</span>
+                      <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
 
                   {shownTools.length === 0 ? (
-                    <div className="px-2.5 py-1">
+                    <div className="px-2 py-1">
                       <p className="text-xs text-[var(--wq-rail-muted)] opacity-75">
                         {tx('No pinned tools yet.')}
                       </p>
@@ -291,10 +307,10 @@ export default function ClassStudioShell({
                         type="button"
                         onClick={() => setLabToolsOpen(true)}
                         aria-haspopup="dialog"
-                        className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--wq-rail-active)] hover:underline"
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--wq-rail-active)] hover:underline"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{tx('Add or pin tools')}</span>
+                        <span className="truncate">{tx('Add or pin tools')}</span>
                       </button>
                     </div>
                   ) : (
@@ -306,19 +322,19 @@ export default function ClassStudioShell({
                             <ExternalToolLink
                               href={tool.url}
                               title={domain ? `${tool.label} · ${domain}` : tool.label}
-                              className="flex min-h-[42px] items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[var(--wq-rail-muted)] transition-colors hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]"
+                              className="flex min-h-[38px] items-center gap-2 rounded-lg px-2 py-1 text-[var(--wq-rail-muted)] transition-colors hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-rail-active)]"
                             >
-                              <LabToolIcon kind={tool.kind} className="h-4 w-4 shrink-0" />
+                              <LabToolIcon kind={tool.kind} className="h-3.5 w-3.5 shrink-0" />
                               <span className="min-w-0 flex-1 leading-tight">
-                                <span className="block truncate text-[13px] font-semibold">
+                                <span className="block truncate text-[12.5px] font-semibold">
                                   {tool.label}
                                 </span>
-                                <span className="block truncate text-[11px] opacity-75">
+                                <span className="block truncate text-[10.5px] opacity-75">
                                   {scopeText(tool.scope)}
                                   {domain ? ` · ${domain}` : ''}
                                 </span>
                               </span>
-                              <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                              <ExternalLink className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
                             </ExternalToolLink>
                           </li>
                         );
@@ -331,25 +347,25 @@ export default function ClassStudioShell({
                       type="button"
                       onClick={() => setLabToolsOpen(true)}
                       aria-haspopup="dialog"
-                      className="mt-1 flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--wq-rail-active)] hover:bg-[var(--wq-rail-hover)]"
+                      className="mt-1 flex min-h-[34px] w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--wq-rail-active)] hover:bg-[var(--wq-rail-hover)]"
                     >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      {tx('More tools ({n})', { n: extraToolsCount })}
+                      <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{tx('More tools ({n})', { n: extraToolsCount })}</span>
                     </button>
                   )}
                 </section>
 
                 {/* Optional Collapsible Session Outline (V3.1) */}
                 {showOutline && studio.sessions.length > 0 && (
-                  <section className="mt-4 border-t border-[var(--wq-rail-border)] pt-3">
+                  <section className="mt-3.5 border-t border-[var(--wq-rail-border)] pt-2.5">
                     <button
                       type="button"
                       onClick={() => setOutlineOpen((v) => !v)}
                       aria-expanded={outlineOpen}
                       aria-controls="studio-outline-list"
-                      className="flex min-h-[38px] w-full items-center justify-between rounded-lg px-2.5 py-1 text-left wq-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                      className="flex min-h-[34px] w-full items-center justify-between rounded-lg px-2 py-1 text-left wq-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
                     >
-                      <span>{tx('Session outline')}</span>
+                      <span className="truncate">{tx('Session outline')}</span>
                       {outlineOpen ? (
                         <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       ) : (
@@ -375,16 +391,16 @@ export default function ClassStudioShell({
                                     aria-expanded={isExpanded}
                                     aria-controls={`studio-ol-${s.id}`}
                                     aria-label={`${tx('Contents of')} ${t('class.session', { n: s.number })}`}
-                                    className="inline-flex h-8 w-7 shrink-0 items-center justify-center rounded text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                                    className="inline-flex h-7 w-5 shrink-0 items-center justify-center rounded text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
                                   >
                                     {isExpanded ? (
-                                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <ChevronDown className="h-3 w-3" aria-hidden="true" />
                                     ) : (
-                                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <ChevronRight className="h-3 w-3" aria-hidden="true" />
                                     )}
                                   </button>
                                 ) : (
-                                  <span className="w-7 shrink-0" aria-hidden="true" />
+                                  <span className="w-5 shrink-0" aria-hidden="true" />
                                 )}
 
                                 <button
@@ -392,23 +408,23 @@ export default function ClassStudioShell({
                                   onClick={() => jumpToSession(s.number)}
                                   title={title}
                                   className={cn(
-                                    'flex min-h-[36px] min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-1 text-left text-[13px] transition-colors hover:bg-[var(--wq-rail-hover)]',
+                                    'flex min-h-[34px] min-w-0 flex-1 items-start gap-1.5 rounded-lg px-1.5 py-1 text-left text-[12.5px] transition-colors hover:bg-[var(--wq-rail-hover)]',
                                     s.isNext
                                       ? 'font-semibold text-[var(--wq-rail-active)]'
                                       : 'font-medium text-[var(--wq-rail-muted)] hover:text-[var(--wq-rail-active)]',
                                   )}
                                 >
-                                  <span className="wq-mono mt-0.5 shrink-0 text-[11px] font-semibold">
+                                  <span className="wq-mono mt-0.5 shrink-0 text-[10.5px] font-semibold">
                                     {String(s.number).padStart(2, '0')}
                                   </span>
                                   <span className="line-clamp-2 flex-1 leading-snug">{title}</span>
                                   {s.isNext ? (
-                                    <span className="wq-mono mt-0.5 shrink-0 text-[10px] font-semibold uppercase">
+                                    <span className="wq-mono mt-0.5 shrink-0 text-[9.5px] font-semibold uppercase">
                                       {tx('Today')}
                                     </span>
                                   ) : s.isPast ? (
                                     <span className="mt-0.5 shrink-0 text-[var(--wq-rail-active)]">
-                                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <Check className="h-3 w-3" aria-hidden="true" />
                                       <span className="sr-only">{t('action.done')}</span>
                                     </span>
                                   ) : s.startsAt ? (
@@ -420,7 +436,7 @@ export default function ClassStudioShell({
                               {hasChildren && isExpanded && (
                                 <ul
                                   id={`studio-ol-${s.id}`}
-                                  className="ml-6 mt-0.5 mb-1 space-y-0.5 border-l border-[var(--wq-rail-border)] pl-2"
+                                  className="ml-4 mt-0.5 mb-1 space-y-0.5 border-l border-[var(--wq-rail-border)] pl-1.5"
                                 >
                                   {s.materials.map((m) => {
                                     const mTitle = pickTitle(m, lang);
@@ -429,10 +445,11 @@ export default function ClassStudioShell({
                                         <li key={`m-${m.id}`}>
                                           <ExternalToolLink
                                             href={m.externalUrl}
-                                            className="flex min-h-[32px] items-center justify-between gap-1.5 rounded px-2 py-1 text-xs text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                                            title={mTitle}
+                                            className="flex min-h-[28px] items-center justify-between gap-1 rounded px-1.5 py-0.5 text-[11.5px] text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
                                           >
                                             <span className="truncate">{mTitle}</span>
-                                            <ExternalLink className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                                            <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" />
                                           </ExternalToolLink>
                                         </li>
                                       );
@@ -445,23 +462,28 @@ export default function ClassStudioShell({
                                               ? `${baseHref}/materials/${m.id}`
                                               : `${baseHref}?view=plan#session-${s.number}`
                                           }
-                                          className="block min-h-[32px] truncate rounded px-2 py-1 text-xs text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                                          title={mTitle}
+                                          className="block min-h-[28px] truncate rounded px-1.5 py-0.5 text-[11.5px] text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
                                         >
                                           {mTitle}
                                         </Link>
                                       </li>
                                     );
                                   })}
-                                  {s.activities.map((a) => (
-                                    <li key={`a-${a.id}`}>
-                                      <Link
-                                        href={`${baseHref}/activities/${a.id}`}
-                                        className="block min-h-[32px] truncate rounded px-2 py-1 text-xs font-medium text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
-                                      >
-                                        {pickTitle(a, lang)}
-                                      </Link>
-                                    </li>
-                                  ))}
+                                  {s.activities.map((a) => {
+                                    const aTitle = pickTitle(a, lang);
+                                    return (
+                                      <li key={`a-${a.id}`}>
+                                        <Link
+                                          href={`${baseHref}/activities/${a.id}`}
+                                          title={aTitle}
+                                          className="block min-h-[28px] truncate rounded px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                                        >
+                                          {aTitle}
+                                        </Link>
+                                      </li>
+                                    );
+                                  })}
                                 </ul>
                               )}
                             </li>
@@ -473,12 +495,13 @@ export default function ClassStudioShell({
                 )}
 
                 {/* Bottom Quick Preferences Link */}
-                <div className="mt-auto pt-6">
+                <div className="mt-auto pt-5">
                   <button
                     type="button"
                     onClick={() => setSettingsOpen(true)}
                     aria-haspopup="dialog"
-                    className="flex min-h-[38px] w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                    title={tx('Display & reading settings')}
+                    className="flex min-h-[34px] w-full items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{tx('Display & reading settings')}</span>

@@ -57,8 +57,8 @@ export default async function NotebookPage({
   const owner = file.team?.name ?? file.owner.name?.trim() ?? null;
 
   return (
-    <div className="flex-1 bg-[var(--wq-canvas)] px-4 py-8">
-      <div className="mx-auto max-w-5xl">
+    <div className="flex-1 bg-[var(--wq-canvas)] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl">
         <Link
           href={`/workspace-q/${offeringId}/files`}
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--wq-text-muted)] hover:text-[var(--wq-text)]"

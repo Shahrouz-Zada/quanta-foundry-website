@@ -31,7 +31,7 @@ export default function ActivityStaff({
   const hasAnswers = rows.some((r) => r.submission.id !== null);
   return (
     <div className="flex-1 bg-[var(--wq-canvas)] pb-24">
-      <div className="mx-auto max-w-4xl space-y-6 px-4 pt-8 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 pt-8 sm:px-6 lg:px-8">
         <ActivityHeader activity={activity}>
           <p className="text-sm">
             {activity.visible ? (

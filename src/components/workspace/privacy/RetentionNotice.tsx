@@ -47,11 +47,11 @@ export default function RetentionNotice({
   if (!body) return null;
   const urgent = status.state === 'soon' || status.state === 'due' || (staff && status.state === 'unset');
   return (
-    <div className="bg-[var(--wq-canvas)] px-4 pt-6 sm:px-6">
+    <div className="bg-[var(--wq-canvas)] px-4 pt-6 sm:px-6 lg:px-8">
       <p
         data-testid="retention-notice"
         className={cn(
-          'mx-auto flex max-w-5xl items-start gap-2 rounded-lg px-3 py-2 text-xs',
+          'mx-auto flex max-w-7xl items-start gap-2 rounded-lg px-3 py-2 text-xs',
           urgent ? 'bg-amber-50 text-amber-900' : 'bg-[var(--wq-canvas-alt)] text-[var(--wq-text-muted)]',
         )}
       >
