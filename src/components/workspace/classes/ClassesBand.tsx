@@ -3,6 +3,7 @@ import { BookOpen, FolderOpen, KeyRound, Settings } from 'lucide-react';
 import type { MyClasses } from '@/lib/workspace-classes-server';
 import CreateClassForm from './CreateClassForm';
 import { getLang } from '@/lib/lang-server';
+import { cn } from '@/lib/utils';
 
 const COPY = {
   en: {
@@ -34,13 +35,24 @@ const COPY = {
  * Signed out: how to join. Signed in: your classes, and a button to join
  * another. Administrators also see every class and the Create a class button.
  */
-export default async function ClassesBand({ signedIn, admin, classes }: MyClasses) {
+export default async function ClassesBand({
+  signedIn,
+  admin,
+  classes,
+  className,
+}: MyClasses & { className?: string }) {
   const c = COPY[await getLang()];
   const pill =
     'inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-sm font-medium text-gray-100 transition hover:border-white/40 hover:bg-white/5';
 
   return (
-    <section aria-labelledby="classes-title" className="mx-auto mb-12 max-w-3xl rounded-2xl border border-white/10 bg-white/5 p-6 text-left">
+    <section
+      aria-labelledby="classes-title"
+      className={cn(
+        'mx-auto mb-12 max-w-3xl rounded-2xl border border-white/10 bg-white/5 p-6 text-left',
+        className,
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="classes-title" className="text-lg font-bold text-white">
           {c.title}

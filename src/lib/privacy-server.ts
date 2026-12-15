@@ -53,7 +53,12 @@ export async function canDeleteAccount(userId: string): Promise<AccountCheck> {
  * them. Returns the stored files to remove once the database change is saved.
  */
 async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ pathnames: string[]; classes: string[] }> {
-  const classes = (await tx.enrollment.findMany({ where: { userId }, select: { offeringId: true } })).map((e) => e.offeringId);
+  const [currentUser, enrolments] = await Promise.all([
+    tx.user.findUnique({ where: { id: userId }, select: { email: true } }),
+    tx.enrollment.findMany({ where: { userId }, select: { offeringId: true } }),
+  ]);
+  const lowerEmail = currentUser?.email ? currentUser.email.trim().toLowerCase() : null;
+  const classes = enrolments.map((e) => e.offeringId);
 
   // Personal files (not team files) and their stored copies.
   const personal = await tx.studentFileVersion.findMany({
@@ -101,6 +106,11 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
   await tx.labToolHidden.deleteMany({ where: { userId } });
   await tx.labTool.deleteMany({ where: { ownerId: userId } });
   await tx.labTool.updateMany({ where: { createdById: userId }, data: { createdById: null } });
+
+  // Quanta Community: voluntary registration and availability poll votes go when an account is erased.
+  const communityIdentity = lowerEmail ? [{ userId }, { email: lowerEmail }] : [{ userId }];
+  await tx.communityPollResponse.deleteMany({ where: { OR: communityIdentity } });
+  await tx.communityMember.deleteMany({ where: { OR: communityIdentity } });
 
   // Individual activity answers, and the conversations about them.
   await tx.activitySubmission.deleteMany({ where: { userId } });
@@ -214,11 +224,12 @@ export async function purgeClassData(offeringId: string, actorId: string | null,
     // Students who now have no class at all: their account goes too.
     const leftovers = await tx.user.findMany({
       // Kept: students who asked to keep their account, those named on a published project page,
-      // and those holding a certificate (so they can still download it or turn its page off).
+      // those holding a certificate, and members of Quanta Community (independent of classes).
       where: {
         id: { in: learners }, deletedAt: null, enrollments: { none: {} }, globalRole: { not: 'ADMIN' }, keepAccount: false,
         showcaseCredits: { none: { named: true, project: { publishedAt: { not: null } } } },
         certificates: { none: { revokedAt: null } },
+        communityMemberships: { none: {} },
       },
       select: { id: true, email: true, globalRole: true },
     });
@@ -302,6 +313,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       'live-board.md     your attendance, roles and points on the live board (if any)',
       'q-builders.md     your Q Builders choices, project pages and certificates (if any)',
       'lab-tools.md      your personal lab tool shortcuts, pins and hidden recommendations (if any)',
+      'community.md      your voluntary Quanta Community registration and availability votes (if any)',
       'messages.md       the messages you wrote',
       '',
       offering.dataDeleteAfter ? `This class's student data is deleted on ${offering.dataDeleteAfter.toISOString().slice(0, 10)}.` : '',
@@ -516,6 +528,49 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       ...(myHidden.length ? myHidden.map((h) => `- ${h.tool.name} · ${h.tool.url} · hidden ${h.createdAt.toISOString().slice(0, 10)}`) : ['- (none)']),
     ];
     yield { name: 'lab-tools.md', data: lt.join('\n'), date: now };
+  }
+
+  // Quanta Community: voluntary membership and availability poll responses
+  const lowerUserEmail = user.email.trim().toLowerCase();
+  const [communityReg, communityPolls] = await Promise.all([
+    privacyDb.communityMember.findFirst({
+      where: { OR: [{ userId }, { email: lowerUserEmail }] },
+    }),
+    privacyDb.communityPollResponse.findMany({
+      where: { OR: [{ userId }, { email: lowerUserEmail }] },
+      orderBy: { updatedAt: 'asc' },
+      include: { event: { select: { eventTitleEn: true } } },
+    }),
+  ]);
+  if (communityReg || communityPolls.length) {
+    const cm = [
+      '# Quanta Community',
+      '',
+      'Participation in Quanta Community is voluntary and independent of academic classes.',
+      '',
+      '## Registration',
+      '',
+      ...(communityReg
+        ? [
+            `- Name: ${communityReg.name}`,
+            `- Email: ${communityReg.email}`,
+            `- Affiliation: ${communityReg.affiliation || '—'}`,
+            `- Areas of interest: ${communityReg.interests.join(', ') || '—'}`,
+            `- Consent to receive future invitations: ${communityReg.inviteConsent ? 'yes' : 'no'} (updated ${communityReg.consentUpdatedAt.toISOString().slice(0, 10)})`,
+            `- Registered on: ${communityReg.createdAt.toISOString().slice(0, 10)}`,
+          ]
+        : ['- (not registered)']),
+      '',
+      '## Availability poll responses',
+      '',
+      ...(communityPolls.length
+        ? communityPolls.map(
+            (p) =>
+              `- ${p.event.eventTitleEn || 'Community event'} · selected: ${p.selectedOptionIds.join(', ')} · updated ${p.updatedAt.toISOString().slice(0, 10)}`,
+          )
+        : ['- (none)']),
+    ];
+    yield { name: 'community.md', data: cm.join('\n'), date: now };
   }
 
   // Messages they wrote

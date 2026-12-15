@@ -19,6 +19,7 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Trophy,
   Wrench,
   X,
@@ -494,8 +495,16 @@ export default function ClassStudioShell({
                   </section>
                 )}
 
-                {/* Bottom Quick Preferences Link */}
-                <div className="mt-auto pt-5">
+                {/* Bottom Community & Quick Preferences Links */}
+                <div className="mt-auto space-y-0.5 pt-5">
+                  <Link
+                    href="/community"
+                    title={tx('Quanta Community')}
+                    className="flex min-h-[34px] w-full items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium text-[var(--wq-rail-muted)] hover:bg-[var(--wq-rail-hover)] hover:text-[var(--wq-rail-active)]"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{tx('Quanta Community')}</span>
+                  </Link>
                   <button
                     type="button"
                     onClick={() => setSettingsOpen(true)}
@@ -617,6 +626,14 @@ export default function ClassStudioShell({
                 </Link>
               );
             })}
+            <Link
+              href="/community"
+              onClick={() => setMobileMoreOpen(false)}
+              className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 font-medium text-[var(--wq-text)] hover:bg-[var(--wq-accent-soft)]"
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-[var(--wq-accent-ink)]" aria-hidden="true" />
+              <span>{tx('Quanta Community')}</span>
+            </Link>
           </div>
 
           {studio && (

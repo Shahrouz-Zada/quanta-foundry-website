@@ -4,7 +4,7 @@ import Button from '@/components/ui/Button';
 import { getLang } from '@/lib/lang-server';
 
 const ACTIONS = [
-  { id: 'join-the-reading-club', icon: Users, href: '/community', variant: 'primary' as const },
+  { id: 'join-the-reading-club', icon: Users, href: '/reading-club', variant: 'primary' as const },
   { id: 'explore-workspace-q', icon: Send, href: '/workspace-q', variant: 'secondary' as const },
   { id: 'propose-a-use-case', icon: Handshake, href: '/companies', variant: 'secondary' as const },
 ];

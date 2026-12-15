@@ -10,6 +10,7 @@ import { privacyDb } from '@/lib/privacy-server';
 import { getTx } from '@/lib/lang-server';
 import { buildersDb, projectOwnerKey } from '@/lib/builders-server';
 import { resolveTodaySession } from '@/lib/today-session';
+import { loadActiveAnnouncementCard } from '@/lib/community-server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const tx = await getTx();
@@ -39,7 +40,7 @@ export default async function ClassHomePage({
   if (check.status === 'not-enrolled') return <NotInClass email={check.email} />;
 
   const now = new Date();
-  const [data, activities, retention, myProject, latestBoard] = await Promise.all([
+  const [data, activities, retention, myProject, latestBoard, communityCard] = await Promise.all([
     loadClassHome(offeringId, check.viewer.role, now),
     loadActivitySummaries(offeringId, check.viewer, now),
     privacyDb.offering.findUniqueOrThrow({
@@ -62,6 +63,7 @@ export default async function ClassHomePage({
       orderBy: { updatedAt: 'desc' },
       select: { quizActivity: { select: { sessionId: true } } },
     }),
+    loadActiveAnnouncementCard(),
   ]);
   // Q Builders: staff always; students while the invitation is open or once they have a project page.
   const buildersOpen = Boolean(retention.buildersInviteOpenAt);
@@ -94,6 +96,7 @@ export default async function ClassHomePage({
         initialView={view === 'plan' ? 'plan' : 'today'}
         storageConnected={Boolean(studentFilesToken())}
         builders={builders}
+        communityCard={communityCard}
       />
     </>
   );

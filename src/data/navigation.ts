@@ -7,7 +7,7 @@ import { NavItem, FooterSection } from '@/types';
 export const mainNavItems: NavItem[] = [
   { label: 'Focus Areas', href: '/focus-areas' },
   { label: 'Courses', href: '/courses' },
-  { label: 'Reading Club', href: '/community' },
+  { label: 'Community', href: '/community' },
   { label: 'Insights', href: '/insights' },
   { label: 'For Partners', href: '/companies' },
   { label: 'About', href: '/about' },
@@ -37,7 +37,8 @@ export const footerSections: FooterSection[] = [
     links: [
       { label: 'Courses', href: '/courses' },
       { label: 'Insights & Research', href: '/insights' },
-      { label: 'Reading Club', href: '/community' },
+      { label: 'Community', href: '/community' },
+      { label: 'Reading Club', href: '/reading-club' },
       { label: 'Q Builders', href: '/builders' },
       { label: 'Privacy Policy', href: '/privacy' },
     ],
@@ -49,7 +50,7 @@ export const footerSections: FooterSection[] = [
 export const mainNavItemsFr: NavItem[] = [
   { label: 'Domaines', href: '/focus-areas' },
   { label: 'Cours', href: '/courses' },
-  { label: 'Club de lecture', href: '/community' },
+  { label: 'Communauté', href: '/community' },
   { label: 'Analyses', href: '/insights' },
   { label: 'Partenaires', href: '/companies' },
   { label: 'À propos', href: '/about' },
@@ -79,7 +80,8 @@ export const footerSectionsFr: FooterSection[] = [
     links: [
       { label: 'Cours', href: '/courses' },
       { label: 'Analyses et recherche', href: '/insights' },
-      { label: 'Club de lecture', href: '/community' },
+      { label: 'Communauté', href: '/community' },
+      { label: 'Club de lecture', href: '/reading-club' },
       { label: 'Q Builders', href: '/builders' },
       { label: 'Politique de confidentialité', href: '/privacy' },
     ],

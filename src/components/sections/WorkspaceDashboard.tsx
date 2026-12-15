@@ -79,6 +79,8 @@ const COPY = {
 };
 import WorkspaceQForm from '@/components/forms/WorkspaceQForm';
 import ContributionBoard from '@/components/sections/ContributionBoard';
+import CommunityHoloCard from '@/components/workspace/studio/CommunityHoloCard';
+import type { CommunityCardData } from '@/lib/community';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
@@ -105,7 +107,15 @@ const resourceIconMap: Record<string, React.ComponentType<{ size?: number; class
   faq: HelpCircle,
 };
 
-export default function WorkspaceDashboard({ classesSlot, inClass = false }: { classesSlot?: React.ReactNode; inClass?: boolean }) {
+export default function WorkspaceDashboard({
+  classesSlot,
+  communityCard = null,
+  inClass = false,
+}: {
+  classesSlot?: React.ReactNode;
+  communityCard?: CommunityCardData | null;
+  inClass?: boolean;
+}) {
   const c = useCopy(COPY);
   const { lang } = useTranslation();
   const workspaceTools = localizeTools(toolsEn, lang);
@@ -159,8 +169,15 @@ export default function WorkspaceDashboard({ classesSlot, inClass = false }: { c
           </p>
         </div>
 
-        {/* Classes: join with a pass code, your classes, create a class (admins) */}
-        {classesSlot}
+        {/* Classes + Optional Holographic Community Announcement Card */}
+        {communityCard ? (
+          <div className="mx-auto mb-12 flex max-w-5xl flex-col items-center justify-center gap-6 lg:flex-row lg:items-stretch">
+            {classesSlot}
+            <CommunityHoloCard card={communityCard} showRestoreChip />
+          </div>
+        ) : (
+          classesSlot
+        )}
 
         {/* Lock Gate Screen */}
         {!isRegistered && !inClass && (

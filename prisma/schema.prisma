@@ -93,6 +93,9 @@ model User {
   labToolsCreated     LabTool[]       @relation("LabToolCreator")
   labToolPins         LabToolPin[]
   labToolsHidden      LabToolHidden[]
+  /// Quanta Community (voluntary, independent of academic classes)
+  communityMemberships   CommunityMember[]
+  communityPollResponses CommunityPollResponse[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 }
@@ -1375,4 +1378,101 @@ model LabToolHidden {
 
   @@id([userId, toolId])
   @@index([toolId])
+}
+
+// =============================================================================
+// Quanta Community: announcements (and Workspace Q holographic card), event
+// availability polls, and voluntary GDPR-compliant community registrations.
+// Participation is completely independent of academic assessment and classes.
+// =============================================================================
+
+model CommunityEvent {
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  published          Boolean  @default(false)
+  cardActive         Boolean  @default(false)
+
+  // Workspace Q holographic announcement card (bilingual EN/FR)
+  cardEyebrowEn      String   @default("QUANTA · COMMUNITY")
+  cardEyebrowFr      String   @default("QUANTA · COMMUNAUTÉ")
+  cardTitleEn        String   @default("")
+  cardTitleFr        String   @default("")
+  cardSubtitleEn     String   @default("")
+  cardSubtitleFr     String   @default("")
+  cardTaglineEn      String   @default("")
+  cardTaglineFr      String   @default("")
+  cardMetaEn         String   @default("")
+  cardMetaFr         String   @default("")
+  cardCtaEn          String   @default("Discover & Join")
+  cardCtaFr          String   @default("Découvrir & rejoindre")
+
+  // Featured gathering on /community (bilingual EN/FR)
+  eventTitleEn       String   @default("")
+  eventTitleFr       String   @default("")
+  eventSubtitleEn    String   @default("")
+  eventSubtitleFr    String   @default("")
+  eventDescriptionEn String   @default("")
+  eventDescriptionFr String   @default("")
+  locationEn         String   @default("Paris")
+  locationFr         String   @default("Paris")
+  participationEn    String   @default("Free")
+  participationFr    String   @default("Gratuit")
+  confirmedDateEn    String   @default("")
+  confirmedDateFr    String   @default("")
+
+  // Availability poll
+  pollOpen           Boolean  @default(true)
+  /// JSON array of { id: string, labelEn: string, labelFr: string, isNone?: boolean }
+  pollOptions        Json     @default("[]")
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  pollResponses      CommunityPollResponse[]
+
+  @@index([published, cardActive])
+}
+
+model CommunityMember {
+  id               String   @id @default(cuid())
+  userId           String?
+  /// Stored in lowercase
+  email            String   @unique
+  name             String
+  affiliation      String   @default("")
+  interests        String[] @default([])
+  /// Explicit GDPR opt-in to receive future community invitations (never pre-ticked)
+  inviteConsent    Boolean  @default(false)
+  consentUpdatedAt DateTime @default(now())
+  /// Secret HttpOnly cookie token allowing unauthenticated visitors to update their own entry without public exposure
+  editToken        String   @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model CommunityPollResponse {
+  id                String         @id @default(cuid())
+  eventId           String
+  userId            String?
+  /// Stored in lowercase
+  email             String
+  name              String         @default("")
+  selectedOptionIds String[]       @default([])
+  /// Secret HttpOnly cookie token allowing unauthenticated participants to update their own vote without public exposure
+  editToken         String
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  event             CommunityEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user              User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, email])
+  @@index([eventId])
+  @@index([userId])
+  @@index([editToken])
 }

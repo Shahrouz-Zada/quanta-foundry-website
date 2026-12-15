@@ -35,6 +35,8 @@ import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
 import type { ClassHomeData, MaterialView, SessionView, ToolView } from '@/lib/workspace-materials-server';
 import { Button, ErrorText, fieldClass, useAction } from '@/components/workspace/files/ui';
 import ExternalToolLink, { toolHostname } from '@/components/workspace/studio/ExternalToolLink';
+import CommunityHoloCard from '@/components/workspace/studio/CommunityHoloCard';
+import type { CommunityCardData } from '@/lib/community';
 import MaterialItem, { type SessionOption } from './MaterialItem';
 import MaterialUploader from './MaterialUploader';
 import SessionForm from './SessionForm';
@@ -53,6 +55,7 @@ export default function ClassHome({
   initialView = 'today',
   storageConnected,
   builders = { open: false, show: false },
+  communityCard = null,
 }: {
   offering: { id: string; name: string };
   staff: boolean;
@@ -67,6 +70,8 @@ export default function ClassHome({
   storageConnected: boolean;
   /** Q Builders: whether the end-of-course invitation is open, and whether to show the link */
   builders?: { open: boolean; show: boolean };
+  /** Active Workspace Q holographic community announcement card (null if deactivated) */
+  communityCard?: CommunityCardData | null;
 }) {
   const { t, lang } = useTranslation();
   const tx = useTx();
@@ -696,82 +701,92 @@ export default function ClassHome({
               </div>
             </div>
 
-            {/* Scientific Studio Hero Card ("Resume work / Current focus") */}
-            {heroTarget && (
-              <section
-                aria-label={tx('Current focus')}
-                className="relative isolate overflow-hidden rounded-2xl bg-[var(--wq-shell-alt)] px-6 py-6 text-white shadow-sm sm:px-7"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 260 120"
-                  fill="none"
-                  className="pointer-events-none absolute right-0 top-0 -z-10 h-full w-2/5 text-[var(--wq-hero-hl)] opacity-35"
-                  style={{ maskImage: 'linear-gradient(90deg, transparent, black 35%)' }}
-                >
-                  <path
-                    d="M0 98 C55 96, 85 28, 138 34 C185 39, 210 78, 260 18"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                  />
-                  <path
-                    d="M0 108 C65 104, 110 68, 168 62 C208 58, 232 42, 260 36"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeDasharray="4 4"
-                    opacity="0.7"
-                  />
-                </svg>
+            {/* Scientific Studio Hero Card ("Resume work / Current focus") + Optional Holographic Community Card */}
+            {(heroTarget || (!canManage && communityCard)) && (
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
+                {heroTarget && (
+                  <section
+                    aria-label={tx('Current focus')}
+                    className="relative isolate flex min-w-0 flex-1 flex-col justify-between overflow-hidden rounded-2xl bg-[var(--wq-shell-alt)] px-6 py-6 text-white shadow-sm sm:px-7"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 260 120"
+                      fill="none"
+                      className="pointer-events-none absolute right-0 top-0 -z-10 h-full w-2/5 text-[var(--wq-hero-hl)] opacity-35"
+                      style={{ maskImage: 'linear-gradient(90deg, transparent, black 35%)' }}
+                    >
+                      <path
+                        d="M0 98 C55 96, 85 28, 138 34 C185 39, 210 78, 260 18"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                      />
+                      <path
+                        d="M0 108 C65 104, 110 68, 168 62 C208 58, 232 42, 260 36"
+                        stroke="currentColor"
+                        strokeWidth="1.2"
+                        strokeDasharray="4 4"
+                        opacity="0.7"
+                      />
+                    </svg>
 
-                <p className="wq-mono text-xs font-semibold uppercase tracking-widest text-[var(--wq-hero-hl)]">
-                  {heroTarget.eyebrow}
-                </p>
-                <h2 className="wq-serif mt-2 max-w-2xl text-2xl font-normal leading-tight text-white sm:text-3xl">
-                  {heroTarget.title}
-                </h2>
-                {heroTarget.subtitle && (
-                  <p className="mt-1.5 max-w-xl text-sm text-[var(--wq-hero-muted)]">
-                    {heroTarget.subtitle}
-                  </p>
+                    <div>
+                      <p className="wq-mono text-xs font-semibold uppercase tracking-widest text-[var(--wq-hero-hl)]">
+                        {heroTarget.eyebrow}
+                      </p>
+                      <h2 className="wq-serif mt-2 max-w-2xl text-2xl font-normal leading-tight text-white sm:text-3xl">
+                        {heroTarget.title}
+                      </h2>
+                      {heroTarget.subtitle && (
+                        <p className="mt-1.5 max-w-xl text-sm text-[var(--wq-hero-muted)]">
+                          {heroTarget.subtitle}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                      {heroTarget.sessionNum !== null ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            window.dispatchEvent(
+                              new CustomEvent('wq:open-session', { detail: heroTarget.sessionNum }),
+                            );
+                          }}
+                          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--wq-hero-hl)] px-4 py-2 text-sm font-semibold text-[var(--wq-shell)] transition hover:bg-white"
+                        >
+                          <span>{heroTarget.cta}</span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <Link
+                          href={heroTarget.href}
+                          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--wq-hero-hl)] px-4 py-2 text-sm font-semibold text-[var(--wq-shell)] transition hover:bg-white"
+                        >
+                          <span>{heroTarget.cta}</span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      )}
+
+                      {secondaryResume && secondaryResume.href !== heroTarget.href && (
+                        <Link
+                          href={secondaryResume.href}
+                          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+                        >
+                          <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="max-w-[240px] truncate">
+                            {tx('Continue reading')}: {secondaryResume.label}
+                          </span>
+                        </Link>
+                      )}
+                    </div>
+                  </section>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                  {heroTarget.sessionNum !== null ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        window.dispatchEvent(
-                          new CustomEvent('wq:open-session', { detail: heroTarget.sessionNum }),
-                        );
-                      }}
-                      className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--wq-hero-hl)] px-4 py-2 text-sm font-semibold text-[var(--wq-shell)] transition hover:bg-white"
-                    >
-                      <span>{heroTarget.cta}</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  ) : (
-                    <Link
-                      href={heroTarget.href}
-                      className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--wq-hero-hl)] px-4 py-2 text-sm font-semibold text-[var(--wq-shell)] transition hover:bg-white"
-                    >
-                      <span>{heroTarget.cta}</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  )}
-
-                  {secondaryResume && secondaryResume.href !== heroTarget.href && (
-                    <Link
-                      href={secondaryResume.href}
-                      className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
-                    >
-                      <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="max-w-[240px] truncate">
-                        {tx('Continue reading')}: {secondaryResume.label}
-                      </span>
-                    </Link>
-                  )}
-                </div>
-              </section>
+                {!canManage && communityCard && (
+                  <CommunityHoloCard card={communityCard} className="mx-auto lg:mx-0" />
+                )}
+              </div>
             )}
 
             {/* Two-Column Today Split: Left = Today's Tasks & To-Do, Right = Today's Resources & Tools */}
@@ -895,8 +910,9 @@ export default function ClassHome({
           /* =================================================================
              VIEW 2: COURSE PLAN — Full Multi-Session Syllabus & Authoring
              ================================================================= */
-          <div className="space-y-7">
-            <ToolsPanel offeringId={offering.id} tools={data.tools} staff={staff} editing={canManage} />
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+            <div className="min-w-0 flex-1 space-y-7">
+              <ToolsPanel offeringId={offering.id} tools={data.tools} staff={staff} editing={canManage} />
 
             {/* ── Collapsible Sessions Plan ─────────────────────────────────── */}
             <section aria-labelledby="sessions-title" className="space-y-3">
@@ -1005,6 +1021,11 @@ export default function ClassHome({
                   {courseWideTools.length > 0 && <RecommendedToolsList tools={courseWideTools} />}
                 </div>
               </section>
+            )}
+            </div>
+
+            {!canManage && communityCard && (
+              <CommunityHoloCard card={communityCard} className="mx-auto xl:sticky xl:top-20 xl:mx-0" />
             )}
           </div>
         )}

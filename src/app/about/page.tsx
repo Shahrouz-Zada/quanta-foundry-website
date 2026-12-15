@@ -177,7 +177,7 @@ export default async function AboutPage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button href="/workspace-q" id="about-workspace-cta">{c.workspace}</Button>
-            <Button href="/community" variant="secondary" id="about-partner-cta">{c.club}</Button>
+            <Button href="/reading-club" variant="secondary" id="about-partner-cta">{c.club}</Button>
           </div>
         </div>
       </section>

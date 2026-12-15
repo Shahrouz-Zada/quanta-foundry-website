@@ -66,7 +66,7 @@ export default function Hero() {
             <Button href="/focus-areas" size="lg" id="hero-cta-programs">
               {c.explore}
             </Button>
-            <Button href="/community" variant="secondary" size="lg" id="hero-cta-partners">
+            <Button href="/reading-club" variant="secondary" size="lg" id="hero-cta-partners">
               {c.join}
             </Button>
           </div>

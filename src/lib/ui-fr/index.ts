@@ -13,6 +13,7 @@ import { classFr } from './class';
 import { coursesFr } from './courses';
 import { sessionsFr } from './sessions';
 import { studioFr } from './studio';
+import { communityFr } from './community';
 import { translateServerMessage } from '@/lib/server-messages';
 
 export const UI_FR: Record<string, string> = {
@@ -24,6 +25,7 @@ export const UI_FR: Record<string, string> = {
   ...coursesFr,
   ...sessionsFr,
   ...studioFr,
+  ...communityFr,
 };
 
 export type TxVars = Record<string, string | number>;

@@ -17,6 +17,7 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Trophy,
   X,
 } from 'lucide-react';
@@ -123,6 +124,7 @@ export default function SearchPaletteDialog({
     }
     list.push(
       { id: 'p-wq', label: 'Workspace Q', sub: tx('All classes'), href: '/workspace-q', icon: BookOpen },
+      { id: 'p-community', label: tx('Quanta Community'), sub: tx('Events & network'), href: '/community', icon: Sparkles },
       { id: 'p-account', label: t('header.myData'), sub: tx('Page'), href: '/workspace-q/account', icon: FileText },
     );
     return list.filter((p) => hit(`${p.label} ${p.sub}`));

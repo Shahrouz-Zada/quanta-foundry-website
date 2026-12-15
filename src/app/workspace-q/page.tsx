@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import WorkspaceDashboard from '@/components/sections/WorkspaceDashboard';
 import ClassesBand from '@/components/workspace/classes/ClassesBand';
 import { loadMyClasses } from '@/lib/workspace-classes-server';
+import { loadActiveAnnouncementCard } from '@/lib/community-server';
 import { getLang } from '@/lib/lang-server';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +20,21 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = 'force-dynamic';
 
 export default async function WorkspaceQPage() {
-  const mine = await loadMyClasses();
+  const [mine, communityCard] = await Promise.all([
+    loadMyClasses(),
+    loadActiveAnnouncementCard(),
+  ]);
   // Someone who belongs to a class has already given their name through the class; skip the general sign-up form.
-  return <WorkspaceDashboard classesSlot={<ClassesBand {...mine} />} inClass={mine.classes.length > 0} />;
+  return (
+    <WorkspaceDashboard
+      classesSlot={
+        <ClassesBand
+          {...mine}
+          className={communityCard ? 'mx-0 mb-0 w-full flex-1' : undefined}
+        />
+      }
+      communityCard={communityCard}
+      inClass={mine.classes.length > 0}
+    />
+  );
 }
