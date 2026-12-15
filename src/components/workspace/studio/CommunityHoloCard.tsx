@@ -157,12 +157,15 @@ export default function CommunityHoloCard({
           className="relative z-10 flex h-full flex-1 flex-col justify-between rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7DD3FC]"
         >
           <div>
-            <div className="inline-flex items-center gap-1.5 pr-8">
+            <div className="inline-flex items-center gap-2 pr-8">
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-[#38BDF8] via-[#A855F7] to-[#E5C878] shadow-[0_0_8px_rgba(56,189,248,0.85)]"
-              />
-              <span className="wq-mono bg-gradient-to-r from-[#7DD3FC] via-[#C4B5FD] to-[#F0D78C] bg-clip-text text-[10.5px] font-semibold uppercase tracking-[0.16em] text-transparent">
+                className="relative inline-flex h-2 w-2 shrink-0 items-center justify-center"
+              >
+                <span className="wq-holo-dot-halo absolute -inset-1 rounded-full bg-gradient-to-r from-[#38BDF8] via-[#A855F7] to-[#E5C878]" />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-gradient-to-r from-[#7DD3FC] via-[#C4B5FD] to-[#F0D78C] shadow-[0_0_8px_rgba(56,189,248,0.9)]" />
+              </span>
+              <span className="wq-mono wq-holo-eyebrow-text text-[10.5px] font-semibold uppercase tracking-[0.16em]">
                 {eyebrow}
               </span>
             </div>

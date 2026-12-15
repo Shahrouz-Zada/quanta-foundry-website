@@ -578,7 +578,7 @@ export default function CommunityLaunchView({ data }: { data: PublicCommunityPag
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
               {/* C. Featured Gathering Card (5 cols) */}
               <div className="lg:col-span-5">
-                <div className="wq-holo-card">
+                <div className={cn('wq-holo-card', !isDark && 'wq-holo-card-light')}>
                   <div className="wq-holo-surface p-6 text-white sm:p-8">
                     <div className="wq-holo-aurora" aria-hidden="true" />
                     <div className="wq-holo-sheen" aria-hidden="true" />
