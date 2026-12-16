@@ -20,10 +20,12 @@ export const communityDb = prisma as PrismaClient;
 import {
   COMMUNITY_COOKIE,
   DEFAULT_COMMUNITY_EVENT,
+  computePollSummary,
   readPollOptions,
   type CommunityCardData,
   type CommunityEventData,
   type CommunityPollOption,
+  type PublicPollSummary,
 } from '@/lib/community';
 
 export interface CommunityViewer {
@@ -53,6 +55,8 @@ export interface PublicCommunityPageData {
   event: CommunityEventData | null;
   viewer: CommunityViewer | null;
   myPoll: MyPollSubmission | null;
+  /** Aggregated anonymous percentages, populated only after the visitor has voted (or once the poll closes). */
+  pollSummary: PublicPollSummary | null;
   myRegistration: MyCommunityRegistration | null;
 }
 
@@ -184,6 +188,21 @@ export async function loadActiveAnnouncementCard(): Promise<CommunityCardData | 
   }
 }
 
+/** Computes anonymous aggregated option percentages for an event. */
+export async function loadPublicPollSummary(
+  eventId: string,
+  options: CommunityPollOption[],
+): Promise<PublicPollSummary> {
+  const rows = await communityDb.communityPollResponse.findMany({
+    where: { eventId },
+    select: { selectedOptionIds: true },
+  });
+  return computePollSummary(
+    options,
+    rows.map((r) => r.selectedOptionIds),
+  );
+}
+
 /**
  * Loads public /community page data plus ONLY the current visitor's own saved
  * poll response and registration (if authenticated or holding an HttpOnly token).
@@ -281,7 +300,16 @@ export async function loadPublicCommunityPage(): Promise<PublicCommunityPageData
     console.error('Community page: could not load visitor response', error);
   }
 
-  return { event, viewer, myPoll, myRegistration };
+  let pollSummary: PublicPollSummary | null = null;
+  if (event && (myPoll !== null || !event.pollOpen)) {
+    try {
+      pollSummary = await loadPublicPollSummary(event.id, event.pollOptions);
+    } catch (error) {
+      console.error('Community page: could not load aggregated poll summary', error);
+    }
+  }
+
+  return { event, viewer, myPoll, pollSummary, myRegistration };
 }
 
 /** Loads all announcements, aggregated + individual poll results, and registrations for administrators. */

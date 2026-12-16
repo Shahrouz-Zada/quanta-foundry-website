@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   BookOpen,
   Briefcase,
   Calendar,
@@ -18,6 +19,7 @@ import {
   MapPin,
   MessageSquare,
   Moon,
+  Pencil,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -36,6 +38,7 @@ import {
   pickBilingual,
   splitFullName,
   togglePollOption,
+  type PublicPollSummary,
 } from '@/lib/community';
 import type { PublicCommunityPageData } from '@/lib/community-server';
 import { useTranslation, useTx } from '@/lib/i18n';
@@ -85,8 +88,17 @@ export default function CommunityLaunchView({ data }: { data: PublicCommunityPag
 
   // ── Availability Poll State ────────────────────────────────────────────────
   const event = data.event;
+  const [savedSlots, setSavedSlots] = useState<string[]>(
+    () => data.myPoll?.selectedOptionIds ?? [],
+  );
   const [selectedSlots, setSelectedSlots] = useState<string[]>(
     () => data.myPoll?.selectedOptionIds ?? [],
+  );
+  const [pollSummary, setPollSummary] = useState<PublicPollSummary | null>(
+    () => data.pollSummary ?? null,
+  );
+  const [isEditingPoll, setIsEditingPoll] = useState<boolean>(
+    () => !Boolean(data.myPoll),
   );
   const [pollName, setPollName] = useState<string>(initialFullName);
   const [pollEmail, setPollEmail] = useState<string>(initialEmail);
@@ -154,9 +166,12 @@ export default function CommunityLaunchView({ data }: { data: PublicCommunityPag
         setPollError(res.error);
         return;
       }
+      setSavedSlots(res.selectedOptionIds);
       setSelectedSlots(res.selectedOptionIds);
+      setPollSummary(res.pollSummary);
       setPollSavedAt(res.updatedAt);
       setPollJustSaved(true);
+      setIsEditingPoll(false);
       // Mirror guest identity into registration form if still blank
       if (!firstName && !lastName && effectivePollName) {
         const sp = splitFullName(effectivePollName);
@@ -219,7 +234,10 @@ export default function CommunityLaunchView({ data }: { data: PublicCommunityPag
       setRegJustSaved(false);
       setPollSavedAt(null);
       setPollJustSaved(false);
+      setSavedSlots([]);
       setSelectedSlots([]);
+      setPollSummary(null);
+      setIsEditingPoll(true);
       setAffiliation('');
       setSelectedInterests([]);
       setCustomInterests('');
@@ -702,134 +720,126 @@ export default function CommunityLaunchView({ data }: { data: PublicCommunityPag
                   )}
 
                   {event.pollOpen ? (
-                    <form onSubmit={handlePollSubmit} className="mt-5 space-y-5">
-                      <p className={cn('text-sm', mutedText)}>
-                        {tx(
-                          'Select all time slots that work for you. Individual responses remain private and are only seen by Quanta Foundry organisers.',
-                        )}
-                      </p>
-
-                      {/* Multi-select slot options */}
-                      <fieldset className="space-y-2.5">
-                        <legend className="sr-only">{tx('Available time slots')}</legend>
-                        {event.pollOptions.map((opt) => {
-                          const checked = selectedSlots.includes(opt.id);
-                          const label = pickBilingual(opt.labelEn, opt.labelFr, lang);
-                          return (
-                            <label
-                              key={opt.id}
-                              className={cn(
-                                'flex min-h-[50px] cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3 text-sm font-medium transition',
-                                checked
-                                  ? isDark
-                                    ? 'border-[#38BDF8] bg-[#38BDF8]/12 text-white shadow-xs'
-                                    : 'border-[#2563EB] bg-blue-50/70 text-[#0A1929] shadow-xs'
-                                  : isDark
-                                    ? 'border-white/12 bg-white/[0.03] text-slate-200 hover:border-white/25 hover:bg-white/[0.06]'
-                                    : 'border-slate-200 bg-slate-50/60 text-slate-800 hover:border-slate-300 hover:bg-white',
-                              )}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() =>
-                                  setSelectedSlots((prev) =>
-                                    togglePollOption(opt.id, prev, event.pollOptions),
-                                  )
-                                }
-                                className="h-4 w-4 rounded border-slate-400 text-[#2563EB] focus:ring-[#2563EB]"
-                              />
-                              <span className="flex-1">{label}</span>
-                              {opt.isNone && (
-                                <span className={cn('text-xs font-normal', subtleText)}>
-                                  {tx('Exclusive option')}
-                                </span>
-                              )}
-                            </label>
-                          );
-                        })}
-                      </fieldset>
-
-                      {/* Identity: automatic for Workspace Q users, compact inputs for guests */}
-                      {data.viewer ? (
-                        <div
-                          className={cn(
-                            'flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs',
-                            isDark
-                              ? 'border-white/10 bg-white/[0.03] text-slate-300'
-                              : 'border-slate-200 bg-slate-50 text-slate-600',
-                          )}
-                        >
-                          <ShieldCheck className="h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
-                          <span>
-                            {tx('Signed in as {name} ({email})', {
-                              name: data.viewer.name || data.viewer.email.split('@')[0],
-                              email: data.viewer.email,
-                            })}
-                          </span>
+                    pollSavedAt && pollSummary && !isEditingPoll ? (
+                      /* ── Post-Vote Results View: Percentage Bars + "Change my vote" ── */
+                      <div className="mt-5 space-y-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className={cn('inline-flex items-center gap-1.5 text-xs font-medium', mutedText)}>
+                            <BarChart3 className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
+                            <span>{tx('Share of participants available for each slot')}</span>
+                          </p>
                         </div>
-                      ) : (
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <div>
-                            <label
-                              htmlFor="poll-name"
-                              className="mb-1 block text-xs font-semibold"
-                            >
-                              {tx('Your name')} <span className="text-rose-500">*</span>
-                            </label>
-                            <input
-                              id="poll-name"
-                              type="text"
-                              required
-                              maxLength={160}
-                              value={pollName}
-                              onChange={(e) => setPollName(e.target.value)}
-                              placeholder={tx('First and last name')}
-                              className={cn(
-                                'w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition',
-                                inputBase,
-                              )}
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor="poll-email"
-                              className="mb-1 block text-xs font-semibold"
-                            >
-                              {tx('Email address')} <span className="text-rose-500">*</span>
-                            </label>
-                            <input
-                              id="poll-email"
-                              type="email"
-                              required
-                              maxLength={254}
-                              value={pollEmail}
-                              onChange={(e) => setPollEmail(e.target.value)}
-                              placeholder="you@university.edu"
-                              className={cn(
-                                'w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition',
-                                inputBase,
-                              )}
-                            />
-                          </div>
+
+                        <div className="space-y-2.5" role="list" aria-label={tx('Availability Poll Results')}>
+                          {event.pollOptions.map((opt) => {
+                            const label = pickBilingual(opt.labelEn, opt.labelFr, lang);
+                            const isMine = savedSlots.includes(opt.id);
+                            const share = pollSummary.shares.find((s) => s.optionId === opt.id);
+                            const pct = share?.percentage ?? 0;
+                            const isLeading = Boolean(share?.isLeading);
+
+                            return (
+                              <div
+                                key={opt.id}
+                                role="listitem"
+                                className={cn(
+                                  'rounded-xl border px-4 py-3.5 transition',
+                                  isMine
+                                    ? isDark
+                                      ? 'border-[#38BDF8]/60 bg-[#38BDF8]/10'
+                                      : 'border-[#2563EB]/50 bg-blue-50/55'
+                                    : isDark
+                                      ? 'border-white/10 bg-white/[0.03]'
+                                      : 'border-slate-200 bg-slate-50/50',
+                                )}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                                    {isMine ? (
+                                      <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                          'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white',
+                                          isDark ? 'bg-[#38BDF8] text-[#061121]' : 'bg-[#2563EB]',
+                                        )}
+                                      >
+                                        <Check className="h-3 w-3 stroke-[2.75]" />
+                                      </span>
+                                    ) : (
+                                      <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                          'inline-block h-2 w-2 shrink-0 rounded-full',
+                                          isDark ? 'bg-white/25' : 'bg-slate-300',
+                                        )}
+                                      />
+                                    )}
+                                    <span className={cn('font-medium', isMine && 'font-semibold')}>
+                                      {label}
+                                    </span>
+                                    {isMine && (
+                                      <span
+                                        className={cn(
+                                          'rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
+                                          isDark
+                                            ? 'bg-[#38BDF8]/20 text-[#7DD3FC]'
+                                            : 'bg-blue-100 text-[#1D4ED8]',
+                                        )}
+                                      >
+                                        {tx('Your choice')}
+                                      </span>
+                                    )}
+                                    {isLeading && (
+                                      <span
+                                        className={cn(
+                                          'rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
+                                          isDark
+                                            ? 'bg-violet-400/20 text-violet-200'
+                                            : 'bg-indigo-100 text-indigo-800',
+                                        )}
+                                      >
+                                        {tx('Most popular')}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <span className="wq-mono shrink-0 text-xs font-semibold sm:text-sm">
+                                    {pct}%
+                                  </span>
+                                </div>
+
+                                <div
+                                  role="progressbar"
+                                  aria-label={label}
+                                  aria-valuenow={pct}
+                                  aria-valuemin={0}
+                                  aria-valuemax={100}
+                                  className={cn(
+                                    'mt-2.5 h-2 w-full overflow-hidden rounded-full',
+                                    isDark ? 'bg-white/10' : 'bg-slate-200/80',
+                                  )}
+                                >
+                                  <div
+                                    className={cn(
+                                      'h-full rounded-full transition-all duration-500 ease-out motion-reduce:transition-none',
+                                      opt.isNone
+                                        ? isDark
+                                          ? 'bg-slate-400/80'
+                                          : 'bg-slate-400'
+                                        : isMine
+                                          ? 'bg-gradient-to-r from-[#38BDF8] via-[#6366F1] to-[#8B5CF6]'
+                                          : isDark
+                                            ? 'bg-gradient-to-r from-[#38BDF8]/65 to-[#8B5CF6]/65'
+                                            : 'bg-gradient-to-r from-[#60A5FA] to-[#818CF8]',
+                                    )}
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
-                      )}
 
-                      {pollError && (
-                        <p
-                          role="alert"
-                          className={cn(
-                            'rounded-xl border px-3.5 py-2.5 text-xs font-medium',
-                            isDark
-                              ? 'border-rose-400/30 bg-rose-500/12 text-rose-200'
-                              : 'border-rose-200 bg-rose-50 text-rose-800',
-                          )}
-                        >
-                          {pollError}
-                        </p>
-                      )}
-
-                      {pollSavedAt && (
                         <div
                           role="status"
                           className={cn(
@@ -847,59 +857,310 @@ export default function CommunityLaunchView({ data }: { data: PublicCommunityPag
                                 : tx('Your availability is recorded.')}
                             </p>
                             <p className="mt-0.5 opacity-90">
-                              {tx('You can adjust your selected time slots and update your response at any time while the poll is open.')}
+                              {tx(
+                                'Plans changed? Click “Change my vote” below at any time to modify your selection.',
+                              )}
                             </p>
                           </div>
                         </div>
-                      )}
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                        <span className={cn('inline-flex items-center gap-1.5 text-xs', subtleText)}>
-                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          {tx('Private response · never shown publicly')}
-                        </span>
-
-                        <button
-                          type="submit"
-                          disabled={pollPending}
-                          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#6366F1] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60"
-                        >
-                          <Check className="h-4 w-4" aria-hidden="true" />
-                          <span>
-                            {pollPending
-                              ? tx('Saving…')
-                              : pollSavedAt
-                                ? tx('Update availability')
-                                : tx('Submit availability')}
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                          <span className={cn('inline-flex items-center gap-1.5 text-xs', subtleText)}>
+                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                            {tx('Private response · never shown publicly')}
                           </span>
-                        </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedSlots(savedSlots);
+                              setPollError(null);
+                              setPollJustSaved(false);
+                              setIsEditingPoll(true);
+                            }}
+                            className={cn(
+                              'inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition sm:text-sm',
+                              isDark
+                                ? 'border-[#38BDF8]/45 bg-[#38BDF8]/12 text-[#7DD3FC] hover:bg-[#38BDF8]/22'
+                                : 'border-[#2563EB]/35 bg-blue-50/80 text-[#1D4ED8] hover:bg-blue-100/80',
+                            )}
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{tx('Change my vote')}</span>
+                          </button>
+                        </div>
                       </div>
-                    </form>
+                    ) : (
+                      /* ── Voting / Editing Mode ───────────────────────────────────── */
+                      <form onSubmit={handlePollSubmit} className="mt-5 space-y-5">
+                        <p className={cn('text-sm', mutedText)}>
+                          {pollSavedAt
+                            ? tx('Adjust the time slots that work for you, then save your updated vote.')
+                            : tx(
+                                'Select all time slots that work for you. Individual responses remain private and are only seen by Quanta Foundry organisers.',
+                              )}
+                        </p>
+
+                        {/* Multi-select slot options */}
+                        <fieldset className="space-y-2.5">
+                          <legend className="sr-only">{tx('Available time slots')}</legend>
+                          {event.pollOptions.map((opt) => {
+                            const checked = selectedSlots.includes(opt.id);
+                            const label = pickBilingual(opt.labelEn, opt.labelFr, lang);
+                            const knownPct = pollSavedAt
+                              ? pollSummary?.shares.find((s) => s.optionId === opt.id)?.percentage
+                              : undefined;
+                            return (
+                              <label
+                                key={opt.id}
+                                className={cn(
+                                  'flex min-h-[50px] cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3 text-sm font-medium transition',
+                                  checked
+                                    ? isDark
+                                      ? 'border-[#38BDF8] bg-[#38BDF8]/12 text-white shadow-xs'
+                                      : 'border-[#2563EB] bg-blue-50/70 text-[#0A1929] shadow-xs'
+                                    : isDark
+                                      ? 'border-white/12 bg-white/[0.03] text-slate-200 hover:border-white/25 hover:bg-white/[0.06]'
+                                      : 'border-slate-200 bg-slate-50/60 text-slate-800 hover:border-slate-300 hover:bg-white',
+                                )}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setSelectedSlots((prev) =>
+                                      togglePollOption(opt.id, prev, event.pollOptions),
+                                    )
+                                  }
+                                  className="h-4 w-4 rounded border-slate-400 text-[#2563EB] focus:ring-[#2563EB]"
+                                />
+                                <span className="flex-1">{label}</span>
+                                {opt.isNone && (
+                                  <span className={cn('text-xs font-normal', subtleText)}>
+                                    {tx('Exclusive option')}
+                                  </span>
+                                )}
+                                {typeof knownPct === 'number' && (
+                                  <span className={cn('wq-mono text-xs font-semibold', subtleText)}>
+                                    {knownPct}%
+                                  </span>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </fieldset>
+
+                        {/* Identity: automatic for Workspace Q users, compact inputs for guests */}
+                        {data.viewer ? (
+                          <div
+                            className={cn(
+                              'flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs',
+                              isDark
+                                ? 'border-white/10 bg-white/[0.03] text-slate-300'
+                                : 'border-slate-200 bg-slate-50 text-slate-600',
+                            )}
+                          >
+                            <ShieldCheck className="h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
+                            <span>
+                              {tx('Signed in as {name} ({email})', {
+                                name: data.viewer.name || data.viewer.email.split('@')[0],
+                                email: data.viewer.email,
+                              })}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label
+                                htmlFor="poll-name"
+                                className="mb-1 block text-xs font-semibold"
+                              >
+                                {tx('Your name')} <span className="text-rose-500">*</span>
+                              </label>
+                              <input
+                                id="poll-name"
+                                type="text"
+                                required
+                                maxLength={160}
+                                value={pollName}
+                                onChange={(e) => setPollName(e.target.value)}
+                                placeholder={tx('First and last name')}
+                                className={cn(
+                                  'w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition',
+                                  inputBase,
+                                )}
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor="poll-email"
+                                className="mb-1 block text-xs font-semibold"
+                              >
+                                {tx('Email address')} <span className="text-rose-500">*</span>
+                              </label>
+                              <input
+                                id="poll-email"
+                                type="email"
+                                required
+                                maxLength={254}
+                                value={pollEmail}
+                                onChange={(e) => setPollEmail(e.target.value)}
+                                placeholder="you@university.edu"
+                                className={cn(
+                                  'w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition',
+                                  inputBase,
+                                )}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {pollError && (
+                          <p
+                            role="alert"
+                            className={cn(
+                              'rounded-xl border px-3.5 py-2.5 text-xs font-medium',
+                              isDark
+                                ? 'border-rose-400/30 bg-rose-500/12 text-rose-200'
+                                : 'border-rose-200 bg-rose-50 text-rose-800',
+                            )}
+                          >
+                            {pollError}
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                          <span className={cn('inline-flex items-center gap-1.5 text-xs', subtleText)}>
+                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                            {tx('Private response · never shown publicly')}
+                          </span>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {pollSavedAt && pollSummary && (
+                              <button
+                                type="button"
+                                disabled={pollPending}
+                                onClick={() => {
+                                  setSelectedSlots(savedSlots);
+                                  setPollError(null);
+                                  setIsEditingPoll(false);
+                                }}
+                                className={cn(
+                                  'inline-flex min-h-[44px] items-center justify-center rounded-xl border px-4 py-2 text-xs font-semibold transition sm:text-sm',
+                                  isDark
+                                    ? 'border-white/15 text-slate-300 hover:bg-white/[0.06]'
+                                    : 'border-slate-300 text-slate-700 hover:bg-slate-100',
+                                )}
+                              >
+                                {tx('Cancel')}
+                              </button>
+                            )}
+
+                            <button
+                              type="submit"
+                              disabled={pollPending}
+                              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#6366F1] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60"
+                            >
+                              <Check className="h-4 w-4" aria-hidden="true" />
+                              <span>
+                                {pollPending
+                                  ? tx('Saving…')
+                                  : pollSavedAt
+                                    ? tx('Save updated vote')
+                                    : tx('Submit availability')}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    )
                   ) : (
-                    <div className="mt-5 space-y-3">
+                    <div className="mt-5 space-y-4">
                       <p className={cn('text-sm leading-relaxed', mutedText)}>
                         {tx(
                           'Thank you to everyone who shared their availability. Voting for this gathering has closed.',
                         )}
                       </p>
-                      {selectedSlots.length > 0 && (
-                        <div
-                          className={cn(
-                            'rounded-xl border p-3.5 text-xs',
-                            isDark
-                              ? 'border-white/10 bg-white/[0.04]'
-                              : 'border-slate-200 bg-slate-50',
-                          )}
-                        >
-                          <p className="font-semibold">{tx('Your recorded selection:')}</p>
-                          <ul className="mt-1.5 list-inside list-disc space-y-0.5">
-                            {event.pollOptions
-                              .filter((o) => selectedSlots.includes(o.id))
-                              .map((o) => (
-                                <li key={o.id}>{pickBilingual(o.labelEn, o.labelFr, lang)}</li>
-                              ))}
-                          </ul>
+                      {pollSummary ? (
+                        <div className="space-y-2.5" role="list" aria-label={tx('Availability Poll Results')}>
+                          {event.pollOptions.map((opt) => {
+                            const label = pickBilingual(opt.labelEn, opt.labelFr, lang);
+                            const isMine = savedSlots.includes(opt.id);
+                            const share = pollSummary.shares.find((s) => s.optionId === opt.id);
+                            const pct = share?.percentage ?? 0;
+                            return (
+                              <div
+                                key={opt.id}
+                                role="listitem"
+                                className={cn(
+                                  'rounded-xl border px-4 py-3',
+                                  isMine
+                                    ? isDark
+                                      ? 'border-[#38BDF8]/50 bg-[#38BDF8]/10'
+                                      : 'border-[#2563EB]/40 bg-blue-50/50'
+                                    : isDark
+                                      ? 'border-white/10 bg-white/[0.03]'
+                                      : 'border-slate-200 bg-slate-50/60',
+                                )}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                                  <span className="flex flex-wrap items-center gap-2 font-medium">
+                                    <span>{label}</span>
+                                    {isMine && (
+                                      <span
+                                        className={cn(
+                                          'rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
+                                          isDark
+                                            ? 'bg-[#38BDF8]/20 text-[#7DD3FC]'
+                                            : 'bg-blue-100 text-[#1D4ED8]',
+                                        )}
+                                      >
+                                        {tx('Your choice')}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="wq-mono font-semibold">{pct}%</span>
+                                </div>
+                                <div
+                                  className={cn(
+                                    'mt-2 h-2 w-full overflow-hidden rounded-full',
+                                    isDark ? 'bg-white/10' : 'bg-slate-200/80',
+                                  )}
+                                >
+                                  <div
+                                    className={cn(
+                                      'h-full rounded-full',
+                                      opt.isNone
+                                        ? 'bg-slate-400'
+                                        : 'bg-gradient-to-r from-[#38BDF8] to-[#8B5CF6]',
+                                    )}
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
+                      ) : (
+                        savedSlots.length > 0 && (
+                          <div
+                            className={cn(
+                              'rounded-xl border p-3.5 text-xs',
+                              isDark
+                                ? 'border-white/10 bg-white/[0.04]'
+                                : 'border-slate-200 bg-slate-50',
+                            )}
+                          >
+                            <p className="font-semibold">{tx('Your recorded selection:')}</p>
+                            <ul className="mt-1.5 list-inside list-disc space-y-0.5">
+                              {event.pollOptions
+                                .filter((o) => savedSlots.includes(o.id))
+                                .map((o) => (
+                                  <li key={o.id}>{pickBilingual(o.labelEn, o.labelFr, lang)}</li>
+                                ))}
+                            </ul>
+                          </div>
+                        )
                       )}
                     </div>
                   )}

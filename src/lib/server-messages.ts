@@ -272,6 +272,7 @@ export const SERVER_MESSAGES_FR: Record<string, string> = {
   'This availability poll is now closed.': 'Ce sondage de disponibilités est désormais clos.',
   'Another announcement already uses this URL slug.': 'Une autre annonce utilise déjà cet identifiant URL.',
   'Publish this announcement before activating its Workspace Q card.': 'Publiez cette annonce avant d’activer sa carte dans Workspace Q.',
+  'This email is linked to a Workspace Q account. Please sign in to submit or update your vote.': 'Cette adresse e-mail est associée à un compte Workspace Q. Veuillez vous connecter pour envoyer ou modifier votre vote.',
 };
 
 /** Messages with a number or a name in them: English pattern → French. */

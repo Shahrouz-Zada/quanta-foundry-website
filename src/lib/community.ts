@@ -22,6 +22,18 @@ export interface CommunityPollOption {
   isNone: boolean;
 }
 
+export interface PublicPollOptionShare {
+  optionId: string;
+  /** Percentage (0–100) of poll respondents available for this option */
+  percentage: number;
+  /** True for the most-selected date option(s) once at least 2 participants have voted */
+  isLeading: boolean;
+}
+
+export interface PublicPollSummary {
+  shares: PublicPollOptionShare[];
+}
+
 export interface CommunityCardData {
   id: string;
   slug: string;
@@ -251,6 +263,32 @@ export function validatePollSelection(
   // Keep canonical option order
   const ordered = options.filter((o) => unique.includes(o.id)).map((o) => o.id);
   return { ok: true, ids: ordered };
+}
+
+/**
+ * Computes privacy-safe aggregated percentage shares per poll option.
+ * Never exposes respondent identities, emails, or individual combinations.
+ */
+export function computePollSummary(
+  options: CommunityPollOption[],
+  responseOptionSets: readonly (readonly string[])[],
+): PublicPollSummary {
+  const total = responseOptionSets.length;
+  const counts = options.map((opt) => ({
+    opt,
+    count: responseOptionSets.filter((ids) => ids.includes(opt.id)).length,
+  }));
+  const maxDateCount = Math.max(
+    0,
+    ...counts.filter((c) => !c.opt.isNone).map((c) => c.count),
+  );
+  return {
+    shares: counts.map(({ opt, count }) => ({
+      optionId: opt.id,
+      percentage: total > 0 ? Math.round((count / total) * 100) : 0,
+      isLeading: !opt.isNone && total >= 2 && maxDateCount > 0 && count === maxDateCount,
+    })),
+  };
 }
 
 /** Parses optional comma-separated custom interests merged with selected chips. */

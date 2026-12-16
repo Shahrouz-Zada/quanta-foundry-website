@@ -9,7 +9,12 @@ import { randomBytes } from 'crypto';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { localizeError } from '@/lib/server-messages-server';
-import { communityDb as db, communityViewer, type CommunityViewer } from '@/lib/community-server';
+import {
+  communityDb as db,
+  communityViewer,
+  loadPublicPollSummary,
+  type CommunityViewer,
+} from '@/lib/community-server';
 import {
   COMMUNITY_COOKIE,
   MAX_NAME_PART,
@@ -21,6 +26,7 @@ import {
   validatePollSelection,
   type CommunityEventAdminInput,
   type CommunityRegistrationInput,
+  type PublicPollSummary,
 } from '@/lib/community';
 
 export type CommunityActionResult<T = void> = T extends void
@@ -86,7 +92,13 @@ export async function submitAvailabilityPoll(input: {
   name?: string;
   email?: string;
   selectedOptionIds: string[];
-}): Promise<CommunityActionResult<{ selectedOptionIds: string[]; updatedAt: string }>> {
+}): Promise<
+  CommunityActionResult<{
+    selectedOptionIds: string[];
+    updatedAt: string;
+    pollSummary: PublicPollSummary;
+  }>
+> {
   try {
     if (!input || typeof input.eventId !== 'string' || !Array.isArray(input.selectedOptionIds)) {
       return fail('Invalid input.');
@@ -148,16 +160,35 @@ export async function submitAvailabilityPoll(input: {
     }
 
     // Reuse existing cookie token if it already belongs to this email (keeps poll + registration unified)
-    const [existingVote, existingMember] = await Promise.all([
+    const [existingVote, existingMember, matchingUser] = await Promise.all([
       db.communityPollResponse.findUnique({
         where: { eventId_email: { eventId: event.id, email } },
       }),
       db.communityMember.findUnique({ where: { email } }),
+      !viewer
+        ? db.user.findFirst({
+            where: { email, deletedAt: null },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
     ]);
+
+    // Protect Workspace Q account holders' votes from unauthenticated overwrites
+    if (
+      !viewer &&
+      (existingVote?.userId || existingMember?.userId || matchingUser) &&
+      (!cookieToken || existingVote?.editToken !== cookieToken)
+    ) {
+      return fail(
+        'This email is linked to a Workspace Q account. Please sign in to submit or update your vote.',
+      );
+    }
 
     let tokenToUse = randomBytes(32).toString('hex');
     if (cookieToken && (existingVote?.editToken === cookieToken || existingMember?.editToken === cookieToken)) {
       tokenToUse = cookieToken;
+    } else if (existingVote && !viewer) {
+      tokenToUse = existingVote.editToken;
     } else if (existingMember && viewer && existingMember.email === email) {
       tokenToUse = existingMember.editToken;
     }
@@ -180,6 +211,8 @@ export async function submitAvailabilityPoll(input: {
       },
     });
 
+    const pollSummary = await loadPublicPollSummary(event.id, options);
+
     await writeEditCookie(tokenToUse);
     revalidatePath('/community');
     revalidatePath('/community/manage');
@@ -188,6 +221,7 @@ export async function submitAvailabilityPoll(input: {
       ok: true,
       selectedOptionIds: saved.selectedOptionIds,
       updatedAt: saved.updatedAt.toISOString(),
+      pollSummary,
     };
   } catch (error) {
     console.error('submitAvailabilityPoll failed', error);
