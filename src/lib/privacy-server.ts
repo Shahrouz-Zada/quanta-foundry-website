@@ -76,7 +76,7 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
   await tx.$executeRaw`UPDATE "ActivityGrade" SET "memberIds" = array_remove("memberIds", ${userId}) WHERE ${userId} = ANY("memberIds")`;
 
   // Live board: their personal points stay as team points, without their name;
-  // attendance, roles, typed quiz results and their place in the day's team list go.
+  // attendance, lead turns, typed quiz results and their place in the day's team list go.
   await tx.boardEvent.updateMany({ where: { userId }, data: { userId: null } });
   await tx.boardEvent.updateMany({ where: { createdById: userId }, data: { createdById: null } });
   await tx.$executeRaw`UPDATE "BoardSession" SET "absentIds" = array_remove("absentIds", ${userId}) WHERE ${userId} = ANY("absentIds")`;
@@ -195,6 +195,7 @@ export async function purgeClassData(offeringId: string, actorId: string | null,
     const answers = await tx.activitySubmission.deleteMany({ where: { offeringId } });
     const files = await tx.studentFile.deleteMany({ where: { offeringId } });
     await tx.boardSession.deleteMany({ where: { offeringId } }); // live board days and their points
+    await tx.classGuest.deleteMany({ where: { offeringId } }); // students added by name only
     // Q Builders: pages that were never published go; published pages stay (the team chose to show them),
     // without their link to the team's Files.
     await tx.showcaseProject.deleteMany({ where: { offeringId, publishedAt: null } });
@@ -310,7 +311,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       'team-files/       your team’s shared files (current versions)',
       'answers/          your activity answers, and your team’s',
       'marks.md          your released marks and feedback (if any)',
-      'live-board.md     your attendance, roles and points on the live board (if any)',
+      'live-board.md     your attendance, lead turns and points on the live board (if any)',
       'q-builders.md     your Q Builders choices, project pages and certificates (if any)',
       'lab-tools.md      your personal lab tool shortcuts, pins and hidden recommendations (if any)',
       'community.md      your voluntary Quanta Community registration and availability votes (if any)',
@@ -418,7 +419,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
     orderBy: { day: 'asc' },
     select: { day: true, teams: true, absentIds: true, roles: true, quizManual: true, events: { where: { userId }, select: { kind: true, points: true } } },
   });
-  const boardLines = [`# Live board in "${offering.name}"`, '', 'One line per class day where you were on the board: attendance, your role, the points you earned for your team.', ''];
+  const boardLines = [`# Live board in "${offering.name}"`, '', 'One line per class day where you were on the board: attendance, whether you led your team, the points you earned for your team.', ''];
   let boardCount = 0;
   for (const b of boardDays) {
     const teams = Array.isArray(b.teams) ? (b.teams as { name?: string; members?: { id: string }[] }[]) : [];
@@ -429,7 +430,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
     const typed = (b.quizManual as Record<string, number> | null)?.[userId];
     const points = b.events.reduce((sum, e) => sum + e.points, 0);
     boardLines.push(
-      `- **${b.day}** · ${team?.name ?? '—'} · ${b.absentIds.includes(userId) ? 'absent' : 'present'}${role ? ` · role: ${role}` : ''} · your points: ${points}${typeof typed === 'number' ? ` · exit quiz (typed by staff): ${typed}` : ''}`,
+      `- **${b.day}** · ${team?.name ?? '—'} · ${b.absentIds.includes(userId) ? 'absent' : 'present'}${role === 'lead' || role === 'Facilitator' ? ' · team lead' : role ? ` · role: ${role}` : ''} · your points: ${points}${typeof typed === 'number' ? ` · exit quiz (typed by staff): ${typed}` : ''}`,
     );
   }
   if (boardCount) yield { name: 'live-board.md', data: boardLines.join('\n'), date: now };

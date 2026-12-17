@@ -1,25 +1,14 @@
 'use client';
 
-import { Crown, Flag, Sparkles, TrendingUp } from 'lucide-react';
+import { Crown, Flag, Sparkles, Star, TrendingUp } from 'lucide-react';
 import { useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { BoardView } from '@/lib/live-board-server';
-import { txKey } from '@/lib/ui-fr';
 import { mmss, teamColor, useTicker, viewState } from './useBoard';
-
-/** Role names, translated on screen (stored in English). */
-export const ROLE_LABELS: Record<string, string> = {
-  Facilitator: txKey('Facilitator'),
-  Scribe: txKey('Scribe'),
-  Skeptic: txKey('Skeptic'),
-  Timekeeper: txKey('Timekeeper'),
-  Checker: txKey('Checker'),
-};
-export const roleName = (tx: (en: string) => string, role: string) => tx(ROLE_LABELS[role] ?? role);
 
 /**
  * The race itself, as projected: team lanes with scores and bonuses, the class
- * goal, "most improved", season totals, and the roles when shown. Team scores
+ * goal, "most improved", season totals, and each team's lead. Team scores
  * only: no student's personal count ever appears here.
  */
 export function BoardLanes({ view, big = false, highlightTeam = null }: { view: BoardView; big?: boolean; highlightTeam?: string | null }) {
@@ -27,6 +16,7 @@ export function BoardLanes({ view, big = false, highlightTeam = null }: { view: 
   const top = Math.max(0, ...view.teams.map((t) => t.score));
   const scale = Math.max(10, top);
   const season = [...view.season].sort((a, b) => b.total - a.total);
+  const leadOf = new Map(view.leads.map((l) => [l.teamId, l.name]));
   return (
     <div className="space-y-4" data-testid="board-lanes">
       {view.goal && (
@@ -79,6 +69,12 @@ export function BoardLanes({ view, big = false, highlightTeam = null }: { view: 
                   {t.score}
                 </span>
               </div>
+              {leadOf.get(t.id) && (
+                <p className={cn('mt-0.5 flex items-center gap-1 text-[var(--wq-text-muted)]', big ? 'text-base' : 'text-xs')} data-testid="lane-lead">
+                  <Star className={cn('shrink-0', big ? 'h-4 w-4' : 'h-3 w-3')} aria-hidden="true" />
+                  {tx('Lead: {name}', { name: leadOf.get(t.id)! })}
+                </p>
+              )}
               <div className={cn('mt-2 overflow-hidden rounded-full bg-[var(--wq-canvas-alt)]', big ? 'h-4' : 'h-2.5')}>
                 <div className="h-full rounded-full transition-all duration-500" style={{ width: `${(t.score / scale) * 100}%`, background: color }} />
               </div>
@@ -106,34 +102,7 @@ export function BoardLanes({ view, big = false, highlightTeam = null }: { view: 
           ))}
         </p>
       )}
-      {view.rolesShown && view.roles && <RolesPanel view={view} />}
     </div>
-  );
-}
-
-export function RolesPanel({ view, onlyTeam = null }: { view: BoardView; onlyTeam?: string | null }) {
-  const tx = useTx();
-  const teams = (view.roles ?? []).filter((r) => r.members.length > 0 && (!onlyTeam || r.teamId === onlyTeam));
-  if (teams.length === 0) return null;
-  const name = new Map(view.teams.map((t) => [t.id, t.name]));
-  return (
-    <section className="rounded-xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4" data-testid="roles-panel">
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--wq-text-muted)]">{tx('Roles today')}</h3>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {teams.map((r) => (
-          <div key={r.teamId}>
-            <p className="text-sm font-semibold text-[var(--wq-text)]">{name.get(r.teamId)}</p>
-            <ul className="mt-1 space-y-0.5 text-sm text-[var(--wq-text-muted)]">
-              {r.members.map((m) => (
-                <li key={m.name}>
-                  {m.name} · <span className="font-medium text-[var(--wq-text)]">{roleName(tx, m.role)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 

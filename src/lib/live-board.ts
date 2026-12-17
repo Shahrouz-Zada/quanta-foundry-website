@@ -1,6 +1,6 @@
 // =============================================================================
 // Workspace Q · live session board (the Team Race inside Workspace Q).
-// Pure rules, no I/O: point values, team scores, roles, the random reporter,
+// Pure rules, no I/O: point values, team scores, team leads, the random reporter,
 // the exit-quiz bonus, the class goal and "most improved".
 // =============================================================================
 
@@ -71,6 +71,8 @@ export const PERSONAL_KINDS: readonly EventKind[] = ['member', 'reporter-nailed'
 export interface SnapshotMember {
   id: string;
   name: string;
+  /** Added by name only: not joined Workspace Q yet (see ClassGuest) */
+  guest?: boolean;
 }
 export interface SnapshotTeam {
   id: string;
@@ -86,7 +88,9 @@ export function readSnapshot(raw: unknown): SnapshotTeam[] {
     .map((t) => ({
       id: t.id,
       name: t.name,
-      members: t.members.filter((m) => m && typeof m.id === 'string').map((m) => ({ id: m.id, name: typeof m.name === 'string' ? m.name : '' })),
+      members: t.members
+        .filter((m) => m && typeof m.id === 'string')
+        .map((m) => ({ id: m.id, name: typeof m.name === 'string' ? m.name : '', ...(m.guest === true ? { guest: true } : {}) })),
     }));
 }
 
@@ -168,47 +172,99 @@ export function mostImproved(
 }
 
 // -----------------------------------------------------------------------------
-// Roles and the random reporter
+// Team leads (one per team and day, in turn) and the random reporter
 // -----------------------------------------------------------------------------
 
-export const ROLES = ['Facilitator', 'Scribe', 'Skeptic', 'Timekeeper', 'Checker'] as const;
-export type Role = (typeof ROLES)[number];
+/** BoardSession.roles holds member id → LEAD for each team's lead that day. */
+export const LEAD = 'lead';
 
-/**
- * A role for every present student, team by team, avoiding the role each
- * had last time (tries several shuffles, keeps the one with fewest repeats).
- */
-export function assignRoles(
-  teams: SnapshotTeam[],
-  absent: ReadonlySet<string>,
-  previous: Record<string, string>,
-  random: () => number = Math.random,
-): Record<string, Role> {
-  const roles: Record<string, Role> = {};
-  for (const t of teams) {
-    const present = t.members.filter((m) => !absent.has(m.id));
-    if (present.length === 0) continue;
-    const pool = present.map((_, k) => ROLES[k % ROLES.length]);
-    let best: Role[] = pool;
-    let bestRepeats = Infinity;
-    for (let tries = 0; tries < 80 && bestRepeats > 0; tries++) {
-      const shuffled = shuffle(pool, random);
-      const repeats = present.reduce((n, m, k) => n + (previous[m.id] === shuffled[k] ? 1 : 0), 0);
-      if (repeats < bestRepeats) {
-        best = shuffled;
-        bestRepeats = repeats;
-      }
-    }
-    present.forEach((m, k) => (roles[m.id] = best[k]));
-  }
-  return roles;
+/** Earlier days used five roles: their "Facilitator" did the lead's job, so it counts as a turn. */
+export const countsAsLead = (role: unknown) => role === LEAD || role === 'Facilitator';
+
+/** Each team's lead of one day (member id → "lead"), from what is stored. */
+export function readLeads(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (raw && typeof raw === 'object') for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if (countsAsLead(v)) out[k] = LEAD;
+  return out;
 }
 
-function shuffle<T>(list: readonly T[], random: () => number): T[] {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
+export interface LeadTurns {
+  /** member id → number of earlier class days they led */
+  count: Map<string, number>;
+  /** member id → the last day they led */
+  last: Map<string, string>;
+}
+
+/**
+ * Lead turns already taken, from earlier days. Only days that were a real
+ * class count (points given or the exit quiz counted), so opening the board on
+ * a day without class doesn't use anybody's turn.
+ */
+export function leadTurns(days: { day: string; roles: unknown; active: boolean }[]): LeadTurns {
+  const count = new Map<string, number>();
+  const last = new Map<string, string>();
+  for (const d of days) {
+    if (!d.active) continue;
+    for (const id of Object.keys(readLeads(d.roles))) {
+      count.set(id, (count.get(id) ?? 0) + 1);
+      if (!last.has(id) || last.get(id)! < d.day) last.set(id, d.day);
+    }
+  }
+  return { count, last };
+}
+
+/**
+ * Whose turn it is to lead the team: a present member with the fewest turns so
+ * far; among them, the one who led longest ago (never first); then team order.
+ * So everyone leads once before anyone leads twice, and a student who was
+ * absent on their turn leads the next time they are there. Null when nobody
+ * in the team is present.
+ */
+export function nextLead(team: SnapshotTeam, absent: ReadonlySet<string>, turns: LeadTurns, skip: ReadonlySet<string> = new Set()): string | null {
+  const present = team.members.filter((m) => !absent.has(m.id) && !skip.has(m.id));
+  if (present.length === 0) return null;
+  const order = new Map(team.members.map((m, i) => [m.id, i]));
+  const sorted = [...present].sort(
+    (a, b) =>
+      (turns.count.get(a.id) ?? 0) - (turns.count.get(b.id) ?? 0) ||
+      (turns.last.get(a.id) ?? '').localeCompare(turns.last.get(b.id) ?? '') ||
+      order.get(a.id)! - order.get(b.id)!,
+  );
+  return sorted[0].id;
+}
+
+/** The present member who leads the team that day, if any. */
+export function leadOf(team: SnapshotTeam, absent: ReadonlySet<string>, leads: Record<string, string>): string | null {
+  return team.members.find((m) => leads[m.id] === LEAD && !absent.has(m.id))?.id ?? null;
+}
+
+/** Whether every team with someone present has exactly one present lead from its own members. */
+export function leadsSettled(teams: SnapshotTeam[], absent: ReadonlySet<string>, leads: Record<string, string>): boolean {
+  const members = new Set(teams.flatMap((t) => t.members.map((m) => m.id)));
+  if (Object.keys(leads).some((id) => !members.has(id) || absent.has(id))) return false;
+  return teams.every((t) => {
+    const n = t.members.filter((m) => leads[m.id] === LEAD).length;
+    const anyone = t.members.some((m) => !absent.has(m.id));
+    return anyone ? n === 1 : n === 0;
+  });
+}
+
+/**
+ * One lead per team: a lead who is still a present member of their team keeps
+ * the role (unless `fresh`); every other team gets the member whose turn it is.
+ */
+export function settleLeads(
+  teams: SnapshotTeam[],
+  absent: ReadonlySet<string>,
+  current: Record<string, string>,
+  turns: LeadTurns,
+  fresh = false,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const t of teams) {
+    const keep = fresh ? null : leadOf(t, absent, readLeads(current));
+    const id = keep ?? nextLead(t, absent, turns);
+    if (id) out[id] = LEAD;
   }
   return out;
 }

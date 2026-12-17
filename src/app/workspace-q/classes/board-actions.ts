@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Workspace Q · live session board: server actions. Staff run the board
-// (points, attendance, roles, reporter, exit quiz, settings); everyone in the
+// (points, attendance, team leads, reporter, exit quiz, settings); everyone in the
 // class can read it. Every action checks again who is asking.
 // =============================================================================
 
@@ -11,10 +11,10 @@ import { Prisma } from '@prisma/client';
 import { readConfig } from '@/lib/workspace-activities';
 import { localizeError } from '@/lib/server-messages-server';
 import { audit, getClassViewer } from '@/lib/workspace-files-server';
-import { boardDb as db, boardVersion, ensureBoardSession, loadBoardView, readManual, type BoardView } from '@/lib/live-board-server';
+import { boardDb as db, boardVersion, ensureBoardSession, loadBoardView, readManual, settleSessionLeads, type BoardView } from '@/lib/live-board-server';
 import {
+  LEAD,
   THINK_CHOICES,
-  assignRoles as drawRoles,
   boardSettingsSchema,
   effectiveState,
   isDay,
@@ -141,7 +141,7 @@ export async function undoLastPoint(input: { offeringId: string; day: string }):
 }
 
 // -----------------------------------------------------------------------------
-// Attendance and roles
+// Attendance and team leads
 // -----------------------------------------------------------------------------
 
 export async function setAbsent(input: { offeringId: string; day: string; userId: string; absent: boolean }): Promise<BoardResult> {
@@ -154,21 +154,27 @@ export async function setAbsent(input: { offeringId: string; day: string; userId
     const absentIds = new Set(session.absentIds);
     if (data.absent) absentIds.add(data.userId);
     else absentIds.delete(data.userId);
-    await db.boardSession.update({ where: { id: session.id }, data: { absentIds: [...absentIds] } });
+    const saved = await db.boardSession.update({ where: { id: session.id }, data: { absentIds: [...absentIds] } });
+    // A lead marked absent hands over to the next member in turn (on an earlier
+    // day, only if that day had leads: days from before leads stay as they were).
+    if (data.day === parisDay() || Object.values(readLeadsOnly(saved.roles)).length > 0) await settleSessionLeads(saved);
     return view(offeringId, data.day);
   } catch (error) {
     return fail(error);
   }
 }
 
-export async function assignRoles(input: { offeringId: string; day: string }): Promise<BoardResult> {
+/** Staff choose a team's lead for that day (a present member of the team). */
+export async function setLead(input: { offeringId: string; day: string; teamId: string; userId: string }): Promise<BoardResult> {
   try {
-    const data = z.object({ offeringId: id, day }).parse(input);
+    const data = z.object({ offeringId: id, day, teamId: id, userId: id }).parse(input);
     const { session, offeringId } = await staffBoard(data.offeringId, data.day);
-    // Roles rotate: avoid the role each student had the last time roles were given.
-    const earlier = await db.boardSession.findMany({ where: { offeringId, day: { lt: data.day } }, orderBy: { day: 'desc' }, select: { roles: true }, take: 10 });
-    const previous = (earlier.find((s) => s.roles && Object.keys(s.roles as object).length > 0)?.roles ?? {}) as Record<string, string>;
-    const roles = drawRoles(readSnapshot(session.teams), new Set(session.absentIds), previous);
+    const team = readSnapshot(session.teams).find((t) => t.id === data.teamId);
+    if (!team || !team.members.some((m) => m.id === data.userId)) throw new UserError('This student is not in that team. Refresh the page.');
+    if (session.absentIds.includes(data.userId)) throw new UserError('This student is marked absent. Mark them present first.');
+    const roles = readLeadsOnly(session.roles);
+    for (const m of team.members) delete roles[m.id];
+    roles[data.userId] = LEAD;
     await db.boardSession.update({ where: { id: session.id }, data: { roles } });
     return view(offeringId, data.day);
   } catch (error) {
@@ -176,15 +182,23 @@ export async function assignRoles(input: { offeringId: string; day: string }): P
   }
 }
 
-export async function setRolesShown(input: { offeringId: string; day: string; shown: boolean }): Promise<BoardResult> {
+/** Every team's lead chosen again by turn (undoes staff's own choices for that day). */
+export async function rotateLeads(input: { offeringId: string; day: string }): Promise<BoardResult> {
   try {
-    const data = z.object({ offeringId: id, day, shown: z.boolean() }).parse(input);
+    const data = z.object({ offeringId: id, day }).parse(input);
     const { session, offeringId } = await staffBoard(data.offeringId, data.day);
-    await db.boardSession.update({ where: { id: session.id }, data: { rolesShown: data.shown } });
+    await settleSessionLeads(session, true);
     return view(offeringId, data.day);
   } catch (error) {
     return fail(error);
   }
+}
+
+/** The leads stored for a day, other entries dropped. */
+function readLeadsOnly(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (raw && typeof raw === 'object') for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if (v === LEAD) out[k] = LEAD;
+  return out;
 }
 
 // -----------------------------------------------------------------------------

@@ -1,23 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { ClipboardCheck, Megaphone, UserX } from 'lucide-react';
+import { ClipboardCheck, Megaphone, Star, UserX } from 'lucide-react';
 import { useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { BoardView } from '@/lib/live-board-server';
-import { txKey } from '@/lib/ui-fr';
-import { BoardLanes, roleName } from './BoardDisplay';
+import { BoardLanes } from './BoardDisplay';
 import { mmss, useBoard, useTicker, viewState } from './useBoard';
 
-const ROLE_HINT: Record<string, string> = {
-  Facilitator: txKey('Keep everyone involved and the discussion moving.'),
-  Scribe: txKey('Write down the team’s answer and key points.'),
-  Skeptic: txKey('Challenge the idea: “How do we know?”'),
-  Timekeeper: txKey('Watch the time and keep the team on track.'),
-  Checker: txKey('Check that everyone understands and agrees.'),
-};
-
-/** Students (and observers): their team, their role today, the reporter, the exit quiz, and the scores. */
+/** Students (and observers): their team and its lead today, the reporter, the exit quiz, and the scores. */
 export default function LiveBoardStudent({ offeringId, className, initial }: { offeringId: string; className: string; initial: BoardView }) {
   const tx = useTx();
   const { view, now } = useBoard(offeringId, initial, 4000);
@@ -27,6 +18,7 @@ export default function LiveBoardStudent({ offeringId, className, initial }: { o
   const me = view.me;
   const myTeam = me?.teamId ?? null;
   const mine = r && myTeam === r.teamId;
+  const myLead = view.leads.find((l) => l.teamId === myTeam)?.name ?? null;
 
   return (
     <div className="flex-1 bg-[var(--wq-canvas)] pb-20">
@@ -87,12 +79,21 @@ export default function LiveBoardStudent({ offeringId, className, initial }: { o
                 <UserX className="h-3.5 w-3.5" aria-hidden="true" /> {tx('You are marked absent today. Tell your instructor if this is wrong.')}
               </p>
             )}
-            {me.role && (
-              <div className="mt-3 rounded-xl bg-[var(--wq-canvas-alt)] p-3" data-testid="my-role">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--wq-text-muted)]">{tx('Your role today')}</p>
-                <p className="text-lg font-bold text-[var(--wq-text)]">{roleName(tx, me.role)}</p>
-                {ROLE_HINT[me.role] && <p className="text-sm text-[var(--wq-text-muted)]">{tx(ROLE_HINT[me.role])}</p>}
+            {me.lead ? (
+              <div className="mt-3 flex items-start gap-3 rounded-xl bg-[var(--wq-accent)] p-3 text-white" data-testid="my-lead">
+                <Star className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                <div>
+                  <p className="text-lg font-bold">{tx('You lead your team today')}</p>
+                  <p className="text-sm opacity-90">{tx('Agree with your team on who does what, keep everyone involved, and keep an eye on the time.')}</p>
+                </div>
               </div>
+            ) : (
+              myLead && (
+                <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--wq-canvas-alt)] p-3 text-sm text-[var(--wq-text)]" data-testid="my-lead">
+                  <Star className="h-4 w-4 shrink-0 text-[var(--wq-accent)]" aria-hidden="true" />
+                  {tx('Your team’s lead today: {name}', { name: myLead })}
+                </p>
+              )
             )}
           </section>
         )}

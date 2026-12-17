@@ -192,6 +192,8 @@ model Offering {
   showcaseAwards   ShowcaseAward[]
   certificates     Certificate[]
   boardSessions    BoardSession[]
+  /// Students added by name only, before they join (see ClassGuest)
+  guests           ClassGuest[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
@@ -523,6 +525,7 @@ model Team {
   auditsGiven    TeamAudit[] @relation("TeamAuditor")
   auditsReceived TeamAudit[] @relation("TeamAudited")
   discussions    DiscussionThread[]
+  guests         ClassGuest[]
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
@@ -544,6 +547,29 @@ model TeamMember {
   createdAt  DateTime @default(now())
 
   @@unique([offeringId, userId])
+  @@index([teamId])
+}
+
+/// A student that staff added by name only, before (or without) joining
+/// Workspace Q. They take part in the live board through their team:
+/// attendance, points, lead turns, typed exit-quiz results. Once the student
+/// joins, staff link this name to their account: everything on the board moves
+/// to the account and this row goes. Deleted with the class's student data.
+model ClassGuest {
+  id          String   @id @default(cuid())
+  offeringId  String
+  name        String
+  /// Optional, lower case: only used to suggest which account to link
+  email       String?
+  teamId      String?
+  createdById String?
+
+  offering    Offering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  team        Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([offeringId])
   @@index([teamId])
 }
 
@@ -1053,8 +1079,9 @@ model BoardSession {
   teams          Json         @default("[]")
   /// Students ticked absent
   absentIds      String[]     @default([])
-  /// userId → role (Facilitator, Scribe, Skeptic, Timekeeper, Checker)
+  /// member id → "lead": each team's lead that day (chosen in turn; earlier days may hold the old roles)
   roles          Json         @default("{}")
+  /// No longer used (leads are always shown); kept so older rows stay readable
   rolesShown     Boolean      @default(false)
   /// The random reporter on screen: { id, teamId, userId, state, until, points? }
   reporter       Json?

@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Download, ExternalLink, Maximize2, Shuffle, Undo2, UserCheck, UserX, X } from 'lucide-react';
+import { Download, ExternalLink, Maximize2, RotateCcw, Star, Undo2, UserCheck, UserX, X } from 'lucide-react';
 import {
   addPoint,
-  assignRoles,
   pickReporter,
   removePoint,
   resolveReporter,
@@ -14,8 +13,9 @@ import {
   setAbsent,
   setBoardQuiz,
   setQuizCounted,
+  rotateLeads,
+  setLead,
   setQuizResult,
-  setRolesShown,
   undoLastPoint,
 } from '@/app/workspace-q/classes/board-actions';
 import { useTranslation, useTx } from '@/lib/i18n';
@@ -25,7 +25,7 @@ import { DEFAULT_BOARD_SETTINGS, THINK_CHOICES, type BoardSettings, type EventKi
 import type { BoardView } from '@/lib/live-board-server';
 import { txKey } from '@/lib/ui-fr';
 import { Button, ErrorText, fieldClass } from '@/components/workspace/files/ui';
-import { BoardLanes, ReporterOverlay, RolesPanel, roleName } from './BoardDisplay';
+import { BoardLanes, ReporterOverlay } from './BoardDisplay';
 import { mmss, teamColor, useBoard, useFullscreenAvailable, useTicker, viewState } from './useBoard';
 
 type Tab = 'teacher' | 'board' | 'settings';
@@ -166,18 +166,16 @@ export default function LiveBoardStaff({ offeringId, className, initial }: { off
             {isToday && (
               <ReporterBar view={view} now={now} pending={pending} pickTeam={pickTeam} setPickTeam={setPickTeam} think={think} setThink={setThink} run={run} offeringId={offeringId} />
             )}
-            <section className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-3">
-              <span className="text-sm font-semibold text-[var(--wq-text)]">{tx('Team roles')}</span>
+            <section className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-3" data-testid="leads-bar">
+              <Star className="h-4 w-4 text-[var(--wq-accent)]" aria-hidden="true" />
+              <span className="text-sm font-semibold text-[var(--wq-text)]">{tx('Team leads')}</span>
               <span className="text-xs text-[var(--wq-text-muted)]">
-                {s.members.some((m) => m.role) ? tx('Assigned for this session. They rotate from the last one.') : tx('Not assigned yet. Roles give every student a job.')}
+                {tx('Chosen in turn: everyone leads once before anyone leads twice. An absent lead hands over to the next one. Each lead shares out the work in their team.')}
               </span>
               <div className="flex-1" />
-              <Button size="sm" pending={pending} onClick={() => run(() => assignRoles({ offeringId, day }))}>
-                <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
-                {s.members.some((m) => m.role) ? tx('Shuffle roles again') : tx('Assign random roles')}
-              </Button>
-              <Button size="sm" disabled={!s.members.some((m) => m.role)} onClick={() => run(() => setRolesShown({ offeringId, day, shown: !view.rolesShown }))}>
-                {view.rolesShown ? tx('Hide from the board') : tx('Show on the board')}
+              <Button size="sm" pending={pending} onClick={() => run(() => rotateLeads({ offeringId, day }))}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                {tx('Back to the automatic turn')}
               </Button>
             </section>
 
@@ -190,6 +188,27 @@ export default function LiveBoardStaff({ offeringId, className, initial }: { off
                       <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-[var(--wq-text)]">{t.name}</h2>
                       <span className="font-mono text-2xl font-bold tabular-nums text-[var(--wq-text)]" data-testid="team-score">{t.score}</span>
                     </div>
+                    {members.some((m) => !m.absent) && (
+                      <label className="mt-1 flex items-center gap-2 text-sm text-[var(--wq-text-muted)]">
+                        <Star className="h-3.5 w-3.5 shrink-0 text-[var(--wq-accent)]" aria-hidden="true" />
+                        {tx('Lead')}
+                        <select
+                          className={cn(fieldClass, 'min-w-0 flex-1 py-1 text-sm')}
+                          value={members.find((m) => m.lead)?.id ?? ''}
+                          disabled={pending}
+                          onChange={(e) => e.target.value && run(() => setLead({ offeringId, day, teamId: t.id, userId: e.target.value }))}
+                          aria-label={tx('Lead of {team}', { team: t.name })}
+                          data-testid="lead-select"
+                        >
+                          {!members.some((m) => m.lead) && <option value="">—</option>}
+                          {members.filter((m) => !m.absent).map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     <div className="mt-2 flex flex-wrap gap-2">
                       <Button size="sm" pending={pending} onClick={() => run(() => addPoint({ offeringId, day, teamId: t.id, kind: 'answer' }))}>
                         +{view.settings.answer} {tx('Answer')}
@@ -214,7 +233,12 @@ export default function LiveBoardStaff({ offeringId, className, initial }: { off
                             aria-label={tx('+{n} for {name}', { n: view.settings.member, name: m.name })}
                           >
                             <span className="min-w-0 flex-1 truncate">{m.name}</span>
-                            {m.role && <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--wq-text-muted)]">{roleName(tx, m.role)}</span>}
+                            {m.lead && <Star className="h-3.5 w-3.5 shrink-0 fill-current text-[var(--wq-accent)]" aria-label={tx('Lead')} />}
+                            {m.guest && (
+                              <span className="rounded-full bg-[var(--wq-canvas-alt)] px-1.5 text-[10px] font-medium text-[var(--wq-text-muted)]" title={tx('Added by name: not joined Workspace Q yet')}>
+                                {tx('not joined yet')}
+                              </span>
+                            )}
                             <span className={cn('min-w-6 rounded-full border px-1.5 text-center font-mono text-xs', m.points > 0 ? 'border-[var(--wq-accent)] text-[var(--wq-accent)]' : 'border-[var(--wq-border)] text-[var(--wq-text-muted)]')} data-testid="member-points">
                               {m.points}
                             </span>
@@ -248,8 +272,6 @@ export default function LiveBoardStaff({ offeringId, className, initial }: { off
             )}
 
             <QuizPanel view={view} offeringId={offeringId} run={run} pending={pending} />
-
-            {view.rolesShown && <RolesPanel view={view} />}
 
             <section className="rounded-xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-4">
               <div className="mb-2 flex items-center justify-between gap-2">

@@ -21,32 +21,10 @@ export const boardFr: Record<string, string> = {
     'Saison · 1 séance',
   'Season · {n} sessions':
     'Saison · {n} séances',
-  'Roles today':
-    'Rôles du jour',
   'Random reporter':
     'Rapporteur au hasard',
   'Think together: the name appears in':
     'Réfléchissez ensemble : le nom apparaît dans',
-  'Facilitator':
-    'Animateur',
-  'Scribe':
-    'Secrétaire',
-  'Skeptic':
-    'Sceptique',
-  'Timekeeper':
-    'Gardien du temps',
-  'Checker':
-    'Vérificateur',
-  'Keep everyone involved and the discussion moving.':
-    'Faites participer tout le monde et faites avancer la discussion.',
-  'Write down the team’s answer and key points.':
-    'Notez la réponse de l’équipe et les points clés.',
-  'Challenge the idea: “How do we know?”':
-    'Questionnez l’idée : « Comment le savons-nous ? »',
-  'Watch the time and keep the team on track.':
-    'Surveillez le temps et gardez l’équipe sur la bonne voie.',
-  'Check that everyone understands and agrees.':
-    'Vérifiez que tout le monde comprend et est d’accord.',
   'Live board':
     'Tableau en direct',
   'Your team is up: think together!':
@@ -69,8 +47,6 @@ export const boardFr: Record<string, string> = {
     'Vous n’êtes pas encore dans une équipe. Demandez à votre enseignant.',
   'You are marked absent today. Tell your instructor if this is wrong.':
     'Vous êtes noté absent aujourd’hui. Prévenez votre enseignant si c’est une erreur.',
-  'Your role today':
-    'Votre rôle aujourd’hui',
   'Exit quiz':
     'Quiz de sortie',
   'Your answer counts for your team’s average.':
@@ -105,20 +81,6 @@ export const boardFr: Record<string, string> = {
     'Vous consultez un jour précédent. Les modifications s’appliquent à ce jour ; le rapporteur au hasard ne fonctionne qu’aujourd’hui.',
   'Keys: 1–9 give a team +{n} (Shift: milestone), R picks a reporter, Enter reveals, Y / P / N score, U undoes.':
     'Touches : 1–9 donnent +{n} à une équipe (Maj : étape), R désigne un rapporteur, Entrée révèle le nom, Y / P / N notent, U annule.',
-  'Team roles':
-    'Rôles dans les équipes',
-  'Assigned for this session. They rotate from the last one.':
-    'Attribués pour cette séance. Ils changent par rapport à la dernière.',
-  'Not assigned yet. Roles give every student a job.':
-    'Pas encore attribués. Les rôles donnent une mission à chaque étudiant.',
-  'Shuffle roles again':
-    'Redistribuer les rôles',
-  'Assign random roles':
-    'Attribuer des rôles au hasard',
-  'Hide from the board':
-    'Masquer du tableau',
-  'Show on the board':
-    'Afficher sur le tableau',
   'Answer':
     'Réponse',
   '+{n} for {name}':
@@ -203,4 +165,26 @@ export const boardFr: Record<string, string> = {
     'Enregistrer les réglages',
   'Back to the defaults':
     'Revenir aux valeurs par défaut',
+  'Lead: {name}':
+    'Responsable : {name}',
+  'Team leads':
+    'Responsables d’équipe',
+  'Chosen in turn: everyone leads once before anyone leads twice. An absent lead hands over to the next one. Each lead shares out the work in their team.':
+    'Désignés à tour de rôle : chacun mène son équipe une fois avant que quiconque ne le fasse deux fois. Un responsable absent passe la main au suivant. Chaque responsable répartit le travail dans son équipe.',
+  'Back to the automatic turn':
+    'Revenir au tour automatique',
+  'Lead':
+    'Responsable',
+  'Lead of {team}':
+    'Responsable de {team}',
+  'Added by name: not joined Workspace Q yet':
+    'Ajouté par son nom : n’a pas encore rejoint Workspace Q',
+  'not joined yet':
+    'pas encore inscrit',
+  'You lead your team today':
+    'Vous menez votre équipe aujourd’hui',
+  'Agree with your team on who does what, keep everyone involved, and keep an eye on the time.':
+    'Décidez avec votre équipe qui fait quoi, impliquez chacun et gardez un œil sur le temps.',
+  'Your team’s lead today: {name}':
+    'Responsable de votre équipe aujourd’hui : {name}',
 };

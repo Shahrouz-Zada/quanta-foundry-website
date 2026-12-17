@@ -208,6 +208,7 @@ function AuditItem({ pairing, auditor, audited }: { pairing: AuditPairing; audit
 
 function TeamItem({ team }: { team: TeamInfo }) {
   const { t } = useTranslation();
+  const tx = useTx();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(team.name);
@@ -248,7 +249,7 @@ function TeamItem({ team }: { team: TeamInfo }) {
             <p className="font-semibold text-[var(--wq-text)]">{team.name}</p>
             <p className="text-xs text-[var(--wq-text-muted)]">
               {team.members.length === 1 ? t('files.teams.member1') : t('files.teams.members', { n: team.members.length })}
-              {team.members.length > 0 && ` · ${team.members.map((m) => m.name ?? t('files.unnamed')).join(', ')}`}
+              {team.members.length > 0 && ` · ${team.members.map((m) => (m.guest ? `${m.name} (${tx('not joined yet')})` : m.name ?? t('files.unnamed'))).join(', ')}`}
             </p>
           </div>
           <div className="flex shrink-0 gap-1">

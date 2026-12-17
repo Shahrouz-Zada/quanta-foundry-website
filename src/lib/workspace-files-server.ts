@@ -249,7 +249,7 @@ export async function audit(
     offeringId: string;
     actorId: string;
     action: string;
-    entity: 'StudentFile' | 'Team' | 'TeamMember' | 'TeamAudit' | 'DiscussionMessage' | 'Offering' | 'Enrollment' | 'ClassSession' | 'ClassMaterial' | 'ClassTool' | 'LabTool' | 'Activity' | 'ActivitySubmission' | 'ActivityGrade' | 'ShowcaseProject' | 'Certificate';
+    entity: 'StudentFile' | 'Team' | 'TeamMember' | 'TeamAudit' | 'DiscussionMessage' | 'Offering' | 'Enrollment' | 'ClassSession' | 'ClassMaterial' | 'ClassTool' | 'LabTool' | 'Activity' | 'ActivitySubmission' | 'ActivityGrade' | 'ShowcaseProject' | 'Certificate' | 'ClassGuest';
     entityId: string;
     details?: Prisma.InputJsonValue;
   },

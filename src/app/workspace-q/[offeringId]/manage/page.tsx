@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, FolderOpen, Rocket } from 'lucide-react';
 import { BUILDERS_NAME } from '@/lib/builders';
 import JoinCodeCard from '@/components/workspace/classes/JoinCodeCard';
 import TeamsPanel from '@/components/workspace/files/TeamsPanel';
+import ClassGuestsPanel from '@/components/workspace/classes/ClassGuestsPanel';
 import RetentionCard from '@/components/workspace/privacy/RetentionCard';
 import ExportCard from '@/components/workspace/classes/ExportCard';
 import { classExportSizes } from '@/lib/class-export-server';
@@ -45,7 +46,7 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
     );
   }
 
-  const [offering, teams, enrolments, audits, exportSizes] = await Promise.all([
+  const [offering, teams, enrolments, audits, exportSizes, guests] = await Promise.all([
     filesDb.offering.findUniqueOrThrow({
       where: { id: offeringId },
       select: { id: true, name: true, joinCode: true, joinCodeExpiresAt: true, dataDeleteAfter: true, dataDeletedAt: true },
@@ -64,6 +65,11 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
     }),
     filesDb.teamAudit.findMany({ where: { offeringId }, select: { id: true, auditorTeamId: true, auditedTeamId: true } }),
     classExportSizes(offeringId),
+    filesDb.classGuest.findMany({
+      where: { offeringId },
+      orderBy: [{ name: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true, name: true, email: true, teamId: true },
+    }),
   ]);
 
   const nameOf = (u: { name: string | null; email: string }) => u.name?.trim() || u.email.split('@')[0];
@@ -78,6 +84,7 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
             <h1 className="mt-1 text-2xl font-bold text-[var(--wq-text)] sm:text-3xl">{offering.name}</h1>
             <p className="mt-1 text-sm text-[var(--wq-text-muted)]">
               {enrolments.length === 1 ? tx('1 student') : tx('{n} students', { n: enrolments.length })} ·{' '}
+              {guests.length > 0 && <>{guests.length === 1 ? tx('1 not joined yet') : tx('{n} not joined yet', { n: guests.length })} ·{' '}</>}
               {tx('give students the pass code, then put them in teams.')}
             </p>
           </div>
@@ -113,7 +120,10 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
           teams={teams.map((t) => ({
             id: t.id,
             name: t.name,
-            members: t.members.map((m) => ({ id: m.user.id, name: m.user.name?.trim() || null })),
+            members: [
+              ...t.members.map((m) => ({ id: m.user.id, name: m.user.name?.trim() || null })),
+              ...guests.filter((g) => g.teamId === t.id).map((g) => ({ id: g.id, name: g.name, guest: true })),
+            ],
           }))}
           roster={enrolments
             .map((e) => ({
@@ -123,6 +133,15 @@ export default async function ManageClassPage({ params }: { params: Promise<{ of
               teamId: e.user.teamMemberships[0]?.teamId ?? null,
               joinedAt: e.createdAt.toISOString(),
             }))
+            .sort((a, b) => a.name.localeCompare(b.name))}
+        />
+
+        <ClassGuestsPanel
+          offeringId={offeringId}
+          guests={guests}
+          teams={teams.map((t) => ({ id: t.id, name: t.name }))}
+          students={enrolments
+            .map((e) => ({ userId: e.user.id, name: nameOf(e.user), email: e.user.email }))
             .sort((a, b) => a.name.localeCompare(b.name))}
         />
 

@@ -291,4 +291,60 @@ export const classFr: Record<string, string> = {
     'Chaque activité a aussi son propre téléchargement dans son onglet Réponses. Un gros téléchargement peut prendre quelques minutes : gardez la page ouverte.',
   'Download before {date}, when the class’s student data is deleted.':
     'Téléchargez avant le {date}, date de suppression des données des étudiants de la classe.',
+  '1 not joined yet':
+    '1 pas encore inscrit',
+  '{n} not joined yet':
+    '{n} pas encore inscrits',
+  'Students who haven’t joined yet':
+    'Étudiants pas encore inscrits',
+  'Add students by name to put them in a team and on the live board, even before they join Workspace Q. When one of them joins, link their account here: their attendance, points and lead turns move to it, so they can see them.':
+    'Ajoutez des étudiants par leur nom pour les placer dans une équipe et sur le tableau en direct, même avant qu’ils ne rejoignent Workspace Q. Quand l’un d’eux s’inscrit, reliez son compte ici : sa présence, ses points et ses tours de responsable y sont transférés, pour qu’il puisse les consulter.',
+  '1 student added.':
+    '1 étudiant ajouté.',
+  '{n} students added.':
+    '{n} étudiants ajoutés.',
+  'Already in this class, so not added: {names}. Add an initial to tell two people apart.':
+    'Déjà dans la classe, donc non ajoutés : {names}. Ajoutez une initiale pour distinguer deux personnes.',
+  'Names, one per line':
+    'Noms, un par ligne',
+  'One student per line, for example:':
+    'Un étudiant par ligne, par exemple :',
+  'An email is optional: it only helps suggest the right account later. You can paste a column from a spreadsheet.':
+    'L’e-mail est facultatif : il sert seulement à proposer le bon compte plus tard. Vous pouvez coller une colonne d’un tableur.',
+  'Team for these students':
+    'Équipe de ces étudiants',
+  'No team yet':
+    'Pas encore d’équipe',
+  'Add':
+    'Ajouter',
+  'No students added by name.':
+    'Aucun étudiant ajouté par son nom.',
+  'These names appear on the live board like everyone else’s; personal points stay visible to staff only. They are deleted with the class’s other student data.':
+    'Ces noms apparaissent sur le tableau en direct comme ceux des autres ; les points personnels restent visibles par l’équipe pédagogique uniquement. Ils sont supprimés avec les autres données étudiantes de la classe.',
+  'Email (optional)':
+    'E-mail (facultatif)',
+  'Probably {name}, who joined: link their account?':
+    'Sans doute {name}, qui s’est inscrit : relier son compte ?',
+  'Team of {name}':
+    'Équipe de {name}',
+  'Nobody has joined this class yet.':
+    'Personne n’a encore rejoint cette classe.',
+  'Link to an account':
+    'Relier à un compte',
+  'Student who joined':
+    'Étudiant inscrit',
+  'Choose…':
+    'Choisir…',
+  'suggested':
+    'suggéré',
+  'Link “{guest}” to {name} ({email})? Their attendance, points and lead turns move to this account. This can’t be undone.':
+    'Relier « {guest} » à {name} ({email}) ? Sa présence, ses points et ses tours de responsable seront transférés sur ce compte. Cette action est définitive.',
+  'Linked to {name}. They stay in their team, {team}.':
+    'Relié à {name}. Cet étudiant reste dans son équipe, {team}.',
+  'Linked to {name}. They joined {team}.':
+    'Relié à {name}. Cet étudiant rejoint l’équipe {team}.',
+  'Linked to {name}.':
+    'Relié à {name}.',
+  'Remove “{name}”? Their points stay with their team, without a name.':
+    'Retirer « {name} » ? Ses points restent acquis à son équipe, sans nom.',
 };

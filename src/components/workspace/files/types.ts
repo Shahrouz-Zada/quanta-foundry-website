@@ -11,7 +11,7 @@ export interface TeamInfo {
   id: string;
   name: string;
   /** Names only (null when the person has none); never emails. */
-  members: { id: string; name: string | null }[];
+  members: { id: string; name: string | null; /** Added by name only, not joined yet */ guest?: boolean }[];
 }
 
 export interface RosterEntry {

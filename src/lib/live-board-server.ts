@@ -2,8 +2,8 @@ import 'server-only';
 
 // =============================================================================
 // Workspace Q · live session board: loading a day's board from the database,
-// as staff see it (everything) or as students see it (team scores, their own
-// role, the reporter once named). See lib/live-board.ts for the rules.
+// as staff see it (everything) or as students see it (team scores, the team
+// leads, the reporter once named). See lib/live-board.ts for the rules.
 // =============================================================================
 
 import type { PrismaClient } from '@prisma/client';
@@ -13,6 +13,11 @@ import type { FileViewer } from '@/lib/workspace-files';
 import {
   effectiveState,
   hasActivity,
+  leadOf,
+  leadTurns,
+  leadsSettled,
+  readLeads,
+  settleLeads,
   mostImproved,
   parisDay,
   readBoardSettings,
@@ -29,18 +34,56 @@ export const boardDb = prisma as PrismaClient;
 
 const nameOf = (u: { name: string | null; email: string }) => u.name?.trim() || u.email.split('@')[0];
 
-/** The class's teams and members right now, in class order. */
+/**
+ * The class's teams and members right now, in class order: students who
+ * joined, and students added by name only (marked `guest`).
+ */
 export async function currentTeams(offeringId: string): Promise<SnapshotTeam[]> {
   const teams = await boardDb.team.findMany({
     where: { offeringId },
     orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-    select: { id: true, name: true, members: { select: { user: { select: { id: true, name: true, email: true } } } } },
+    select: {
+      id: true,
+      name: true,
+      members: { select: { user: { select: { id: true, name: true, email: true } } } },
+      guests: { where: { offeringId }, select: { id: true, name: true } },
+    },
   });
   return teams.map((t) => ({
     id: t.id,
     name: t.name,
-    members: t.members.map((m) => ({ id: m.user.id, name: nameOf(m.user) })).sort((a, b) => a.name.localeCompare(b.name)),
+    members: [
+      ...t.members.map((m) => ({ id: m.user.id, name: nameOf(m.user) })),
+      ...t.guests.map((g) => ({ id: g.id, name: g.name, guest: true as const })),
+    ].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
   }));
+}
+
+/** Lead turns taken before that day (see leadTurns). */
+export async function turnsBefore(offeringId: string, day: string) {
+  const earlier = await boardDb.boardSession.findMany({
+    where: { offeringId, day: { lt: day } },
+    select: { day: true, roles: true, quizCountedAt: true, _count: { select: { events: true } } },
+  });
+  return leadTurns(earlier.map((d) => ({ day: d.day, roles: d.roles, active: d._count.events > 0 || !!d.quizCountedAt })));
+}
+
+/**
+ * Gives every team of that day its lead when one is missing (new day, team
+ * changes, the lead marked absent). With `fresh`, every lead is chosen again
+ * by turn. Returns the session as saved.
+ */
+export async function settleSessionLeads<S extends { id: string; offeringId: string; day: string; teams: unknown; absentIds: string[]; roles: unknown }>(
+  session: S,
+  fresh = false,
+): Promise<S> {
+  const teams = readSnapshot(session.teams);
+  const absent = new Set(session.absentIds);
+  const current = readLeads(session.roles);
+  if (!fresh && leadsSettled(teams, absent, current) && Object.keys(current).length === Object.keys((session.roles as object) ?? {}).length) return session;
+  const leads = settleLeads(teams, absent, current, await turnsBefore(session.offeringId, session.day), fresh);
+  await boardDb.boardSession.update({ where: { id: session.id }, data: { roles: leads } });
+  return { ...session, roles: leads };
 }
 
 /**
@@ -52,15 +95,18 @@ export async function ensureBoardSession(offeringId: string, day: string) {
   const existing = await boardDb.boardSession.findUnique({ where: { offeringId_day: { offeringId, day } } });
   if (existing && day !== parisDay()) return existing;
   const teams = await currentTeams(offeringId);
-  if (!existing) {
-    return boardDb.boardSession.upsert({
+  let session = existing;
+  if (!session) {
+    session = await boardDb.boardSession.upsert({
       where: { offeringId_day: { offeringId, day } },
       create: { offeringId, day, teams: teams as object },
       update: {},
     });
+  } else if (JSON.stringify(readSnapshot(session.teams)) !== JSON.stringify(teams)) {
+    session = await boardDb.boardSession.update({ where: { id: session.id }, data: { teams: teams as object } });
   }
-  if (JSON.stringify(readSnapshot(existing.teams)) === JSON.stringify(teams)) return existing;
-  return boardDb.boardSession.update({ where: { id: existing.id }, data: { teams: teams as object } });
+  // Today, every team always has its lead: chosen in turn, or by staff.
+  return day === parisDay() ? settleSessionLeads(session) : session;
 }
 
 type SessionRow = NonNullable<Awaited<ReturnType<typeof boardDb.boardSession.findUnique>>>;
@@ -138,11 +184,10 @@ export interface BoardView {
   season: { teamId: string; name: string; total: number }[];
   seasonDays: number;
   reporter: { id: string; teamId: string; teamName: string; state: ReporterState; until: number; name: string | null; isMe: boolean; points: number | null } | null;
-  rolesShown: boolean;
-  /** Everyone's role: always for staff, for others only while shown on the board */
-  roles: { teamId: string; members: { name: string; role: string }[] }[] | null;
+  /** Each team's lead that day (teams without anyone present have none) */
+  leads: { teamId: string; name: string }[];
   quiz: { activityId: string | null; title: string | null; max: number; counted: boolean } | null;
-  me: { teamId: string | null; teamName: string | null; role: string | null; absent: boolean } | null;
+  me: { teamId: string | null; teamName: string | null; lead: boolean; absent: boolean } | null;
   staff: {
     days: string[];
     members: {
@@ -151,7 +196,9 @@ export interface BoardView {
       teamId: string;
       absent: boolean;
       points: number;
-      role: string | null;
+      lead: boolean;
+      /** Added by name only: not joined Workspace Q yet */
+      guest: boolean;
       quiz: { auto: number | null; manual: number | null; result: number | null };
     }[];
     events: { id: string; teamName: string; memberName: string | null; kind: EventKind; points: number; at: string }[];
@@ -226,8 +273,8 @@ export async function loadBoardView(offeringId: string, day: string, viewer: Fil
 
   const nameById = new Map(snapshot.flatMap((t) => t.members.map((m) => [m.id, m.name] as const)));
   const teamOf = new Map(snapshot.flatMap((t) => t.members.map((m) => [m.id, t.id] as const)));
-  const roles = readRoles(current?.roles);
-  const rolesShown = !!current?.rolesShown;
+  const leads = readLeads(current?.roles);
+  const leadIds = new Set(snapshot.map((t) => leadOf(t, absent, leads)).filter((x): x is string => !!x));
 
   const r = current ? readReporter(current.reporter) : null;
   let reporter: BoardView['reporter'] = null;
@@ -256,16 +303,15 @@ export async function loadBoardView(offeringId: string, day: string, viewer: Fil
     season,
     seasonDays: scored.size,
     reporter,
-    rolesShown,
-    roles:
-      staff || rolesShown
-        ? snapshot.map((t) => ({ teamId: t.id, members: t.members.filter((m) => roles[m.id]).map((m) => ({ name: m.name, role: roles[m.id] })) }))
-        : null,
+    leads: snapshot.flatMap((t) => {
+      const id = leadOf(t, absent, leads);
+      return id ? [{ teamId: t.id, name: nameById.get(id) ?? '' }] : [];
+    }),
     quiz: quiz && (quiz.kind === 'activity' || staff) ? { activityId: current?.quizActivityId ?? null, title: quiz.title, max: quiz.max, counted } : null,
     me:
       viewer.role === 'staff'
         ? null
-        : { teamId: myTeam, teamName: myTeam ? teamNames.get(myTeam) ?? null : null, role: roles[viewer.userId] ?? null, absent: absent.has(viewer.userId) },
+        : { teamId: myTeam, teamName: myTeam ? teamNames.get(myTeam) ?? null : null, lead: leadIds.has(viewer.userId), absent: absent.has(viewer.userId) },
     staff: null,
   };
 
@@ -286,7 +332,8 @@ export async function loadBoardView(offeringId: string, day: string, viewer: Fil
           teamId: t.id,
           absent: absent.has(m.id),
           points: personal.get(m.id) ?? 0,
-          role: roles[m.id] ?? null,
+          lead: leadIds.has(m.id),
+          guest: !!m.guest,
           quiz: {
             auto: quiz?.auto.get(m.id)?.score ?? null,
             manual: quiz && m.id in quiz.manual ? quiz.manual[m.id] : null,

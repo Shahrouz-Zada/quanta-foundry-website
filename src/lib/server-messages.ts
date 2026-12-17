@@ -192,6 +192,16 @@ export const SERVER_MESSAGES_FR: Record<string, string> = {
   'Sign in first.': 'Connectez-vous d’abord.',
   'This team is not on the board. Refresh the page.': 'Cette équipe n’est pas sur le tableau. Actualisez la page.',
   'This student is not in that team. Refresh the page.': 'Cet étudiant n’est pas dans cette équipe. Actualisez la page.',
+  'This student is marked absent. Mark them present first.': 'Cet étudiant est marqué absent. Marquez-le d’abord présent.',
+
+  // ── Students added by name (not joined yet) ────────────────────────────────
+  'Add at most 100 names at a time.': 'Ajoutez au maximum 100 noms à la fois.',
+  'Each line needs a name.': 'Chaque ligne doit contenir un nom.',
+  'Check the email addresses: one of them is not valid.': 'Vérifiez les adresses e-mail : l’une d’elles n’est pas valide.',
+  'Check the email address.': 'Vérifiez l’adresse e-mail.',
+  'This student is no longer on the list. Refresh the page.': 'Cet étudiant n’est plus dans la liste. Actualisez la page.',
+  'This name is already in the class. Add an initial to tell the two apart.': 'Ce nom est déjà dans la classe. Ajoutez une initiale pour les distinguer.',
+  'Choose a student who has joined this class.': 'Choisissez un étudiant qui a rejoint cette classe.',
   'This point no longer exists. Refresh the page.': 'Ce point n’existe plus. Actualisez la page.',
   'This student is not on the board. Refresh the page.': 'Cet étudiant n’est pas sur le tableau. Actualisez la page.',
   'Nobody to pick: the team has no student present.': 'Personne à désigner : aucun étudiant de l’équipe n’est présent.',
@@ -299,6 +309,7 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Names can be up to (\d+) characters\.$/, (m) => `Les noms peuvent faire jusqu’à ${m[1]} caractères.`],
   [/^Notes can be up to (\d+) characters\.$/, (m) => `Les notes peuvent faire jusqu’à ${m[1]} caractères.`],
   [/^You can keep up to (\d+) personal shortcuts\.$/, (m) => `Vous pouvez enregistrer jusqu’à ${m[1]} raccourcis personnels.`],
+  [/^A class can have at most (\d+) students added by name\.$/, (m) => `Une classe peut compter au maximum ${m[1]} étudiants ajoutés par leur nom.`],
   [/^You can pin up to (\d+) tools\. Unpin one first\.$/, (m) => `Vous pouvez épingler jusqu’à ${m[1]} outils. Détachez-en un d’abord.`],
 ];
 
