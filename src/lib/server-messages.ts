@@ -289,6 +289,23 @@ export const SERVER_MESSAGES_FR: Record<string, string> = {
   'Another announcement already uses this URL slug.': 'Une autre annonce utilise déjà cet identifiant URL.',
   'Publish this announcement before activating its Workspace Q card.': 'Publiez cette annonce avant d’activer sa carte dans Workspace Q.',
   'This email is linked to a Workspace Q account. Please sign in to submit or update your vote.': 'Cette adresse e-mail est associée à un compte Workspace Q. Veuillez vous connecter pour envoyer ou modifier votre vote.',
+  // Peer review
+  'Peer review is for team activities (not quizzes or card sorts).': 'L’évaluation par les pairs concerne les activités d’équipe (pas les quiz ni les tris de cartes).',
+  'Invalid question.': 'Question non valide.',
+  'You need at least two teams.': 'Il faut au moins deux équipes.',
+  'A team can’t review its own work.': 'Une équipe ne peut pas évaluer son propre travail.',
+  'This pair already exists.': 'Cette paire existe déjà.',
+  'This review was already submitted, so the pair can’t be removed.': 'Cette évaluation a déjà été envoyée : la paire ne peut pas être supprimée.',
+  'The review deadline has passed; the feedback can no longer change.': 'La date limite des évaluations est passée ; le retour ne peut plus être modifié.',
+  'Their work is not available to review yet.': 'Leur travail n’est pas encore disponible pour l’évaluation.',
+  'Links are not part of this review.': 'Les liens ne font pas partie de cette évaluation.',
+  'Files are not part of this review.': 'Les fichiers ne font pas partie de cette évaluation.',
+  'Please answer every question before sending your review.': 'Veuillez répondre à toutes les questions avant d’envoyer votre évaluation.',
+  'Each question needs a text in English.': 'Chaque question doit avoir un texte en anglais.',
+  'A question is too long (500 characters at most).': 'Une question est trop longue (500 caractères au maximum).',
+  'Add at least one question for the reviewers.': 'Ajoutez au moins une question pour les évaluateurs.',
+  'This file is attached to a peer review. Remove it from the review first.': 'Ce fichier est joint à une évaluation par les pairs. Retirez-le d’abord de l’évaluation.',
+  'This team has peer reviews, so it can’t be deleted (they would be lost). Rename it instead.': 'Cette équipe a des évaluations par les pairs : elle ne peut pas être supprimée (elles seraient perdues). Renommez-la plutôt.',
 };
 
 /** Messages with a number or a name in them: English pattern → French. */
@@ -308,6 +325,8 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Messages can be up to (\d+) characters\.$/, (m) => `Les messages peuvent faire jusqu’à ${m[1]} caractères.`],
   [/^The comment is too long \(at most (\d+) characters\)\.$/, (m) => `Le commentaire est trop long (${m[1]} caractères au maximum).`],
   [/^A reason is too long \(at most (\d+) characters\)\.$/, (m) => `Une raison est trop longue (${m[1]} caractères au maximum).`],
+  [/^At most (\d+) links\.$/, (m) => `${m[1]} liens au maximum.`],
+  [/^At most (\d+) questions\.$/, (m) => `${m[1]} questions au maximum.`],
   [/^At most (\d+) criteria\.$/, (m) => `${m[1]} critères au maximum.`],
   [/^At most (\d+) levels per criterion\.$/, (m) => `${m[1]} niveaux au maximum par critère.`],
   [/^Question (\d+): tick the right answer\.$/, (m) => `Question ${m[1]} : cochez la bonne réponse.`],

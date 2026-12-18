@@ -469,4 +469,111 @@ export const activitiesFr: Record<string, string> = {
     'Télécharger toutes les réponses (ZIP)',
   'Former team or student':
     'Ancienne équipe ou ancien étudiant',
+  // Peer review
+  'Links':
+    'Liens',
+  'Peer review':
+    'Évaluation par les pairs',
+  'Reviews are due {date}.':
+    'Les évaluations sont à rendre le {date}.',
+  'The review deadline has passed ({date}).':
+    'La date limite des évaluations est passée ({date}).',
+  'Feedback on your work':
+    'Retours sur votre travail',
+  'Feedback from {team}':
+    'Retour de {team}',
+  'Sent {date}':
+    'Envoyé le {date}',
+  'Conversation with {team}':
+    'Conversation avec {team}',
+  'Only your two teams and the instructor can read this.':
+    'Seules vos deux équipes et l’enseignant peuvent lire ceci.',
+  '{teams} will review your work. Their feedback appears here as soon as they send it.':
+    '{teams} évaluera votre travail. Son retour apparaîtra ici dès son envoi.',
+  'Sent {date} · {team} can read it.':
+    'Envoyé le {date} · {team} peut le lire.',
+  'Your team reviews {team}':
+    'Votre équipe évalue {team}',
+  'Their work':
+    'Leur travail',
+  'Handed in {date}':
+    'Rendu le {date}',
+  '{team} hasn’t handed in their work yet. It appears here once they submit it.':
+    '{team} n’a pas encore rendu son travail. Il apparaîtra ici dès qu’il sera soumis.',
+  'Their work appears here after the hand-in deadline.':
+    'Leur travail apparaîtra ici après la date limite de remise.',
+  'Please answer this question.':
+    'Veuillez répondre à cette question.',
+  'Links (optional)':
+    'Liens (facultatif)',
+  'Files (optional)':
+    'Fichiers (facultatif)',
+  'Draft saved {time} by {name}. Only your team sees the draft.':
+    'Brouillon enregistré à {time} par {name}. Seule votre équipe voit le brouillon.',
+  'Only your team sees the draft until you send it.':
+    'Seule votre équipe voit le brouillon jusqu’à son envoi.',
+  'Send again':
+    'Renvoyer',
+  'Send our review to {team}':
+    'Envoyer notre évaluation à {team}',
+  'The review deadline has passed; the feedback can no longer change.':
+    'La date limite des évaluations est passée ; le retour ne peut plus être modifié.',
+  'Peer review is for team activities (not quizzes or card sorts).':
+    'L’évaluation par les pairs concerne les activités d’équipe (pas les quiz ni les tris de cartes).',
+  'Each team reviews another team’s submitted work for this activity and sends feedback (text, links, files). The reviewed team sees it as soon as it is sent, with the reviewers’ team name. Only this activity’s work is shared, nothing else from their files.':
+    'Chaque équipe évalue le travail rendu par une autre équipe pour cette activité et lui envoie un retour (texte, liens, fichiers). L’équipe évaluée le voit dès son envoi, avec le nom de l’équipe évaluatrice. Seul le travail de cette activité est partagé, rien d’autre de leurs fichiers.',
+  'Teams review each other’s work':
+    'Les équipes évaluent le travail des autres',
+  'Reviewers see the other team’s work':
+    'Les évaluateurs voient le travail de l’autre équipe',
+  'after the hand-in deadline (recommended)':
+    'après la date limite de remise (recommandé)',
+  'as soon as that team submits':
+    'dès que cette équipe le soumet',
+  'Review deadline (Paris time, optional)':
+    'Date limite des évaluations (heure de Paris, facultatif)',
+  'Instructions for reviewers (English)':
+    'Consignes pour les évaluateurs (anglais)',
+  'Instructions for reviewers (French, optional)':
+    'Consignes pour les évaluateurs (français, facultatif)',
+  'Questions for the reviewers':
+    'Questions pour les évaluateurs',
+  'Remove question {n}':
+    'Supprimer la question {n}',
+  'Add a question':
+    'Ajouter une question',
+  'Reviewers can add links':
+    'Les évaluateurs peuvent ajouter des liens',
+  'Reviewers can attach files':
+    'Les évaluateurs peuvent joindre des fichiers',
+  'Save peer review':
+    'Enregistrer l’évaluation par les pairs',
+  '{n} of {total} reviews sent':
+    '{n} évaluations envoyées sur {total}',
+  'Peer review is off for this activity. Turn it on in “Settings and questions”; you can prepare the pairs now.':
+    'L’évaluation par les pairs est désactivée pour cette activité. Activez-la dans « Paramètres et questions » ; vous pouvez déjà préparer les paires.',
+  'Team that reviews':
+    'Équipe qui évalue',
+  'reviews':
+    'évalue',
+  'Team being reviewed':
+    'Équipe évaluée',
+  'Add pair':
+    'Ajouter la paire',
+  'Each team reviews the next one':
+    'Chaque équipe évalue la suivante',
+  'No pairs yet.':
+    'Aucune paire pour l’instant.',
+  'Hide':
+    'Masquer',
+  'Remove the pair {a} → {b}':
+    'Supprimer la paire {a} → {b}',
+  'As sent':
+    'Tel qu’envoyé',
+  'Draft (not sent yet)':
+    'Brouillon (pas encore envoyé)',
+  'Conversation between the two teams':
+    'Conversation entre les deux équipes',
+  'Only these two teams and the class staff can read this.':
+    'Seules ces deux équipes et l’équipe enseignante peuvent lire ceci.',
 };

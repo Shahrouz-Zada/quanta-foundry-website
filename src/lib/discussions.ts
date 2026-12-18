@@ -7,18 +7,22 @@
 //   file:<fileId>                         comments on a student file
 //   activity:<activityId>:<ownerKey>      comments on one team's (or student's)
 //                                         answer to an activity
+//   review:<reviewId>                     a peer review: the reviewing team and
+//                                         the team it reviews
 // Only the people the thing belongs to and the class staff may read or write.
 // =============================================================================
 
 export type ThreadTarget =
   | { kind: 'TEAM'; teamId: string }
   | { kind: 'FILE'; fileId: string }
-  | { kind: 'ACTIVITY'; activityId: string; ownerKey: string; ownerTeamId: string | null; ownerUserId: string | null };
+  | { kind: 'ACTIVITY'; activityId: string; ownerKey: string; ownerTeamId: string | null; ownerUserId: string | null }
+  | { kind: 'REVIEW'; reviewId: string };
 
 const ID = '[A-Za-z0-9_-]{1,64}';
 const TEAM_KEY = new RegExp(`^team:(${ID})$`);
 const FILE_KEY = new RegExp(`^file:(${ID})$`);
 const ACTIVITY_KEY = new RegExp(`^activity:(${ID}):(team|user):(${ID})$`);
+const REVIEW_KEY = new RegExp(`^review:(${ID})$`);
 
 export function parseThreadKey(key: unknown): ThreadTarget | null {
   if (typeof key !== 'string' || key.length > 220) return null;
@@ -26,6 +30,8 @@ export function parseThreadKey(key: unknown): ThreadTarget | null {
   if (m) return { kind: 'TEAM', teamId: m[1] };
   m = FILE_KEY.exec(key);
   if (m) return { kind: 'FILE', fileId: m[1] };
+  m = REVIEW_KEY.exec(key);
+  if (m) return { kind: 'REVIEW', reviewId: m[1] };
   m = ACTIVITY_KEY.exec(key);
   if (m) {
     return {

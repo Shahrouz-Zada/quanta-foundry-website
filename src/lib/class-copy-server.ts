@@ -108,6 +108,8 @@ export async function copyCourseContent(sourceId: string, targetId: string, sess
         order: a.order,
         grading: a.grading === null ? undefined : (a.grading as Prisma.InputJsonValue),
         modelMaterialId: a.modelMaterialId ? materialMap.get(a.modelMaterialId) ?? null : null,
+        // Peer review settings come along without their deadline; pairs are set in the new class.
+        peerReview: a.peerReview && typeof a.peerReview === 'object' ? ({ ...(a.peerReview as object), dueAt: null } as Prisma.InputJsonValue) : undefined,
         // Always a draft, with no dates: you check it and publish it in the new class.
         visible: false,
       },

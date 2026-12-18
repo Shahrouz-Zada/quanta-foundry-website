@@ -10,6 +10,8 @@ import { useTheme } from '@/lib/theme';
 import { SCORED_KINDS, canWork, filesOfField, scoreAnswers, type Answers, type SubmitProblem } from '@/lib/workspace-activities';
 import type { ActivityInfo, AttachableFile, SubmissionView } from '@/lib/workspace-activities-server';
 import CommentsToggle from '@/components/workspace/discussion/CommentsToggle';
+import type { StudentPeerReview } from '@/lib/peer-review-server';
+import { PeerReviewStudentPanel } from './PeerReview';
 import { formatClassDate, pickTitle } from '@/lib/workspace-materials';
 import { recordLastWork } from '@/lib/studio-resume';
 import { Button } from '@/components/workspace/files/ui';
@@ -40,6 +42,7 @@ export default function ActivityStudent({
   discussion = null,
   grade = null,
   references,
+  peerReview = null,
 }: {
   activity: ActivityInfo;
   initial: SubmissionView;
@@ -54,6 +57,8 @@ export default function ActivityStudent({
   grade?: MyGradeData | null;
   /** Split-workbench reference sources (session materials, peer notebooks, rubric) */
   references?: WorkbenchReferences;
+  /** Peer review: the reviews this team writes and the feedback it received */
+  peerReview?: StudentPeerReview | null;
 }) {
   const { t, lang } = useTranslation();
   const { deepFocus } = useTheme();
@@ -394,6 +399,7 @@ export default function ActivityStudent({
               />
             </section>
           )}
+          {peerReview && <PeerReviewStudentPanel activity={activity} data={peerReview} />}
         </div>
       }
     />

@@ -28,6 +28,7 @@ import {
 } from '@/lib/workspace-activities';
 import { utcToZonedLocal } from '@/lib/workspace-materials';
 import { readGrading, type GradingConfig } from '@/lib/grading';
+import { readPeerReview, type PeerReviewSettings } from '@/lib/peer-review';
 import { loadGradedCounts, loadMyMarks, type GradeView } from '@/lib/grading-server';
 
 export const activitiesDb = prisma as PrismaClient;
@@ -64,6 +65,9 @@ export interface ActivityInfo {
   // staff editor only
   opensAtLocal: string;
   dueAtLocal: string;
+  /** Staff only: peer review settings (null = never set up), and its deadline in Paris time for the editor */
+  peerReview: PeerReviewSettings | null;
+  peerReviewDueLocal: string;
 }
 
 /**
@@ -97,6 +101,8 @@ export function toActivityInfo(a: LoadedActivity, staff: boolean, now = new Date
     gradesReleasedAt: a.gradesReleasedAt && readGrading(a.grading) ? a.gradesReleasedAt.toISOString() : null,
     opensAtLocal: staff ? utcToZonedLocal(a.opensAt) : '',
     dueAtLocal: staff ? utcToZonedLocal(a.dueAt) : '',
+    peerReview: staff ? readPeerReview(a.peerReview) : null,
+    peerReviewDueLocal: staff ? utcToZonedLocal(readPeerReview(a.peerReview)?.dueAt ? new Date(readPeerReview(a.peerReview)!.dueAt!) : null) : '',
   };
 }
 

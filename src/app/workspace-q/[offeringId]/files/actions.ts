@@ -376,6 +376,9 @@ export async function deleteFile(input: { fileId: string }): Promise<ActionResul
     if (attached > 0) {
       throw new UserError('This file is attached to an activity. Remove it from the activity first, so submitted work is not lost.');
     }
+    if ((await db.peerReviewFile.count({ where: { fileVersion: { fileId: file.id } } })) > 0) {
+      throw new UserError('This file is attached to a peer review. Remove it from the review first.');
+    }
     await db.$transaction([
       db.studentFile.delete({ where: { id: file.id } }),
       db.workspaceAuditLog.create({
@@ -461,6 +464,9 @@ export async function deleteTeam(input: { teamId: string }): Promise<ActionResul
     }
     if ((await db.activityGrade.count({ where: { teamId: team.id } })) > 0) {
       throw new UserError('This team has marks, so it can’t be deleted (they would be lost). Rename it instead.');
+    }
+    if ((await db.peerReview.count({ where: { OR: [{ reviewerTeamId: team.id }, { reviewedTeamId: team.id }], submittedAt: { not: null } } })) > 0) {
+      throw new UserError('This team has peer reviews, so it can’t be deleted (they would be lost). Rename it instead.');
     }
     if ((await db.discussionMessage.count({ where: { deletedAt: null, thread: { teamId: team.id } } })) > 0) {
       throw new UserError('This team has discussion messages, so it can’t be deleted (they would be lost). Rename it instead.');

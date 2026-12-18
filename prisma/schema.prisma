@@ -526,6 +526,8 @@ model Team {
   auditsReceived TeamAudit[] @relation("TeamAudited")
   discussions    DiscussionThread[]
   guests         ClassGuest[]
+  reviewsGiven    PeerReview[] @relation("PeerReviewer")
+  reviewsReceived PeerReview[] @relation("PeerReviewed")
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
@@ -640,6 +642,7 @@ model StudentFileVersion {
   file         StudentFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
   uploadedBy   User        @relation("StudentFileUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
   activityAttachments ActivitySubmissionFile[]
+  reviewAttachments   PeerReviewFile[]
   createdAt    DateTime    @default(now())
 
   @@index([fileId, createdAt])
@@ -864,12 +867,15 @@ model Activity {
   grading          Json?
   /// When staff released the marks to students (null = students see no mark yet)
   gradesReleasedAt DateTime?
+  /// Peer review: teams review each other's submitted work (null = off). See lib/peer-review.ts
+  peerReview       Json?
 
   offering       Offering          @relation(fields: [offeringId], references: [id], onDelete: Cascade)
   session        ClassSession?     @relation(fields: [sessionId, offeringId], references: [id, offeringId], onDelete: Restrict)
   submissions    ActivitySubmission[]
   discussions    DiscussionThread[]
   grades         ActivityGrade[]
+  peerReviews    PeerReview[]
   /// Live board sessions that use this quiz as their exit quiz
   boardQuizzes   BoardSession[]
   createdAt      DateTime          @default(now())
@@ -917,6 +923,52 @@ model ActivitySubmissionVersion {
   updatedAt    DateTime           @updatedAt
 
   @@index([submissionId, createdAt])
+}
+
+/// Peer review of one activity: the reviewer team gives feedback (text,
+/// links, files) on the reviewed team's submitted work. Pairs are set by
+/// staff per activity. The reviewed team sees `shared` (what the reviewers
+/// last submitted) as soon as they submit; drafts stay with the reviewers.
+model PeerReview {
+  id             String    @id @default(cuid())
+  activityId     String
+  offeringId     String
+  reviewerTeamId String
+  reviewedTeamId String
+  /// Draft feedback: { values: { questionId: text }, links: [{ url, title }], files: [{ fileId, versionId, fileName }] }
+  answers        Json      @default("{}")
+  /// What the reviewed team sees: a copy of `answers` taken at each submit (null = not submitted yet)
+  shared         Json?
+  submittedAt    DateTime?
+  lastSavedAt    DateTime?
+  lastSavedById  String?
+
+  activity       Activity  @relation(fields: [activityId, offeringId], references: [id, offeringId], onDelete: Cascade)
+  reviewerTeam   Team      @relation("PeerReviewer", fields: [reviewerTeamId], references: [id], onDelete: Cascade)
+  reviewedTeam   Team      @relation("PeerReviewed", fields: [reviewedTeamId], references: [id], onDelete: Cascade)
+  files          PeerReviewFile[]
+  discussions    DiscussionThread[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([activityId, reviewerTeamId, reviewedTeamId])
+  @@index([offeringId])
+  @@index([reviewedTeamId])
+}
+
+/// A team file version attached to a peer review (draft or shared). Restrict
+/// keeps the file from being deleted while the review uses it.
+model PeerReviewFile {
+  id            String             @id @default(cuid())
+  reviewId      String
+  fileVersionId String
+
+  review        PeerReview         @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  fileVersion   StudentFileVersion @relation(fields: [fileVersionId], references: [id], onDelete: Restrict)
+  createdAt     DateTime           @default(now())
+
+  @@unique([reviewId, fileVersionId])
+  @@index([fileVersionId])
 }
 
 /// A student file version attached to a submission. Restrict keeps the file
@@ -999,6 +1051,7 @@ enum DiscussionKind {
   TEAM
   FILE
   ACTIVITY
+  REVIEW
 }
 
 model DiscussionThread {
@@ -1014,6 +1067,8 @@ model DiscussionThread {
   /// ACTIVITY threads, with whose answer it is ("team:<id>" or "user:<id>")
   activityId    String?
   ownerKey      String?
+  /// REVIEW threads: the conversation between a reviewing team and the team it reviews
+  reviewId      String?
   lastMessageAt DateTime?
   createdAt     DateTime       @default(now())
 
@@ -1023,6 +1078,7 @@ model DiscussionThread {
   // Comments go with the file or the activity they are about.
   file     StudentFile?  @relation(fields: [fileId], references: [id], onDelete: Cascade)
   activity Activity?     @relation(fields: [activityId, offeringId], references: [id, offeringId], onDelete: Cascade)
+  review   PeerReview?   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   messages DiscussionMessage[]
   reads    DiscussionRead[]
 
@@ -1030,6 +1086,7 @@ model DiscussionThread {
   @@index([teamId])
   @@index([fileId])
   @@index([activityId])
+  @@index([reviewId])
 }
 
 model DiscussionMessage {

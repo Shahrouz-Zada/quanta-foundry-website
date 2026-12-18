@@ -12,6 +12,7 @@ import { prisma } from '@/lib/prisma';
 import { isPlatformAdmin } from '@/lib/courses';
 import { accessFacts, getClassViewer, loadFile } from '@/lib/workspace-files-server';
 import { canEditFile, type FileViewer } from '@/lib/workspace-files';
+import { activePeerReview } from '@/lib/peer-review';
 import { ownerKeyFor } from '@/lib/workspace-activities';
 import { INITIAL_MESSAGES, POLL_OVERLAP_MS, parseThreadKey, type MessageView, type ThreadTarget } from '@/lib/discussions';
 
@@ -28,7 +29,7 @@ export type ThreadAccess =
       /** Staff may delete anyone's message. */
       canModerate: boolean;
       /** What a new thread row stores. */
-      record: { kind: DiscussionKind; teamId: string | null; fileId: string | null; activityId: string | null; ownerKey: string | null };
+      record: { kind: DiscussionKind; teamId: string | null; fileId: string | null; activityId: string | null; ownerKey: string | null; reviewId?: string | null };
     }
   | { ok: false; reason: 'signed-out' | 'not-found' };
 
@@ -60,6 +61,21 @@ export async function resolveThread(key: unknown): Promise<ThreadAccess> {
     // "whole class" sharing or an audit pairing don't join its conversation.
     allowed = (v) => v.role === 'staff' || canEditFile(v, accessFacts(file));
     record = { kind: 'FILE', teamId: null, fileId: file.id, activityId: null, ownerKey: null };
+  } else if (target.kind === 'REVIEW') {
+    const review = await discussionsDb.peerReview.findUnique({
+      where: { id: target.reviewId },
+      select: { id: true, offeringId: true, reviewerTeamId: true, reviewedTeamId: true, activity: { select: { visible: true, kind: true, submitter: true, peerReview: true } } },
+    });
+    if (!review) return NOT_FOUND;
+    offeringId = review.offeringId;
+    // The two teams and staff, while peer review is on for a published activity.
+    allowed = (v) =>
+      v.role === 'staff' ||
+      (v.role === 'learner' &&
+        review.activity.visible &&
+        activePeerReview(review.activity) !== null &&
+        (v.teamId === review.reviewerTeamId || v.teamId === review.reviewedTeamId));
+    record = { kind: 'REVIEW', teamId: null, fileId: null, activityId: null, ownerKey: null, reviewId: review.id };
   } else {
     const activity = await discussionsDb.activity.findUnique({
       where: { id: target.activityId },

@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft, Download } from 'lucide-react';
 import NotebookViewer from '@/components/workspace/notebook/NotebookViewer';
 import { accessFacts, getClassViewer, loadFile, offeringIdForSlug } from '@/lib/workspace-files-server';
+import { canReadForPeerReview } from '@/lib/peer-review-server';
 import { canSeeVersions, canViewFile } from '@/lib/workspace-files';
 import { isNotebookFile } from '@/lib/notebook';
 import { NotebookBackLabel, NotebookEarlierTag, NotebookDownloadLabel, NotebookReadOnlyNote } from '@/components/workspace/notebook/NotebookLabels';
@@ -44,12 +45,15 @@ export default async function NotebookPage({
   const file = await loadFile(fileId);
   if (!file || file.offeringId !== offeringId) notFound();
   const facts = accessFacts(file);
-  if (!canViewFile(check.viewer, facts)) notFound();
-
   const current = file.versions[0];
   const version = versionParam ? file.versions.find((v) => v.id === versionParam) : current;
   if (!version || !current) notFound();
-  if (version.id !== current.id && !canSeeVersions(check.viewer, facts)) notFound();
+  if (canViewFile(check.viewer, facts)) {
+    if (version.id !== current.id && !canSeeVersions(check.viewer, facts)) notFound();
+  } else if (!versionParam || !(await canReadForPeerReview(check.viewer, version.id))) {
+    // Peer review: only the exact version handed in (or sent as feedback).
+    notFound();
+  }
   if (!isNotebookFile(version.fileName)) redirect(`/workspace-q/${offeringId}/files`);
 
   const downloadHref = `/api/workspace-q/files/${file.id}/download?version=${encodeURIComponent(version.id)}`;

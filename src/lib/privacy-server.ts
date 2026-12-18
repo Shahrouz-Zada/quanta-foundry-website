@@ -20,6 +20,7 @@ import { prisma } from '@/lib/prisma';
 import { isPlatformAdmin } from '@/lib/courses';
 import { readAnswers, readConfig } from '@/lib/workspace-activities';
 import { linksMarkdown, submissionMarkdown } from '@/lib/privacy';
+import { readPeerReview, readReviewAnswers } from '@/lib/peer-review';
 import { markFor, readGrading } from '@/lib/grading';
 import { uniqueNamer, zipSafeName, type ZipEntry } from '@/lib/zip-stream';
 
@@ -67,6 +68,8 @@ async function eraseAccountTx(tx: Tx, userId: string, now: Date): Promise<{ path
   });
   const pending = await tx.pendingUpload.findMany({ where: { userId }, select: { blobPathname: true } });
   await tx.activitySubmissionFile.deleteMany({ where: { fileVersionId: { in: personal.map((v) => v.id) } } });
+  await tx.peerReviewFile.deleteMany({ where: { fileVersionId: { in: personal.map((v) => v.id) } } });
+  await tx.peerReview.updateMany({ where: { lastSavedById: userId }, data: { lastSavedById: null } });
   await tx.studentFile.deleteMany({ where: { ownerId: userId, teamId: null } });
   await tx.pendingUpload.deleteMany({ where: { userId } });
 
@@ -193,6 +196,7 @@ export async function purgeClassData(offeringId: string, actorId: string | null,
     const threads = await tx.discussionThread.deleteMany({ where: { offeringId } });
     await tx.activityGrade.deleteMany({ where: { offeringId } }); // own marks go with them
     const answers = await tx.activitySubmission.deleteMany({ where: { offeringId } });
+    await tx.peerReview.deleteMany({ where: { offeringId } }); // peer reviews, their attachments and conversations
     const files = await tx.studentFile.deleteMany({ where: { offeringId } });
     await tx.boardSession.deleteMany({ where: { offeringId } }); // live board days and their points
     await tx.classGuest.deleteMany({ where: { offeringId } }); // students added by name only
@@ -311,6 +315,7 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       'team-files/       your team’s shared files (current versions)',
       'answers/          your activity answers, and your team’s',
       'marks.md          your released marks and feedback (if any)',
+      'peer-reviews.md   the peer reviews your team wrote and the feedback it received (if any)',
       'live-board.md     your attendance, lead turns and points on the live board (if any)',
       'q-builders.md     your Q Builders choices, project pages and certificates (if any)',
       'lab-tools.md      your personal lab tool shortcuts, pins and hidden recommendations (if any)',
@@ -364,6 +369,40 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
       if (!v) continue;
       const name = teamName(zipSafeName(v.fileName));
       yield { name: `team-files/${name}`, date: v.createdAt, data: async () => (await readStored(v.blobPathname, token)) ?? (missing.push(name), null) };
+    }
+  }
+
+  // Peer reviews: what the team wrote (as last saved, and as sent) and the feedback it received (as sent)
+  if (team) {
+    const reviews = await privacyDb.peerReview.findMany({
+      where: { offeringId, OR: [{ reviewerTeamId: team.id }, { reviewedTeamId: team.id, submittedAt: { not: null } }] },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        reviewerTeamId: true, answers: true, shared: true, submittedAt: true,
+        activity: { select: { titleEn: true, peerReview: true } },
+        reviewerTeam: { select: { name: true } },
+        reviewedTeam: { select: { name: true } },
+      },
+    });
+    if (reviews.length > 0) {
+      const block = (raw: unknown, questions: { id: string; labelEn: string }[]) => {
+        const a = readReviewAnswers(raw);
+        return [
+          ...questions.map((q) => `**${q.labelEn}**\n\n${(a.values[q.id] ?? '').trim() || '—'}\n`),
+          ...(a.links.length ? ['Links: ' + a.links.map((l) => `${l.title ? `${l.title} ` : ''}${l.url}`).join(' · ')] : []),
+          ...(a.files.length ? ['Files: ' + a.files.map((f) => f.fileName).join(', ')] : []),
+        ].join('\n');
+      };
+      const lines = ['# Peer reviews', ''];
+      for (const r of reviews) {
+        const questions = readPeerReview(r.activity.peerReview)?.questions ?? [];
+        if (r.reviewerTeamId === team.id) {
+          lines.push(`## ${r.activity.titleEn} · your team’s review of ${r.reviewedTeam.name}`, '', r.submittedAt ? `Sent on ${r.submittedAt.toISOString()}` : 'Not sent', '', block(r.shared ?? r.answers, questions), '');
+        } else {
+          lines.push(`## ${r.activity.titleEn} · feedback from ${r.reviewerTeam.name}`, '', block(r.shared, questions), '');
+        }
+      }
+      yield { name: 'peer-reviews.md', date: now, data: lines.join('\n') };
     }
   }
 

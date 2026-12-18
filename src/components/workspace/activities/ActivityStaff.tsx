@@ -9,6 +9,8 @@ import { ResultsAndModel, type MaterialChoice } from './ScoredEditors';
 import { SCORED_KINDS } from '@/lib/workspace-activities';
 import { ActivityHeader } from './ActivityHeader';
 import GradingSettings from './GradingSettings';
+import { PeerReviewSettingsCard, PeerReviewStaffPanel } from './PeerReview';
+import type { StaffPeerReview } from '@/lib/peer-review-server';
 import { useTx } from '@/lib/i18n';
 
 /** Staff page of an activity: the answers, and the settings. Drafts open on the settings. */
@@ -18,6 +20,7 @@ export default function ActivityStaff({
   sessionOptions,
   materials,
   openReview = null,
+  peerReview = null,
 }: {
   activity: ActivityInfo;
   rows: ReviewRow[];
@@ -25,6 +28,8 @@ export default function ActivityStaff({
   openReview?: string | null;
   sessionOptions: { id: string; label: string }[];
   materials: MaterialChoice[];
+  /** Peer review pairs and their reviews (team activities) */
+  peerReview?: StaffPeerReview | null;
 }) {
   const tx = useTx();
   const [tab, setTab] = useState<'answers' | 'settings'>(activity.visible ? 'answers' : 'settings');
@@ -61,12 +66,14 @@ export default function ActivityStaff({
         {tab === 'answers' ? (
           <>
             <ActivityReview activity={activity} rows={rows} openReview={openReview} />
+            {peerReview && <PeerReviewStaffPanel activity={activity} data={peerReview} />}
             <ResultsAndModel activity={activity} materials={materials} scored={SCORED_KINDS.includes(activity.kind)} />
           </>
         ) : (
           <>
             <ActivityEditor activity={activity} sessionOptions={sessionOptions} hasAnswers={hasAnswers} />
             <GradingSettings activity={activity} hasGrades={rows.some((r) => r.grade)} />
+            <PeerReviewSettingsCard activity={activity} />
             <ResultsAndModel activity={activity} materials={materials} scored={SCORED_KINDS.includes(activity.kind)} />
           </>
         )}

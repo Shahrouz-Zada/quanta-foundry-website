@@ -25,6 +25,8 @@ import { readGrading } from '@/lib/grading';
 import { getTx } from '@/lib/lang-server';
 import { txKey } from '@/lib/ui-fr';
 import { readConfig, takesFiles } from '@/lib/workspace-activities';
+import { loadStaffPeerReview, loadStudentPeerReview } from '@/lib/peer-review-server';
+import { peerReviewApplies } from '@/lib/peer-review';
 
 export async function generateMetadata(): Promise<Metadata> {
   const tx = await getTx();
@@ -73,7 +75,7 @@ export default async function ActivityPage({
   if (!staff && !activity.visible) notFound();
 
   if (staff) {
-    const [rows, sessions, materials] = await Promise.all([
+    const [rows, sessions, materials, peerReview] = await Promise.all([
       loadReview(activity),
       activitiesDb.classSession.findMany({ where: { offeringId }, orderBy: [{ number: 'asc' }, { createdAt: 'asc' }] }),
       activitiesDb.classMaterial.findMany({
@@ -81,6 +83,7 @@ export default async function ActivityPage({
         orderBy: [{ sessionId: 'asc' }, { order: 'asc' }],
         include: { session: { select: { number: true, materialsReleaseAt: true } } },
       }),
+      peerReviewApplies(activity) ? loadStaffPeerReview(activity, check.user.id) : Promise.resolve(null),
     ]);
     const now = new Date();
     const comments = await threadStats(check.user.id, rows.map((r) => activityThreadKey(activity.id, r.ownerKey)));
@@ -104,6 +107,7 @@ export default async function ActivityPage({
         activity={toActivityInfo(activity, true, now)}
         rows={rows}
         openReview={review ?? null}
+        peerReview={peerReview}
         sessionOptions={sessions.map((s) => ({ id: s.id, label: `${tx('Session {n}', { n: s.number })} · ${s.titleEn}` }))}
         materials={materials.map((m) => {
           const release = effectiveReleaseAt(m, m.session);
@@ -122,7 +126,7 @@ export default async function ActivityPage({
   const learner = check.viewer.role === 'learner';
   const ownerKey = learner ? viewerOwnerKey(activity, check.viewer) : null;
   const now = new Date();
-  const [submission, attachable, team, modelMaterial, myGrade, classHome, visibleFiles] = await Promise.all([
+  const [submission, attachable, team, modelMaterial, myGrade, classHome, visibleFiles, peerReview] = await Promise.all([
     ownerKey ? loadSubmissionView(activity, ownerKey) : Promise.resolve(EMPTY),
     learner && takesFiles(activity.kind, readConfig(activity.config)) ? attachableFiles(offeringId, check.viewer, activity.submitter) : Promise.resolve([]),
     check.viewer.teamId ? activitiesDb.team.findUnique({ where: { id: check.viewer.teamId }, select: { name: true } }) : Promise.resolve(null),
@@ -130,6 +134,7 @@ export default async function ActivityPage({
     learner ? loadMyGrade(activity, check.user.id) : Promise.resolve(null),
     loadClassHome(offeringId, check.viewer.role, now),
     getVisibleFiles(offeringId, check.viewer),
+    learner ? loadStudentPeerReview(activity, check.viewer, now) : Promise.resolve(null),
   ]);
   // The answer key reaches this page only once this student's (or team's) results are shown.
   const info = toActivityInfo(activity, false, now, submission.submittedAt ? new Date(submission.submittedAt) : null);
@@ -208,6 +213,7 @@ export default async function ActivityPage({
         peerNotebooks,
         rubricCriteria,
       }}
+      peerReview={peerReview}
     />
   );
 }

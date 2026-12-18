@@ -14,6 +14,7 @@ import {
   inlineContentType,
   isHtmlFile,
 } from '@/lib/workspace-files';
+import { canReadForPeerReview } from '@/lib/peer-review-server';
 
 // The only way to read a student file. Files live in a private Blob store and
 // have no public URL: this route checks the viewer may see the file, then
@@ -40,12 +41,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (check.status === 'signed-out') return new NextResponse('Sign in to open this file.', { status: 401 });
   if (check.status !== 'ok') return NOT_FOUND();
   const facts = accessFacts(file);
-  if (!canViewFile(check.viewer, facts)) return NOT_FOUND();
-
   const versionId = request.nextUrl.searchParams.get('version');
   const version = versionId ? file.versions.find((v) => v.id === versionId) : file.versions[0];
   if (!version) return NOT_FOUND();
-  if (version.id !== file.versions[0]?.id && !canSeeVersions(check.viewer, facts)) return NOT_FOUND();
+  if (canViewFile(check.viewer, facts)) {
+    if (version.id !== file.versions[0]?.id && !canSeeVersions(check.viewer, facts)) return NOT_FOUND();
+  } else if (!versionId || !(await canReadForPeerReview(check.viewer, version.id))) {
+    // Peer review: only the exact version handed in (or sent as feedback), asked for by its id.
+    return NOT_FOUND();
+  }
 
   const token = studentFilesToken();
   if (!token) return new NextResponse('File storage is not connected.', { status: 503 });
