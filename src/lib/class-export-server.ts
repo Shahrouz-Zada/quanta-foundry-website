@@ -11,7 +11,7 @@ import type { PrismaClient } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { filesOfField, readConfig, type ActivityConfig, type ActivityKind, type Answers, type AttachedFile } from '@/lib/workspace-activities';
 import { loadReview, type LoadedActivity, type ReviewRow } from '@/lib/workspace-activities-server';
-import { submissionMarkdown } from '@/lib/privacy';
+import { linksMarkdown, submissionMarkdown } from '@/lib/privacy';
 import { readStored } from '@/lib/privacy-server';
 import { uniqueNamer, zipSafeName, type ZipEntry } from '@/lib/zip-stream';
 
@@ -203,6 +203,9 @@ export async function* classFilesEntries(offeringId: string, token: string): Asy
     orderBy: { createdAt: 'asc' },
     select: {
       teamId: true,
+      title: true,
+      externalUrl: true,
+      updatedAt: true,
       team: { select: { name: true, order: true } },
       owner: { select: { id: true, name: true, email: true } },
       versions: { orderBy: { createdAt: 'desc' }, take: 1, select: { blobPathname: true, fileName: true, createdAt: true } },
@@ -219,6 +222,7 @@ export async function* classFilesEntries(offeringId: string, token: string): Asy
       'Personal files/<student>/ each student’s own files',
       '',
       'Current versions only (earlier versions stay in Workspace Q).',
+      'Web links (GitHub, websites…) are listed in Links.md in each folder.',
     ].join('\r\n'),
     date: now,
   };
@@ -228,9 +232,10 @@ export async function* classFilesEntries(offeringId: string, token: string): Asy
   const namers = new Map<string, (n: string) => string>();
   const missing: string[] = [];
   const sorted = [...files].sort((a, b) => Number(!a.teamId) - Number(!b.teamId) || (a.team?.order ?? 0) - (b.team?.order ?? 0));
+  const links = new Map<string, { title: string; url: string; at: Date }[]>();
   for (const f of sorted) {
     const v = f.versions[0];
-    if (!v) continue;
+    if (!v && !f.externalUrl) continue;
     const key = f.teamId ? `team:${f.teamId}` : `user:${f.owner.id}`;
     if (!folders.has(key)) {
       folders.set(
@@ -241,8 +246,15 @@ export async function* classFilesEntries(offeringId: string, token: string): Asy
       );
       namers.set(key, uniqueNamer());
     }
+    if (f.externalUrl) {
+      links.set(key, [...(links.get(key) ?? []), { title: f.title, url: f.externalUrl, at: f.updatedAt }]);
+      continue;
+    }
     const path = `${folders.get(key)}/${namers.get(key)!(zipSafeName(v.fileName))}`;
     yield { name: path, date: v.createdAt, data: async () => (await readStored(v.blobPathname, token)) ?? (missing.push(path), null) };
+  }
+  for (const [key, list] of links) {
+    yield { name: `${folders.get(key)}/${namers.get(key)!('Links.md')}`, date: now, data: linksMarkdown(list) };
   }
   const note = missingNote(missing);
   if (note) yield note;

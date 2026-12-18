@@ -347,4 +347,20 @@ export const classFr: Record<string, string> = {
     'Relié à {name}.',
   'Remove “{name}”? Their points stay with their team, without a name.':
     'Retirer « {name} » ? Ses points restent acquis à son équipe, sans nom.',
+  'Name of the link':
+    'Nom du lien',
+  'Open link':
+    'Ouvrir le lien',
+  'Edit the link':
+    'Modifier le lien',
+  'Delete this link? Nothing changes on the website itself.':
+    'Supprimer ce lien ? Rien ne change sur le site lui-même.',
+  'Add a link (GitHub, website, demo…)':
+    'Ajouter un lien (GitHub, site web, démo…)',
+  'Name (optional)':
+    'Nom (facultatif)',
+  'Secure https:// addresses only. Opens in a new tab; Workspace Q never visits the site. Shared with the same people as files here (see “Who can see them”).':
+    'Adresses sécurisées https:// uniquement. S’ouvre dans un nouvel onglet ; Workspace Q ne consulte jamais le site. Partagé avec les mêmes personnes que les fichiers ici (voir « Qui peut les voir »).',
+  'Link added.':
+    'Lien ajouté.',
 };

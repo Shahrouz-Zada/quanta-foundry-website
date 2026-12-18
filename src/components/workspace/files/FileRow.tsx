@@ -3,12 +3,13 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, Download, ExternalLink, History, Pencil, Trash2, Upload } from 'lucide-react';
-import { deleteFile, renameFile, setShareLevel } from '@/app/workspace-q/[offeringId]/files/actions';
+import { deleteFile, renameFile, setShareLevel, updateLink } from '@/app/workspace-q/[offeringId]/files/actions';
 import { fileTypeLabel, formatBytes } from '@/lib/course-files';
 import { allowedShareLevels, inlineContentType, type ShareLevel } from '@/lib/workspace-files';
 import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import NotebookPreviewLink from '@/components/workspace/notebook/NotebookPreviewLink';
+import ExternalToolLink from '@/components/workspace/studio/ExternalToolLink';
 import CommentsToggle from '@/components/workspace/discussion/CommentsToggle';
 import { fileThreadKey } from '@/lib/discussions';
 import { uploadOne } from './FileUploader';
@@ -39,6 +40,9 @@ export default function FileRow({
   const versionInput = useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(file.title);
+  const [url, setUrl] = useState(file.link?.url ?? '');
+  const link = file.link;
+  const current = file.current;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   const [versionState, setVersionState] = useState<string | null>(null);
@@ -51,7 +55,7 @@ export default function FileRow({
     const qs = q.toString();
     return `/api/workspace-q/files/${file.id}/download${qs ? `?${qs}` : ''}`;
   };
-  const canOpen = inlineContentType(file.current.fileName) !== null;
+  const canOpen = current !== null && inlineContentType(current.fileName) !== null;
   const isTeamFile = file.teamId !== null;
   const levelLabel = (l: ShareLevel) => t(l === 'TEAM' && isTeamFile ? 'files.level.TEAM.team' : `files.level.${l}`);
 
@@ -80,10 +84,46 @@ export default function FileRow({
             aria-hidden="true"
             className="mt-0.5 flex h-9 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--wq-canvas-alt)] text-[10px] font-bold tracking-wide text-[var(--wq-text-muted)]"
           >
-            {fileTypeLabel(file.current.fileName)}
+            {link ? (link.badge === 'LINK' ? tx('LINK') : link.badge) : fileTypeLabel(current?.fileName ?? '')}
           </span>
           <div className="min-w-0 flex-1">
-            {renaming ? (
+            {renaming && link ? (
+              <form
+                className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto_auto] sm:items-center"
+                data-testid="link-edit"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  action.run(() => updateLink({ fileId: file.id, title, url }), () => {
+                    setRenaming(false);
+                    router.refresh();
+                  });
+                }}
+              >
+                <input
+                  className={cn(fieldClass, 'min-w-0 py-1.5')}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  maxLength={200}
+                  aria-label={tx('Name of the link')}
+                  autoFocus
+                />
+                <input
+                  className={cn(fieldClass, 'min-w-0 py-1.5')}
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  inputMode="url"
+                  maxLength={2000}
+                  placeholder="https://"
+                  aria-label={tx('Web address')}
+                />
+                <Button type="submit" size="sm" variant="primary" pending={action.pending} disabled={!title.trim() || !url.trim()}>
+                  {t('files.save')}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => { setRenaming(false); setTitle(file.title); setUrl(link.url); }}>
+                  {t('files.cancel')}
+                </Button>
+              </form>
+            ) : renaming ? (
               <form
                 className="flex flex-wrap items-center gap-2"
                 onSubmit={(e) => {
@@ -112,15 +152,25 @@ export default function FileRow({
             ) : (
               <p className="break-words font-semibold text-[var(--wq-text)]">{file.title}</p>
             )}
-            <p className="mt-0.5 text-xs text-[var(--wq-text-muted)]">
-              <span className="break-all">{file.current.fileName}</span>
-              {' · '}
-              {formatBytes(file.current.sizeBytes)}
-              {' · '}
-              {formatDate(file.current.uploadedAt, lang)}
-              {' · '}
-              {t('files.by', { name: file.current.uploadedBy ?? t('files.unnamed') })}
-            </p>
+            {link ? (
+              <p className="mt-0.5 text-xs text-[var(--wq-text-muted)]" data-testid="link-address">
+                <span className="break-all">{link.url}</span>
+                {' · '}
+                {formatDate(file.updatedAt, lang)}
+                {' · '}
+                {t('files.by', { name: file.ownerName ?? t('files.unnamed') })}
+              </p>
+            ) : current && (
+              <p className="mt-0.5 text-xs text-[var(--wq-text-muted)]">
+                <span className="break-all">{current.fileName}</span>
+                {' · '}
+                {formatBytes(current.sizeBytes)}
+                {' · '}
+                {formatDate(current.uploadedAt, lang)}
+                {' · '}
+                {t('files.by', { name: current.uploadedBy ?? t('files.unnamed') })}
+              </p>
+            )}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {file.canEdit ? (
                 <select
@@ -154,6 +204,16 @@ export default function FileRow({
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-1.5">
+          {link && (
+            <ExternalToolLink
+              href={link.url}
+              title={link.host}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--wq-accent)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--wq-accent-hover)]"
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              {tx('Open link')}
+            </ExternalToolLink>
+          )}
           {canOpen && (
             <a
               href={href(undefined, true)}
@@ -165,15 +225,24 @@ export default function FileRow({
               {t('files.open')}
             </a>
           )}
-          <NotebookPreviewLink offeringId={offeringId} fileId={file.id} fileName={file.current.fileName} />
-          <a
-            href={href()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--wq-accent)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--wq-accent-hover)]"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('files.download')}
-          </a>
-          {file.canEdit && (
+          {current && (
+            <>
+              <NotebookPreviewLink offeringId={offeringId} fileId={file.id} fileName={current.fileName} />
+              <a
+                href={href()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--wq-accent)] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--wq-accent-hover)]"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('files.download')}
+              </a>
+            </>
+          )}
+          {file.canEdit && link && !renaming && (
+            <Button size="sm" variant="ghost" onClick={() => setRenaming(true)} aria-label={tx('Edit the link')}>
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          )}
+          {file.canEdit && current && (
             <>
               <Button size="sm" variant="ghost" onClick={() => versionInput.current?.click()} pending={versionState !== null}>
                 {versionState === null && <Upload className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -204,7 +273,7 @@ export default function FileRow({
 
       {confirmDelete && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span>{t('files.deleteConfirm')}</span>
+          <span>{link ? tx('Delete this link? Nothing changes on the website itself.') : t('files.deleteConfirm')}</span>
           <Button
             size="sm"
             variant="danger"

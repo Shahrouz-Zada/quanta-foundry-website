@@ -16,6 +16,7 @@ import {
   canEditFile,
   canSeeVersions,
   canViewFile,
+  describeLink,
   type FileAccessFacts,
   type FileViewer,
 } from '@/lib/workspace-files';
@@ -121,7 +122,7 @@ export async function loadFile(fileId: string): Promise<LoadedFile | null> {
   return filesDb.studentFile.findUnique({ where: { id: fileId }, include: fileInclude });
 }
 
-/** What the Files page shows for one file. Contains no storage paths or URLs. */
+/** What the Files page shows for one file or link. Contains no storage paths or storage URLs. */
 export interface FileView {
   id: string;
   title: string;
@@ -137,7 +138,10 @@ export interface FileView {
   canDiscuss: boolean;
   /** Filled in by the Files page: number of comments and how many are new for this person. */
   comments?: { total: number; unread: number };
-  current: VersionView;
+  /** The stored file's current version; null for a web link. */
+  current: VersionView | null;
+  /** Set for a web link (GitHub, a website…) instead of a stored file. */
+  link: { url: string; host: string; badge: string } | null;
   /** Older versions, newest first; empty unless the viewer may see them. */
   older: VersionView[];
   updatedAt: string;
@@ -168,8 +172,10 @@ function toVersionView(v: LoadedFile['versions'][number]): VersionView {
 
 export function toFileView(viewer: FileViewer, file: LoadedFile): FileView | null {
   const facts = accessFacts(file);
-  if (!canViewFile(viewer, facts) || file.versions.length === 0) return null;
-  const [current, ...older] = file.versions;
+  if (!canViewFile(viewer, facts)) return null;
+  // A stored file always has a version; a link has none.
+  if (!file.externalUrl && file.versions.length === 0) return null;
+  const [current, ...older] = file.externalUrl ? [] : file.versions;
   return {
     id: file.id,
     title: file.title,
@@ -182,7 +188,8 @@ export function toFileView(viewer: FileViewer, file: LoadedFile): FileView | nul
     canEdit: canEditFile(viewer, facts),
     canDelete: canDeleteFile(viewer, facts),
     canDiscuss: viewer.role === 'staff' || canEditFile(viewer, facts),
-    current: toVersionView(current),
+    current: current ? toVersionView(current) : null,
+    link: file.externalUrl ? { url: file.externalUrl, ...describeLink(file.externalUrl) } : null,
     older: canSeeVersions(viewer, facts) ? older.map(toVersionView) : [],
     updatedAt: file.updatedAt.toISOString(),
   };

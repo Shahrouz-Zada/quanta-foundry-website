@@ -607,6 +607,10 @@ model StudentFile {
   teamId     String?
   title      String
   shareLevel FileShareLevel       @default(STAFF)
+  /// Set for a web link (GitHub repository, deployed site, demo…) instead of a
+  /// stored file: such an entry has no versions and uses no storage. It follows
+  /// the same sharing and audit rules as files. Never fetched by the server.
+  externalUrl String?
 
   // Restrict: deleting a class or a person must never silently delete student
   // work (or leave its stored files behind); remove their files first.

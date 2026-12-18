@@ -87,6 +87,7 @@ export async function POST(request: Request) {
           if (!file || file.offeringId !== offeringId || !canEditFile(viewer, accessFacts(file))) {
             throw new UploadRefused('You can’t upload a new version of this file.');
           }
+          if (file.externalUrl) throw new UploadRefused('This is a link: change its address instead.');
           teamId = file.teamId;
         } else if (space === 'team') {
           if (!viewer.teamId) throw new UploadRefused('You are not in a team yet.');

@@ -20,8 +20,11 @@ import {
   studentFilesToken,
 } from '@/lib/workspace-files-server';
 import {
+  MAX_LINKS_PER_SPACE,
   MAX_STUDENT_FILE_BYTES,
   allowedShareLevels,
+  defaultLinkTitle,
+  normalizeStudentLink,
   canDeleteFile,
   canEditFile,
   isValidStudentBlobPathname,
@@ -124,6 +127,7 @@ export async function registerUpload(input: z.input<typeof registerSchema>): Pro
       if (!existing || existing.offeringId !== data.offeringId || !canEditFile(viewer, accessFacts(existing))) {
         throw new UserError('You can’t upload a new version of this file.');
       }
+      if (existing.externalUrl) throw new UserError('This is a link: change its address instead.');
       teamId = existing.teamId;
     } else if (data.space === 'team') {
       if (!viewer.teamId) throw new UserError('You are not in a team yet.');
@@ -218,6 +222,99 @@ async function discardUnsavedUpload(pathname: string) {
   }
 }
 
+// -----------------------------------------------------------------------------
+// Web links (GitHub, a deployed site, a demo…): entries in Files without a
+// stored file. Same spaces, sharing and audit rules as files; the address is
+// checked here and never fetched.
+// -----------------------------------------------------------------------------
+
+const linkUrl = z.string().max(2100, 'That address is too long.');
+const linkTitle = z.string().trim().max(200, 'That name is too long.');
+
+/** Adds a link to the student's own files or to their team's files. */
+export async function addLink(input: {
+  offeringId: string;
+  space: 'personal' | 'team';
+  url: string;
+  title?: string;
+  shareLevel?: string;
+}): Promise<ActionResult> {
+  try {
+    const data = z
+      .object({ offeringId: id, space: z.enum(['personal', 'team']), url: linkUrl, title: linkTitle.optional(), shareLevel: shareLevel.optional() })
+      .parse(input);
+    const { viewer, user } = await requireViewer(data.offeringId, ['learner']);
+    const checked = normalizeStudentLink(data.url);
+    if (!checked.ok) throw new UserError(checked.error);
+    let teamId: string | null = null;
+    if (data.space === 'team') {
+      if (!viewer.teamId) throw new UserError('You are not in a team yet.');
+      teamId = viewer.teamId;
+    }
+    const level = data.shareLevel ?? (teamId ? 'TEAM' : 'STAFF');
+    if (!allowedShareLevels(Boolean(teamId)).includes(level)) throw new UserError('That sharing option isn’t available here.');
+    const spaceWhere = teamId ? { offeringId: data.offeringId, teamId } : { offeringId: data.offeringId, teamId: null, ownerId: user.id };
+    let savedId = '';
+    await db.$transaction(async (tx) => {
+      const lockKey = `workspace-files:${data.offeringId}:${teamId ?? viewer.userId}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      const links = await tx.studentFile.count({ where: { ...spaceWhere, externalUrl: { not: null } } });
+      if (links >= MAX_LINKS_PER_SPACE) throw new UserError(`A space can hold up to ${MAX_LINKS_PER_SPACE} links.`);
+      const file = await tx.studentFile.create({
+        data: {
+          offeringId: data.offeringId,
+          ownerId: user.id,
+          teamId,
+          title: data.title || defaultLinkTitle(checked.url) || 'Link',
+          shareLevel: level,
+          externalUrl: checked.url,
+        },
+      });
+      savedId = file.id;
+      await audit(tx, {
+        offeringId: data.offeringId,
+        actorId: user.id,
+        action: 'file.link',
+        entity: 'StudentFile',
+        entityId: file.id,
+        details: { url: checked.url, shareLevel: level, teamId },
+      });
+    });
+    refresh(data.offeringId);
+    return { ok: true, fileId: savedId };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Changes a link's name and address (teammates can, for a team link: the deployed address may change). */
+export async function updateLink(input: { fileId: string; url: string; title: string }): Promise<ActionResult> {
+  try {
+    const data = z.object({ fileId: id, url: linkUrl, title }).parse(input);
+    const file = await loadFile(data.fileId);
+    if (!file) throw new UserError('This file no longer exists. Refresh the page.');
+    const { viewer, user } = await requireViewer(file.offeringId, ['learner']);
+    if (!file.externalUrl) throw new UserError('This is a file, not a link.');
+    if (!canEditFile(viewer, accessFacts(file))) throw new UserError('You can’t change this link.');
+    const checked = normalizeStudentLink(data.url);
+    if (!checked.ok) throw new UserError(checked.error);
+    if (checked.url === file.externalUrl && data.title === file.title) return { ok: true };
+    await db.$transaction([
+      db.studentFile.update({ where: { id: file.id }, data: { title: data.title, externalUrl: checked.url } }),
+      db.workspaceAuditLog.create({
+        data: {
+          offeringId: file.offeringId, actorId: user.id, action: 'file.link.edit', entity: 'StudentFile', entityId: file.id,
+          details: { from: { url: file.externalUrl, title: file.title }, to: { url: checked.url, title: data.title } },
+        },
+      }),
+    ]);
+    refresh(file.offeringId);
+    return { ok: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
 export async function renameFile(input: { fileId: string; title: string }): Promise<ActionResult> {
   try {
     const data = z.object({ fileId: id, title }).parse(input);
@@ -285,7 +382,7 @@ export async function deleteFile(input: { fileId: string }): Promise<ActionResul
         data: {
           offeringId: file.offeringId, actorId: user.id, action: 'file.delete', entity: 'StudentFile',
           entityId: file.id,
-          details: { title: file.title, ownerId: file.ownerId, teamId: file.teamId, versions: file.versions.length },
+          details: { title: file.title, ownerId: file.ownerId, teamId: file.teamId, versions: file.versions.length, ...(file.externalUrl ? { url: file.externalUrl } : {}) },
         },
       }),
     ]);

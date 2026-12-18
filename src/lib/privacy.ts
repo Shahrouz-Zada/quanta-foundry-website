@@ -102,3 +102,10 @@ export function submissionMarkdown(s: ExportedSubmission): string {
   }
   return lines.join('\n');
 }
+
+/** Web links saved in Files (one folder's), clickable in any Markdown viewer, with when each was last changed (Paris time). */
+export function linksMarkdown(list: { title: string; url: string; at: Date }[]): string {
+  const stamp = (d: Date) =>
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', dateStyle: 'medium', timeStyle: 'short' }).format(d);
+  return ['# Links', '', ...list.map((l) => `- [${l.title.replace(/[[\]]/g, '')}](${l.url}) · ${l.url} · ${stamp(l.at)}`), ''].join('\r\n');
+}

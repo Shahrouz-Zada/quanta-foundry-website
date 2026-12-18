@@ -171,12 +171,12 @@ export default async function ActivityPage({
   }));
 
   const peerNotebooks = visibleFiles
-    .filter((f) => isNotebookFile(f.current.fileName))
-    .map((f) => ({
+    .flatMap((f) => (f.current && isNotebookFile(f.current.fileName) ? [{ f, current: f.current }] : []))
+    .map(({ f, current }) => ({
       fileId: f.id,
-      versionId: f.current.id,
+      versionId: current.id,
       title: f.title,
-      fileName: f.current.fileName,
+      fileName: current.fileName,
       ownerLabel: f.teamName ?? f.ownerName,
     }));
 

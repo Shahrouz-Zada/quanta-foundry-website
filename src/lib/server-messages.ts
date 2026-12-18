@@ -194,6 +194,12 @@ export const SERVER_MESSAGES_FR: Record<string, string> = {
   'This student is not in that team. Refresh the page.': 'Cet étudiant n’est pas dans cette équipe. Actualisez la page.',
   'This student is marked absent. Mark them present first.': 'Cet étudiant est marqué absent. Marquez-le d’abord présent.',
 
+  // ── Links in Files ─────────────────────────────────────────────────────────
+  'Please enter the web address.': 'Veuillez saisir l’adresse web.',
+  'This is a link: change its address instead.': 'C’est un lien : modifiez plutôt son adresse.',
+  'This is a file, not a link.': 'C’est un fichier, pas un lien.',
+  'You can’t change this link.': 'Vous ne pouvez pas modifier ce lien.',
+
   // ── Students added by name (not joined yet) ────────────────────────────────
   'Add at most 100 names at a time.': 'Ajoutez au maximum 100 noms à la fois.',
   'Each line needs a name.': 'Chaque ligne doit contenir un nom.',
@@ -309,6 +315,7 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Names can be up to (\d+) characters\.$/, (m) => `Les noms peuvent faire jusqu’à ${m[1]} caractères.`],
   [/^Notes can be up to (\d+) characters\.$/, (m) => `Les notes peuvent faire jusqu’à ${m[1]} caractères.`],
   [/^You can keep up to (\d+) personal shortcuts\.$/, (m) => `Vous pouvez enregistrer jusqu’à ${m[1]} raccourcis personnels.`],
+  [/^A space can hold up to (\d+) links\.$/, (m) => `Un espace peut contenir jusqu’à ${m[1]} liens.`],
   [/^A class can have at most (\d+) students added by name\.$/, (m) => `Une classe peut compter au maximum ${m[1]} étudiants ajoutés par leur nom.`],
   [/^You can pin up to (\d+) tools\. Unpin one first\.$/, (m) => `Vous pouvez épingler jusqu’à ${m[1]} outils. Détachez-en un d’abord.`],
 ];

@@ -19,7 +19,7 @@ import { get } from '@vercel/blob';
 import { prisma } from '@/lib/prisma';
 import { isPlatformAdmin } from '@/lib/courses';
 import { readAnswers, readConfig } from '@/lib/workspace-activities';
-import { submissionMarkdown } from '@/lib/privacy';
+import { linksMarkdown, submissionMarkdown } from '@/lib/privacy';
 import { markFor, readGrading } from '@/lib/grading';
 import { uniqueNamer, zipSafeName, type ZipEntry } from '@/lib/zip-stream';
 
@@ -335,9 +335,11 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
   const own = await privacyDb.studentFile.findMany({
     where: { offeringId, ownerId: userId, teamId: null },
     orderBy: { createdAt: 'asc' },
-    select: { title: true, versions: { orderBy: { createdAt: 'desc' }, select: { blobPathname: true, fileName: true, createdAt: true } } },
+    select: { title: true, externalUrl: true, updatedAt: true, versions: { orderBy: { createdAt: 'desc' }, select: { blobPathname: true, fileName: true, createdAt: true } } },
   });
   const ownName = uniqueNamer();
+  const ownLinks = own.filter((f) => f.externalUrl).map((f) => ({ title: f.title, url: f.externalUrl!, at: f.updatedAt }));
+  if (ownLinks.length > 0) yield { name: 'my-files/Links.md', date: now, data: linksMarkdown(ownLinks) };
   for (const f of own) {
     const [current, ...older] = f.versions;
     if (!current) continue;
@@ -352,9 +354,11 @@ export async function* myDataEntries(userId: string, offeringId: string, token: 
     const teamFiles = await privacyDb.studentFile.findMany({
       where: { offeringId, teamId: team.id },
       orderBy: { createdAt: 'asc' },
-      select: { versions: { orderBy: { createdAt: 'desc' }, take: 1, select: { blobPathname: true, fileName: true, createdAt: true } } },
+      select: { title: true, externalUrl: true, updatedAt: true, versions: { orderBy: { createdAt: 'desc' }, take: 1, select: { blobPathname: true, fileName: true, createdAt: true } } },
     });
     const teamName = uniqueNamer();
+    const teamLinks = teamFiles.filter((f) => f.externalUrl).map((f) => ({ title: f.title, url: f.externalUrl!, at: f.updatedAt }));
+    if (teamLinks.length > 0) yield { name: 'team-files/Links.md', date: now, data: linksMarkdown(teamLinks) };
     for (const f of teamFiles) {
       const v = f.versions[0];
       if (!v) continue;

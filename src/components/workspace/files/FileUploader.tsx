@@ -3,12 +3,12 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { upload } from '@vercel/blob/client';
-import { CheckCircle2, Loader2, UploadCloud, XCircle } from 'lucide-react';
-import { registerUpload } from '@/app/workspace-q/[offeringId]/files/actions';
+import { CheckCircle2, Link2, Loader2, Plus, UploadCloud, XCircle } from 'lucide-react';
+import { addLink, registerUpload } from '@/app/workspace-q/[offeringId]/files/actions';
 import { MAX_STUDENT_FILE_BYTES, allowedShareLevels, buildStudentBlobPathname, type ShareLevel } from '@/lib/workspace-files';
 import { useTranslation, useTx } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { fieldClass } from './ui';
+import { Button, ErrorText, fieldClass, useAction } from './ui';
 
 type ItemState = { name: string; progress: number; state: 'uploading' | 'saving' | 'done' | 'error'; error?: string };
 
@@ -71,6 +71,11 @@ export default function FileUploader({
   const [items, setItems] = useState<ItemState[]>([]);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkTitle, setLinkTitle] = useState('');
+  const [linkAdded, setLinkAdded] = useState(false);
+  const linkAction = useAction();
 
   function patch(index: number, update: Partial<ItemState>) {
     setItems((prev) => prev.map((item, i) => (i === index ? { ...item, ...update } : item)));
@@ -172,6 +177,70 @@ export default function FileUploader({
           ))}
         </select>
       </label>
+
+      <div className="rounded-xl border border-[var(--wq-border)] bg-[var(--wq-card)] p-3" data-testid="add-link">
+        {linkOpen ? (
+          <form
+            className="space-y-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setLinkAdded(false);
+              linkAction.run(() => addLink({ offeringId, space, url: linkUrl, title: linkTitle.trim() || undefined, shareLevel: level }), () => {
+                setLinkUrl('');
+                setLinkTitle('');
+                setLinkAdded(true);
+                router.refresh();
+              });
+            }}
+          >
+            <p className="flex items-center gap-2 text-sm font-medium text-[var(--wq-text)]">
+              <Link2 className="h-4 w-4 text-[var(--wq-accent)]" aria-hidden="true" />
+              {tx('Add a link (GitHub, website, demo…)')}
+            </p>
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]">
+              <input
+                className={cn(fieldClass, 'min-w-0')}
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                inputMode="url"
+                maxLength={2000}
+                placeholder="https://github.com/…"
+                aria-label={tx('Web address')}
+              />
+              <input
+                className={cn(fieldClass, 'min-w-0')}
+                value={linkTitle}
+                onChange={(e) => setLinkTitle(e.target.value)}
+                maxLength={200}
+                placeholder={tx('Name (optional)')}
+                aria-label={tx('Name of the link')}
+              />
+              <Button type="submit" variant="primary" pending={linkAction.pending} disabled={!linkUrl.trim()}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {tx('Add link')}
+              </Button>
+            </div>
+            <p className="text-xs text-[var(--wq-text-muted)]">
+              {tx('Secure https:// addresses only. Opens in a new tab; Workspace Q never visits the site. Shared with the same people as files here (see “Who can see them”).')}
+            </p>
+            <ErrorText>{linkAction.error}</ErrorText>
+            {linkAdded && (
+              <p className="text-xs text-emerald-700" role="status">
+                {tx('Link added.')}
+              </p>
+            )}
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setLinkOpen(true)}
+            className="inline-flex items-center gap-2 rounded text-sm font-medium text-[var(--wq-accent)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wq-accent)] disabled:opacity-60"
+          >
+            <Link2 className="h-4 w-4" aria-hidden="true" />
+            {tx('Add a link (GitHub, website, demo…)')}
+          </button>
+        )}
+      </div>
 
       {items.length > 0 && (
         <ul className="space-y-1.5" aria-live="polite">

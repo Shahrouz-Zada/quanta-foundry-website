@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { fileExtension, safeBlobFileName } from '@/lib/course-files';
+import { normalizeLabToolUrl } from '@/lib/lab-tools';
 
 export const MAX_STUDENT_FILE_BYTES = 20 * 1024 * 1024; // spec: 20 MB for students
 export const STUDENT_FILE_PREFIX = 'workspace';
@@ -143,4 +144,47 @@ export function isHtmlFile(fileName: string): boolean {
 export function contentDisposition(kind: 'inline' | 'attachment', fileName: string): string {
   const ascii = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
   return `${kind}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+}
+
+// -----------------------------------------------------------------------------
+// Web links in Files (GitHub, a deployed site, a demo…)
+// -----------------------------------------------------------------------------
+
+/** Links in one space (a student's own files, or a team's files). */
+export const MAX_LINKS_PER_SPACE = 50;
+
+/**
+ * A link as typed → the normalised https address, or a refusal (same rules as
+ * Lab Tools: https only, no user name or password, a real host name).
+ * "github.com/team/repo" becomes "https://github.com/team/repo".
+ */
+export function normalizeStudentLink(input: string): { ok: true; url: string } | { ok: false; error: string } {
+  if (!input.trim()) return { ok: false, error: 'Please enter the web address.' };
+  return normalizeLabToolUrl(input);
+}
+
+/** What a link entry shows: its site and a short badge. Read from the address only, never fetched. */
+export function describeLink(url: string): { host: string; badge: string } {
+  let host = '';
+  try {
+    host = new URL(url).hostname.replace(/^www\./i, '').toLowerCase();
+  } catch {
+    return { host: '', badge: 'LINK' };
+  }
+  const on = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+  const badge = on('github.com') || on('github.io')
+    ? 'GITHUB'
+    : on('gitlab.com')
+      ? 'GITLAB'
+      : host === 'colab.research.google.com'
+        ? 'COLAB'
+        : on('huggingface.co')
+          ? 'HF'
+          : 'LINK';
+  return { host, badge };
+}
+
+/** A default name for a link: its address without https:// and the trailing slash. */
+export function defaultLinkTitle(url: string): string {
+  return url.replace(/^https:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '').slice(0, 200);
 }

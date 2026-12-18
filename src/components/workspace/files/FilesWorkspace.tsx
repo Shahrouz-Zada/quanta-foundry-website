@@ -256,7 +256,7 @@ function AllFiles({ files, offeringId, openCommentsFor }: { files: FileView[]; o
   const q = query.trim().toLowerCase();
   const shown = q
     ? files.filter((f) =>
-        [f.title, f.current.fileName, f.ownerName ?? '', f.teamName ?? ''].some((s) => s.toLowerCase().includes(q)),
+        [f.title, f.current?.fileName ?? f.link?.url ?? '', f.ownerName ?? '', f.teamName ?? ''].some((s) => s.toLowerCase().includes(q)),
       )
     : files;
 
